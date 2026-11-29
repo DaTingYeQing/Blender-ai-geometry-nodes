@@ -1,5 +1,6 @@
 node_modules/
 release/
+release-*/
 data/
 .screenshots/
 *.log
@@ -17,3 +18,10 @@ resources/bundles/*
 !resources/bundles/wheels-constraints.txt
 icon/
 experiments
+tests/
+docs/
+shard/default.profraw
+default.profraw
+lifecycle/README.md
+lifecycle/contract.md
+lifecycle/publish.md

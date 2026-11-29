@@ -17,4 +17,9 @@ contextBridge.exposeInMainWorld("piFlow", {
   setDirty: (dirty) => ipcRenderer.send("window:dirty", Boolean(dirty)),
   onCloseRequest: (handler) => ipcRenderer.on("app:close-request", (_event, info) => handler(info)),
   respondClose: (action) => ipcRenderer.send("window:close-response", action),
+
+  /* 更新：只检查版本，然后打开 Release 页由用户下载完整安装包。 */
+  getVersion: () => ipcRenderer.invoke("app:version"),
+  checkUpdate: () => ipcRenderer.invoke("update:check"),
+  openDownload: (url) => ipcRenderer.invoke("update:open-download", url),
 });

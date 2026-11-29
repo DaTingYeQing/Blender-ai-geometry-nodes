@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const ROOTS = ["app", "electron-ipc", "modules", "scripts", "server", "shared", "shard", "tests"];
+const ROOTS = ["app", "electron-ipc", "lifecycle", "modules", "scripts", "server", "shared", "shard", "tests"];
 const EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
 
 async function listFiles(dir) {

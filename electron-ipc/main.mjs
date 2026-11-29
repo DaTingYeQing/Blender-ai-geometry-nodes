@@ -4,10 +4,11 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setLocale, t } from "../shared/messages.mjs";
-import { ensureAgents, ensureRuntime, inspectRuntime, isSetupRunning, RESOURCES_DIR, runtimePaths, runtimeVersionMismatches, SHARD_DIR, stopSetup } from "./runtime.mjs";
+import { ensureAgents, ensureRuntime, inspectRuntime, installRoot, isSetupRunning, RESOURCES_DIR, runtimePaths, runtimeVersionMismatches, SHARD_DIR, stopSetup } from "./runtime.mjs";
+import { createLifecycle } from "../lifecycle/index.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SETUP_UI_DIR = path.join(RESOURCES_DIR, "scripts", "setup-ui");
+const SETUP_UI_DIR = path.join(RESOURCES_DIR, "lifecycle", "install", "setup-ui");
 
 // 打包后代码在 app.asar 里，数据必须写到用户目录；开发时留在项目里的 data/，方便直接查看产物。
 // 注意不能用 app.isPackaged 单独判断：某些环境会设置 ELECTRON_FORCE_IS_PACKAGED。
@@ -178,6 +179,84 @@ ipcMain.on("setup:close", async (event) => {
     if (response !== 0) return;
   }
   win.close();
+});
+
+/* ---------- 更新检查 ----------
+ * 应用内不再下载：只比版本，提示用户去 Release 下载完整安装包覆盖安装。
+ * mock：开发模式或 PI_FLOW_UPDATE_MOCK=1，用模拟数据调 UI。
+ * real：打包版或设置了 PI_FLOW_UPDATE_URL，拉 update.json 比版本。
+ */
+const RELEASE_PAGE = "https://github.com/DaTingYeQing/Blender-ai-geometry-nodes/releases/latest";
+
+function updateMode() {
+  if (process.env.PI_FLOW_UPDATE_MOCK === "1") return "mock";
+  if (IS_PACKAGED || process.env.PI_FLOW_UPDATE_URL) return "real";
+  return "mock";
+}
+
+function createRealUpdater() {
+  const paths = runtimePaths();
+  return createLifecycle({
+    installRoot: installRoot(),
+    appVersion: app.getVersion(),
+    resourcesDir: RESOURCES_DIR,
+    setupResultPath: paths.result,
+    configPath: paths.config,
+    logPath: paths.log,
+  });
+}
+
+function nextPatchVersion(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version || ""));
+  if (!match) return String(version || "");
+  return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+}
+
+function mockUpdatePayload() {
+  const current = app.getVersion();
+  const latest = nextPatchVersion(current);
+  const components = [
+    { id: "app", current, latest, bytes: 38_000_000, changed: true },
+    { id: "blender", current: "2026-11-22", latest: "2026-12-01", bytes: 720_000_000, changed: true },
+    { id: "covtrace", current: "1.0.0", latest: "1.0.0", bytes: 32_000_000, changed: false },
+  ];
+  return {
+    status: "available",
+    current,
+    latest,
+    components,
+    totalBytes: components
+      .filter((item) => item.changed)
+      .reduce((sum, item) => sum + item.bytes, 0),
+    downloadUrl: RELEASE_PAGE,
+    manual: true,
+  };
+}
+
+ipcMain.handle("app:version", () => app.getVersion());
+
+ipcMain.handle("update:check", async () => {
+  if (updateMode() === "real") {
+    try {
+      return await createRealUpdater().check();
+    } catch (error) {
+      return { status: "error", message: String(error?.message || error) };
+    }
+  }
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  return mockUpdatePayload();
+});
+
+/* 没有应用内下载：打开 Release 页，由用户自己下载完整安装包。
+ * 覆盖安装时 setup 会按 shard/versions.json 重新对账，运行时自然更新。 */
+ipcMain.handle("update:open-download", async (_event, url) => {
+  const target = String(url || "").trim() || RELEASE_PAGE;
+  try {
+    await shell.openExternal(target);
+    return { ok: true, manual: true };
+  } catch (error) {
+    return { ok: false, message: String(error?.message || error) };
+  }
 });
 
 function createSetupLogger(win) {
