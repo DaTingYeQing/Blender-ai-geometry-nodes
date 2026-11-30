@@ -1,10 +1,9 @@
 /**
- * wf_plan 扩展 —— 任务计划工具
+ * wf_plan 扩展 —— 项目建档工具
  *
- * AI 查完节点后调用: 提交项目名 + 模块拆解(每个模块的节点 idname 清单)。
- * 落盘 workflow_state.json(计划 + 执行状态合一: project / modules / cur / phase)：
+ * AI 只给项目名：创建空工作档 <项目名>.blend，并落盘 workflow_state.json。
+ * workflow_state.json 只记 project / blend / flowId，后续工具凭它定位工作档。
  * Pi Flow 内落本次 run 的 output；终端模式落工作区。
- * 建档(建空档 + 写 state)是本工具的活; 读档/存档由 blender_channel 自理, 其他工具不碰。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
@@ -16,9 +15,6 @@ import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
 
 const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py");
-
-// idname 安全校验
-const IDNAME_RE = /^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{1,200}$/;
 
 /** 在本次 run 的 output 里创建空档 <项目名>.blend（经 blender_channel 开空场景并存盘），返回绝对路径 */
 function createWorkBlend(project: string, env: any, outDir: string): { path: string; err?: string } {
@@ -48,28 +44,17 @@ const wfPlanTool = defineTool({
 	name: "wf_plan",
 	label: "Workflow Plan",
 	description:
-		"出任务计划。输入项目名 + 模块拆解(每模块：名称 + 涉及的节点 idname 清单)，" +
-		"落盘 workflow_state.json(Pi Flow 内到本次 run 的 output，终端模式到工作区；计划+执行状态合一, 后续按模块逐个实现)。\n" +
-		"project 会用来建工作档 <project>.blend；模块数量没有限制，按任务实际拆。\n" +
-		"调用前必须先查过节点(先用 node_find / node_full)。",
+		"项目建档：输入项目名，创建空工作档 <project>.blend 并落盘 workflow_state.json（记 project / blend / flowId）。\n" +
+		"之后的构建与执行都固定读写这个工作档，不用再传路径。",
 	parameters: Type.Object({
 		project: Type.String({
 			description: "项目名。会作为工作档文件名 <项目名>.blend，所以别带 \\ / : * ? \" < > | 这些 Windows 文件名非法字符，用短代号如 AI_Shard_Main",
 		}),
-		modules: Type.Array(
-			Type.Object({
-				name: Type.String({ description: "模块名, 如 距离计算" }),
-				idnames: Type.Array(
-					Type.String({ description: "该模块涉及的节点 idname 清单, 如 GeometryNodeVoronoiTexture" }),
-				),
-			}),
-		),
 	}),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const OUT = String(process.env.PI_FLOW_OUTPUT_DIR || "").trim() || workspaceOf(env);
 		const project = (params.project ?? "").trim();
-		const modules = (params.modules ?? []) as Array<{ name: string; idnames: string[] }>;
 
 		if (!OUT) {
 			return {
@@ -98,30 +83,6 @@ const wfPlanTool = defineTool({
 			};
 		}
 		fs.mkdirSync(OUT, { recursive: true });
-		if (!modules.length) {
-			return {
-				content: [{ type: "text", text: "ERROR: modules 为空 —— 至少拆 1 个模块, 每个模块带 idnames 清单" }],
-				details: { ok: false },
-				isError: true,
-			};
-		}
-
-		// 校验 idname 并统计各模块节点
-		const counts: string[] = [];
-		for (const m of modules) {
-			for (const id of m.idnames) {
-				if (!IDNAME_RE.test(id)) {
-					return {
-						content: [
-							{ type: "text", text: `ERROR: 非法 idname "${id}"（含控制字符）` },
-						],
-						details: { ok: false },
-						isError: true,
-					};
-				}
-			}
-			counts.push(`${m.name}(${m.idnames.length})`);
-		}
 
 		// 自动创建唯一工作档 <项目名>.blend（全程固定此档，AI 不再传 read/save）
 		const { path: blendPath, err: blendErr } = createWorkBlend(project, env, OUT);
@@ -133,14 +94,11 @@ const wfPlanTool = defineTool({
 			};
 		}
 
-		// 落盘 workflow_state.json（计划 + 状态 + 唯一工作档路径），直接写当前工作区
+		// 落盘 workflow_state.json（唯一工作档路径 + 项目名），后续工具靠它定位工作档
 		const state = {
 			project,
 			blend: blendPath, // 唯一工作档：所有构建/执行都固定读写此档
 			flowId: process.env.PI_FLOW_FLOW_ID ?? null,
-			modules: modules.map((m, i) => ({ id: i + 1, name: m.name, idnames: m.idnames, status: "pending" })),
-			cur: 0,
-			phase: "build",
 		};
 		const statePath = path.join(OUT, "workflow_state.json");
 		fs.writeFileSync(statePath, JSON.stringify(state, null, 2), "utf8");
@@ -151,14 +109,12 @@ const wfPlanTool = defineTool({
 					type: "text",
 					text:
 						`== wf_plan ${project} ==\n` +
-						`工作档已自动创建并锁定: ${blendPath}\n` +
-						`节点树组织规范(名字由你 AI 自己定）主线节点树挂在这个物体的几何节点修改器上\n` +
-						`模块: ${counts.join(" + ")}\n` +
+						`工作档已创建并锁定: ${blendPath}\n` +
 						`输出目录: ${OUT}\n` +
-						`workflow_state.json 落盘。执行阶段: 按模块逐个实现, 文件在 ${blendPath} 上; 打勾推进模块(cur+1, status="done")`,
+						`workflow_state.json 落盘。`,
 				},
 			],
-			details: { project, modules: modules.length, path: statePath, blend: blendPath },
+			details: { project, path: statePath, blend: blendPath },
 		};
 	},
 });

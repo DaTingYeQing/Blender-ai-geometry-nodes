@@ -128,13 +128,11 @@ export function createFlowServer({ store, onDelete }) {
     api: { list, get, create, save, remove, prune },
     routes: [
       {
-        method: "GET",
-        path: "/api/flows",
+        id: "flows",
         handler: () => ({ flows: list() }),
       },
       {
-        method: "POST",
-        path: "/api/flows",
+        id: "flow-create",
         handler: async ({ body }) => {
           const flow = create(body);
           await saveState();
@@ -142,8 +140,7 @@ export function createFlowServer({ store, onDelete }) {
         },
       },
       {
-        method: "POST",
-        path: "/api/flows/prune",
+        id: "flow-prune",
         handler: async ({ body }) => {
           const agentId = String(body?.agentId || "").trim();
           if (!agentId) throw new ApiError(400, t("缺少 Agent"));
@@ -153,8 +150,7 @@ export function createFlowServer({ store, onDelete }) {
         },
       },
       {
-        method: "GET",
-        pattern: /^\/api\/flows\/([^/]+)$/,
+        id: "flow-get",
         handler: ({ params }) => {
           const flow = get(params[1]);
           if (!flow) throw new ApiError(404, t("流程不存在"));
@@ -162,8 +158,7 @@ export function createFlowServer({ store, onDelete }) {
         },
       },
       {
-        method: "PUT",
-        pattern: /^\/api\/flows\/([^/]+)$/,
+        id: "flow-save",
         handler: async ({ params, body }) => {
           save(params[1], body);
           await saveState();
@@ -171,8 +166,7 @@ export function createFlowServer({ store, onDelete }) {
         },
       },
       {
-        method: "DELETE",
-        pattern: /^\/api\/flows\/([^/]+)$/,
+        id: "flow-delete",
         handler: async ({ params }) => {
           await remove(params[1]);
           await saveState();

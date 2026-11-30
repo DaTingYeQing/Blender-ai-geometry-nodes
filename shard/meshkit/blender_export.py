@@ -63,18 +63,6 @@ def advance_to_frame(target: int) -> None:
     print("已推进到第 %d 帧（从第 1 帧逐帧预热，用时 %.2fs）" % (target, time.time() - started))
 
 
-def list_nodes(node_group) -> list[str]:
-    """节点清单（名字 + 类型 + 几何输出），math 的 LIST 模式用。"""
-    lines = []
-    for node in node_group.nodes:
-        geo = [f"{s.name}:{s.type}" for s in node.outputs if s.type in ("GEOMETRY", "INSTANCE")]
-        lines.append(
-            "NODE %s | %s | geo_out: %s"
-            % (node.name, node.bl_idname, ", ".join(geo) if geo else "(无几何输出)")
-        )
-    return lines
-
-
 def _group_output_geometry(node_group):
     out_node = next((n for n in node_group.nodes if n.type == "GROUP_OUTPUT"), None)
     if out_node is None:

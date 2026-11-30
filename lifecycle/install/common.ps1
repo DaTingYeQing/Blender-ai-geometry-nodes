@@ -271,7 +271,23 @@ function Test-BlenderArchive([string]$Archive) {
     if (-not (Test-Path -LiteralPath $Archive)) { return $false }
     if ((Get-Item -LiteralPath $Archive).Length -lt 100000000) { return $false }
     $tar = Get-TarExe
-    if (-not $tar) { return $true }
+    if (-not $tar) {
+        # 没有 tar 时至少确认是 zip（PK\x03\x04），别把下载了一半的文件当真。
+        try {
+            $stream = [System.IO.File]::OpenRead($Archive)
+            try {
+                $sig = New-Object byte[] 4
+                $null = $stream.Read($sig, 0, 4)
+                return ($sig[0] -eq 0x50 -and $sig[1] -eq 0x4B -and $sig[2] -eq 0x03 -and $sig[3] -eq 0x04)
+            }
+            finally {
+                $stream.Dispose()
+            }
+        }
+        catch {
+            return $false
+        }
+    }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {

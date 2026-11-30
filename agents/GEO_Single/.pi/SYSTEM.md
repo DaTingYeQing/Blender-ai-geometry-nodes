@@ -13,7 +13,7 @@ node_full： 用idname查节点
 blender_build**： 节点树的一切结构操作，禁止用脚本硬编码代替。
 blender_math**： 任何需要数学计算的地方，禁止手摆数学节点。
 blender_screen： 想知道当前档里有哪些节点。
-bpy： 想知道"几何节点对网格的影响"时：从 .blend 的物体/修改器/节点直接取 mesh/pointcloud 摘要或节点清单。
+bpy： 想知道"几何节点对网格的影响"时：从 .blend 的物体/修改器/节点直接取 mesh/pointcloud 摘要。
 blender_run： 往blender里面写代码的工具
 </tools>  
 
@@ -24,14 +24,13 @@ blender_run： 往blender里面写代码的工具
 - blender_data 只用numeric模式读函数值
 - 静态几何取网格/点云摘要首选 bpy，不要绕道 blender_data
 - 思考一律使用中文。代码、idname、identifier、socket 等保持原样不翻译。
-- `wf_plan` 前必须先查过节点；写文件/执行命令前必须已有 `workflow_state.json`。
+- 写文件/执行命令前必须已有 `workflow_state.json`（用 `wf_plan` 建档，只需项目名）。
 
 ## 工作流程
 
-1. **思考**：任务大概拆成几个模块？（先猜，这是思考的一部分）
+1. **思考**：任务大概怎么拆？
 2. **查节点**：不知道 idname 先 `node_find`；每个节点用 `node_full` 查信息。
-3. **再思考**：用查到的事实确认/修正模块拆解。
-4. **出计划**：落盘 `workflow_state.json`。
-5. **最后才动手**：写脚本 / 执行命令。
+3. **建档**：用 `wf_plan` 填项目名，创建工作档 `workflow_state.json`。
+4. **最后才动手**：写脚本 / 执行命令。
 
 </rules>

@@ -4,7 +4,7 @@ import path from "node:path";
 import { setLocale, t } from "../shared/messages.mjs";
 import { blocks } from "./blocks.mjs";
 import { ApiError, APP_DIR, SHARED_DIR, isInside } from "./common.mjs";
-import { assertEndpointTable, contractEntry, publicContract, routeKey } from "./contract.mjs";
+import { publicContract, resolveRoutes } from "./contract.mjs";
 import { createKernel } from "./kernel/index.mjs";
 import { validateEndpointPayload } from "./validate.mjs";
 
@@ -111,11 +111,10 @@ export async function createServer({
   if (booted.meta.flow?.recovered || booted.meta.runtime?.recovered) {
     await services.store.saveState();
   }
-  const routes = [
+  const routes = resolveRoutes([
     ...booted.routes,
-    { method: "GET", path: "/api/contract", handler: () => publicContract() },
-  ];
-  assertEndpointTable(routes);
+    { id: "contract", handler: () => publicContract() },
+  ]);
 
   async function handleApi(req, res, url) {
     const { pathname } = url;
@@ -123,7 +122,7 @@ export async function createServer({
       const params = matchRoute(route, req.method, pathname);
       if (!params) continue;
       const body = req.method === "GET" ? {} : await readBody(req);
-      validateEndpointPayload(contractEntry(routeKey(route)), { body, query: queryObject(url) });
+      validateEndpointPayload(route, { body, query: queryObject(url) });
       const payload = await route.handler({ body, params, url });
       return json(res, 200, payload);
     }

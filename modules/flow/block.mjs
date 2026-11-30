@@ -2,16 +2,8 @@ import { createFlowServer } from "./server/index.mjs";
 
 export default {
   id: "flow",
-  version: 1,
 
-  provides: {
-    list: "function",
-    get: "function",
-    create: "function",
-    save: "function",
-    remove: "function",
-    prune: "function",
-  },
+  provides: ["list", "get", "create", "save", "remove", "prune"],
 
   requires: {
     store: ["ApiError", "db", "now", "rid", "saveState"],

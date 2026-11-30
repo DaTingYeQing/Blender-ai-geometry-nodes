@@ -107,7 +107,7 @@ function Install-BlenderCrt([string]$BlenderExe) {
 function Test-BlenderCardStatic {
     $setup = $script:Setup
     if ($setup.SkipBlender) { return $true }
-    # 版本变化：强制替换，但前提是安装包里有可用的压缩包。
+    # 这一版包里的 Blender 内容 ID 与已装标记不同：强制替换。
     if ($setup.ForceBlender) { return (Test-BlenderArchive $setup.BlenderArchive) }
     if (Test-Path -LiteralPath $setup.BlenderSrcBlenderExe) { return $true }
     return (Test-BlenderArchive $setup.BlenderArchive)

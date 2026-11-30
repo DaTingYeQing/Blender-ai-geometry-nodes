@@ -3,14 +3,8 @@ import { createToolGateway } from "./index.mjs";
 
 export default {
   id: "tools",
-  version: 1,
 
-  provides: {
-    resolve: "function",
-    catalog: "function",
-    readAgentConfig: "function",
-    writeAgentConfig: "function",
-  },
+  provides: ["resolve", "catalog", "readAgentConfig", "writeAgentConfig"],
 
   requires: {},
 

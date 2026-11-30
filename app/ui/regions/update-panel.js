@@ -3,29 +3,9 @@
  * 渲染、显隐、焦点与点击回传。不拉取、不下载、不读宿主。
  *
  * view 形状：
- *   { phase, version, current, latest, components, totalBytes }
+ *   { phase, version, current, latest }
  * phase: idle / checking / available
  */
-
-const COMPONENT_LABELS = {
-  app: '程序',
-  blender: 'Blender',
-  covtrace: 'CovTrace',
-};
-
-function formatBytes(bytes) {
-  const value = Number(bytes);
-  if (!Number.isFinite(value) || value <= 0) return '';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let size = value;
-  let index = 0;
-  while (size >= 1024 && index < units.length - 1) {
-    size /= 1024;
-    index += 1;
-  }
-  const digits = size >= 100 || index === 0 ? 0 : 1;
-  return `${size.toFixed(digits)} ${units[index]}`;
-}
 
 /**
  * @param {{
@@ -122,11 +102,6 @@ export function createUpdatePanelRegion({
 
   /* ---------- 顶栏按钮 ---------- */
 
-  function componentLabel(id) {
-    const key = COMPONENT_LABELS[id];
-    return key ? t(key) : String(id || '');
-  }
-
   function renderChip() {
     const phase = view.phase;
     const label = view.version ? `v${view.version}` : t('开发版');
@@ -154,32 +129,6 @@ export function createUpdatePanelRegion({
     return node;
   }
 
-  function componentRows() {
-    const list = el('div', 'update-list');
-    for (const item of view.components || []) {
-      const changed = Boolean(item?.changed);
-      const row = el('div', `update-row${changed ? '' : ' is-unchanged'}`);
-
-      const name = componentLabel(item?.id);
-      row.appendChild(el('span', 'update-row-name', name));
-
-      if (item?.current || item?.latest) {
-        const version = changed && item.latest
-          ? `${item.current || '?'} → ${item.latest}`
-          : String(item.current || '');
-        if (version) row.appendChild(el('span', 'update-row-version', version));
-      }
-
-      row.appendChild(el(
-        'span',
-        'update-row-size',
-        changed ? formatBytes(item?.bytes) : t('已是最新'),
-      ));
-      list.appendChild(row);
-    }
-    return list;
-  }
-
   function renderAvailable() {
     body.replaceChildren(title(t('发现新版本')));
 
@@ -191,19 +140,6 @@ export function createUpdatePanelRegion({
       ));
     }
 
-    const components = Array.isArray(view.components) ? view.components : [];
-    if (components.length) {
-      body.appendChild(el('p', 'update-section-title', t('本版包含')));
-      body.appendChild(componentRows());
-    }
-
-    if (Number(view.totalBytes) > 0) {
-      body.appendChild(el(
-        'p',
-        'update-total',
-        t('总计：{size}', { size: formatBytes(view.totalBytes) }),
-      ));
-    }
     body.appendChild(el('p', 'update-note', t('用户数据、工作区和已有配置不会被删除。')));
 
     const start = button(t('去下载'), 'primary', () => onStart?.());

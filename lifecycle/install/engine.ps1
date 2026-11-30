@@ -58,11 +58,6 @@ function Initialize-SetupContext {
     $covtraceVersion = if ($Options.CovtraceId) { [string]$Options.CovtraceId } elseif ($versions -and $versions.covtraceVersion) { [string]$versions.covtraceVersion } else { '' }
     $configVersion = if ($versions -and $versions.configVersion) { [string]$versions.configVersion } else { '' }
     $dataSchemaVersion = if ($versions -and $versions.dataSchemaVersion) { [string]$versions.dataSchemaVersion } else { '' }
-    # 组件版本不属于分层版本：Blender 版本从内置压缩包文件名取，换包自动跟着变。
-    $blenderVersion = if ((Split-Path -Leaf $blenderArchive) -match 'blender-([\d.]+)') {
-        Normalize-BlenderVersion $Matches[1]
-    }
-    else { '' }
     $appVersion = if ($Options.AppVersion) { [string]$Options.AppVersion } else { '' }
 
     # 插桩 Blender + CovTrace 工具链。目录布局复刻编译机的 blender-src，
@@ -81,7 +76,7 @@ function Initialize-SetupContext {
         CovtraceArchive      = $covtraceArchive
         ResultPath           = $resultPath
         AppVersion           = $appVersion
-        BlenderVersion       = $blenderVersion
+        BlenderVersion       = ''
         BlenderBuild         = $blenderBuild
         RuntimeLayout        = $runtimeLayout
         CovtraceVersion      = $covtraceVersion
@@ -98,7 +93,6 @@ function Initialize-SetupContext {
         CovtraceVersionFile  = Join-Path $blenderSrcRoot '.covtrace-version'
 
         WorkDir              = Join-Path $env:TEMP ("piflow-setup-" + $PID)
-        DownloadDir          = Join-Path $runtimeDir 'downloads'
         BinDir               = Get-AgentBinDir
 
         SkipBlender          = [bool]$Options.SkipBlender
@@ -112,7 +106,6 @@ function Initialize-SetupContext {
         CheckOnly            = [bool]$Options.CheckOnly
 
         PreferCn             = $false
-        PythonSourceUrls     = $null
 
         StepTitles           = @()
         StepTotal            = 0

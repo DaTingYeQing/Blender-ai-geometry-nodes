@@ -2,14 +2,8 @@ import { createAgentConfigServer } from "./server/index.mjs";
 
 export default {
   id: "agentconfig",
-  version: 1,
 
-  provides: {
-    catalog: "function",
-    get: "function",
-    save: "function",
-    create: "function",
-  },
+  provides: ["catalog", "get", "save", "create"],
 
   requires: {
     store: ["ApiError", "dataDir", "ensureDir", "saveState"],

@@ -28,6 +28,6 @@ export function createPiServer({ tools } = {}) {
 
   return {
     api,
-    routes: [{ method: "GET", path: "/api/health", handler: () => api.health() }],
+    routes: [{ id: "health", handler: () => api.health() }],
   };
 }

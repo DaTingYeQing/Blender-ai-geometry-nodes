@@ -2,13 +2,8 @@ import { createArtifactsServer } from "./server/index.mjs";
 
 export default {
   id: "artifacts",
-  version: 1,
 
-  provides: {
-    listFiles: "function",
-    moveInputs: "function",
-    read: "function",
-  },
+  provides: ["listFiles", "moveInputs", "read"],
 
   requires: {
     store: ["ApiError", "ensureDir", "isInside"],

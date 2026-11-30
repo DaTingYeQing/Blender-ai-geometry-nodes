@@ -18,7 +18,7 @@ _SHARD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _SHARD not in sys.path:
     sys.path.insert(0, _SHARD)
 
-from meshkit.blender_export import advance_to_frame, export_geometry, list_nodes  # noqa: E402
+from meshkit.blender_export import advance_to_frame, export_geometry  # noqa: E402
 
 
 def _find_gn_modifier(obj, modifier_name):
@@ -38,7 +38,7 @@ def main() -> None:
     if len(args) < 5:
         print(
             "用法: blender --background --python export_by_name.py -- "
-            "<场景.blend> <物体名> <几何节点修改器名> <几何节点名|LIST> <输出.ply> [帧号]"
+            "<场景.blend> <物体名> <几何节点修改器名> <几何节点名> <输出.ply> [帧号]"
         )
         sys.exit(1)
     blend_path, obj_name, modifier_name, node_name, out_path = args[:5]
@@ -64,14 +64,6 @@ def main() -> None:
     if ng is None:
         print(f"错误: 修改器 '{modifier_name}' 没有指定节点组")
         sys.exit(1)
-
-    if node_name == "LIST":
-        nodes = list_nodes(ng)
-        print(f"节点组: {ng.name}（{len(ng.nodes)} 个节点）")
-        for line in nodes:
-            print(line)
-        print("RESULT " + json.dumps({"mode": "node_list", "nodes": nodes}, ensure_ascii=False))
-        sys.exit(0)
 
     target = ng.nodes.get(node_name)
     if target is None:

@@ -168,13 +168,11 @@ export function createAgentsServer({ store }) {
     api,
     routes: [
       {
-        method: "GET",
-        path: "/api/agents",
+        id: "agents",
         handler: () => ({ agents: list() }),
       },
       {
-        method: "GET",
-        pattern: /^\/api\/agents\/([^/]+)\/sessions\/([^/]+)$/,
+        id: "agent-session",
         handler: async ({ params }) => {
           const agent = get(decodeURIComponent(params[1]));
           if (!agent) throw new ApiError(404, t("Agent 不存在"));
@@ -186,8 +184,7 @@ export function createAgentsServer({ store }) {
         },
       },
       {
-        method: "PATCH",
-        pattern: /^\/api\/agents\/([^/]+)\/sessions\/([^/]+)$/,
+        id: "session-rename",
         handler: async ({ params, body }) => {
           const session = renameSession(
             decodeURIComponent(params[1]),
@@ -199,8 +196,7 @@ export function createAgentsServer({ store }) {
         },
       },
       {
-        method: "DELETE",
-        pattern: /^\/api\/agents\/([^/]+)\/sessions\/([^/]+)$/,
+        id: "session-delete",
         handler: async ({ params }) => {
           const result = removeSession(
             decodeURIComponent(params[1]),
@@ -211,8 +207,7 @@ export function createAgentsServer({ store }) {
         },
       },
       {
-        method: "DELETE",
-        pattern: /^\/api\/agents\/([^/]+)$/,
+        id: "agent-delete",
         handler: async ({ params }) => {
           await remove(params[1]);
           await saveState();

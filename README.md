@@ -26,15 +26,27 @@
 
 # Setup
 
-- Just download the installer from release.
+## Install
 
-## Build & release
+There are no prebuilt installers. I don't publish release packages anymore — this project is research-oriented, and most people clone and run it from source anyway.
 
-- Full offline installer: `npm run pack:full` (this is the release artifact; it bundles Blender and CovTrace).
-- Online installer: `npm run pack` (no runtime; debug only).
-- Release tag must match `package.json` version (`v<version>`).
-- Updates are a full reinstall: the app only checks the remote version and opens the Release page; it never downloads runtimes itself.
-- Build, upload, and rollback details: [lifecycle/release/publish.md](lifecycle/release/publish.md). Lifecycle design: [lifecycle/README.md](lifecycle/README.md).
+Requirements: Node.js 20+, npm, **Blender 4.5.0**, and the Pi Agent CLI.
+
+```bash
+npm install -g @earendil-works/pi-coding-agent
+git clone https://github.com/DaTingYeQing/Blender-ai-geometry-nodes.git
+cd Blender-ai-geometry-nodes
+npm install
+```
+
+Then point the runtime at your own Blender install. Copy `shard/py_environment.json` to `data/config/py_environment.json` if it doesn't exist, and fill in:
+
+- `python.exe` → `<Blender>/4.5/python/bin/python.exe`
+- `blender.exe` → `<Blender>/blender.exe`
+
+Start the desktop app with `npm start`. `npm run dev` starts only the HTTP API server. The setup/update code under `lifecycle/` and `npm run pack` still exist if you want to build a private package yourself, but nothing is published.
+
+> The Python packages the skills depend on (numpy / scipy / trimesh / pyvista / manifold3d ...) live in Blender's bundled interpreter — see [Python environment](#python-environment).
 
 ## Workflow
 
@@ -74,7 +86,7 @@
 
 ### blender
 
-- [Blender-ai-geometry-nodes-trace](https://github.com/DaTingYeQing/Blender-ai-geometry-nodes-trace) — **experimental; it is already bundled and downloaded with the installer, but not ready yet**, **and it is only available in Team mode**
+- [Blender-ai-geometry-nodes-trace](https://github.com/DaTingYeQing/Blender-ai-geometry-nodes-trace) — **experimental; not bundled with the source tree, build it yourself if you need it**, **and it is only available in Team mode**
 
 ### Python environment
 
@@ -131,5 +143,12 @@
 ### hook\_skill.ts
 
 - Updated the skill prompts and added a new hook skill that automatically tells the AI which skills to load during wf\_plan.
+
+### py.ts
+
+- Export the current field's static data and let the AI verify formulas in Python. Once done, the result is written back into the mesh. The AI can then check the mesh itself to see whether the formula meets expectations. It is a pure assertion tool — it just saves the AI from having to wire up nodes in order to validate a mathematical method.
+ > Testing showed that as soon as the element count changes, the mesh's other values end up behaving strangely. The reason is that in Blender a field is not a hard-coded thing and cannot simply be called an array — it also has the characteristics of a function. The obvious sign is that a single field can be placed on any mesh and be reshaped by the geometry flow; 
+ 
+ > if it were merely a standalone array, that would be impossible. As it stands, it can only serve as an assertion tool. If the problem above can be solved, creating geometry nodes with AI will become much simpler in the future.
 
 </details>

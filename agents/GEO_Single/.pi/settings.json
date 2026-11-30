@@ -9,6 +9,7 @@
   ],
   "extensions": [
     "../../../shard/extensions/bpy.ts",
+    "../../../shard/extensions/py.ts",
     "../../../shard/extensions/blender.ts",
     "../../../shard/extensions/blender_build.ts",
     "../../../shard/extensions/blender_fit.ts",

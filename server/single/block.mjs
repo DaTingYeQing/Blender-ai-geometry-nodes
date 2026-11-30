@@ -2,12 +2,8 @@ import { launchSingle, singleAgentPath } from "./index.mjs";
 
 export default {
   id: "single",
-  version: 1,
 
-  provides: {
-    launch: "function",
-    path: "function",
-  },
+  provides: ["launch", "path"],
 
   requires: {
     tools: ["resolve"],
@@ -29,8 +25,7 @@ export default {
       },
       routes: [
         {
-          method: "POST",
-          path: "/api/single/launch",
+          id: "single-launch",
           handler: () => launch(),
         },
       ],

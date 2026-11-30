@@ -2,17 +2,16 @@ import { createRegistryApi } from "./index.mjs";
 
 export default {
   id: "registry",
-  version: 1,
 
-  provides: {
-    loadManifest: "function",
-    loadTemplates: "function",
-    loadDevTemplates: "function",
-    readPreset: "function",
-    singleProject: "function",
-    seed: "function",
-    seedDev: "function",
-  },
+  provides: [
+    "loadManifest",
+    "loadTemplates",
+    "loadDevTemplates",
+    "readPreset",
+    "singleProject",
+    "seed",
+    "seedDev",
+  ],
 
   requires: {
     store: ["db", "saveState"],

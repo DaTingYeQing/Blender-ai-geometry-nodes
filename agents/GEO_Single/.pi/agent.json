@@ -12,6 +12,7 @@
   ],
   "tools": [
     "bpy",
+    "py",
     "blender",
     "blender_build",
     "blender_fit",

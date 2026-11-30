@@ -12,8 +12,7 @@ export function createStateServer({ agents, flow }) {
     api: { snapshot },
     routes: [
       {
-        method: "GET",
-        path: "/api/state",
+        id: "state",
         handler: () => snapshot(),
       },
     ],

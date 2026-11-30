@@ -76,12 +76,6 @@ export async function inspectRuntime() {
   return { ...info, config: info.configPath, result: info.resultPath };
 }
 
-/** 启动时判断运行时差什么；返回动作类型列表，空数组表示可以直接复用。 */
-export async function runtimeVersionMismatches() {
-  const { mismatches } = await lifecycle().plan();
-  return mismatches;
-}
-
 export async function applyRuntimeEnv(info) {
   process.env.PI_ENV_JSON = info.configPath;
   process.env.PI_FLOW_HOME = SHARD_DIR;

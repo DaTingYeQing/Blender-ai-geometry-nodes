@@ -21,10 +21,10 @@
 
   IfSilent piflow_skip_notice
   StrCmp $R0 "zh" 0 piflow_notice_en
-    MessageBox MB_OK|MB_ICONEXCLAMATION "卸载 Pi Flow 会同时删除运行环境、流程数据和产物（workspace、agents、state.json），以及本次安装的 Node / pi。"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "卸载 Pi Flow 会删除运行环境（Blender / CovTrace 等），以及本次安装的 Node / pi。workspace、流程数据和配置会保留。"
     Goto piflow_skip_notice
   piflow_notice_en:
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Uninstalling Pi Flow also removes the runtime, flow data and artifacts (workspace, agents, state.json), plus the Node / pi installed by this setup."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Uninstalling Pi Flow removes the runtime (Blender / CovTrace, etc.) and the Node / pi installed by this setup. Workspace, flow data and configuration are kept."
   piflow_skip_notice:
 
   StrCpy $R3 "missing"
@@ -51,7 +51,8 @@
       MessageBox MB_OK|MB_ICONEXCLAMATION "Some components could not be removed. See %TEMP%\PiFlow-uninstall.log."
   piflow_cleanup_ok:
 
-  RMDir /r "$APPDATA\Pi Flow"
+  ; 只删空目录；非空说明还留着用户数据，保留。
+  RMDir "$APPDATA\Pi Flow"
   SetShellVarContext all
   ${endif}
 !macroend

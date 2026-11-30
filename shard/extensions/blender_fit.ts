@@ -5,12 +5,8 @@
  * 完整 trial、最优参数、每轮 PLY 都在文件里，不塞进上下文。
  *
  * 单次运行：每次都是全新的 in-memory study，不读写 Optuna journal；
- * 只有「目标 / 场景 / 搜索空间 / 打分计划」完全一致时，才用 run_dir/seed.json
- * 里上次的最优参数热启动前几个 trial。
+ * 只有「目标 / 场景 / 搜索空间 / 打分计划」完全一致时，才用 run_dir/seed.json里上次的最优参数热启动前几个 trial。
  *
- * 场景前提：object 上已有几何节点修改器（没有就先用 blender_build 的 bind），
- * 输入口必须未连线；顶层 node 是导出几何的那个节点，inputs 每项可指定别的节点。
- * 地址一律现读 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
 import { spawnSync } from "node:child_process";
@@ -318,17 +314,16 @@ const blenderFitTool = defineTool({
 	name: "blender_fit",
 	label: "Blender Fit",
 	description:
-		"黑盒参数拟合：给一份参考模型，自动跑 Optuna，让生成结果的网格字段尽量接近它。\n" +
+		"黑盒参数拟合：给一份参考模型，让生成结果的网格字段接近它。\n" +
 		"target 是参考模型/网格文件（可用 bpy export 导出的 PLY），全部字段自动提取、逐字段归一化后按组打分。\n" +
 		"有 target 时忽略 script/stage/params；没有 target 才跑 script（分段网格脚本：STAGES + build(**params, stage=None)）。\n" +
 		"单次运行，不继承旧 study；目标/场景/搜索空间都没变时，会用上次的最优参数热启动。\n" +
-		"前提：物体上已有几何节点修改器。\n" +
 		"只能写「当前启用、未连线」的输入 socket。\n" +
-		"非数值类型（几何/字符串/菜单/材质等）会被拒绝。\n" +
+		"（几何/字符串/菜单/材质等）会被拒绝。\n" +
 		"角度类插口（subtype=ANGLE）对外一律用「度」。\n" +
 		"顶层 node 是导出几何的节点；inputs 每项可写 node 指向其它节点（同一个节点组里）。\n" +
 		"fixed：把某些输入定死、不参与搜索。\n" +
-		"单轮求值失败只计数并在报告里给出原因，不影响其余 trial。\n" +
+		"单轮求值失败只计数并在报告里给出原因。\n" +
 		"返回只给结论、偏差最大的字段和报告/产物路径，完整 trial 在报告 JSON 里。",
 	parameters: Type.Object({
 		// ── Blender 场景：拟合哪个工程、哪个物体、哪个节点 ──────────────

@@ -137,8 +137,7 @@ const covtraceTool = defineTool({
 	description:
 		"调用边差分：得到「这个节点的大致内部函数」。\n" +
 		"必填：blend_path / object_name / modifier_name / measure_node。\n" +
-		"参数由后端自动处理：修改器 interface 上的数值参数全部 +1（布尔取反），触发一次求值后直接退出，不保存工程。\n" +
-		"跑完只回 ok 和 diff.json 的绝对路径。",
+		"触发一次求值后直接退出，不保存工程，跑完只回 diff.json 的绝对路径。",
 	promptGuidelines: [
 		"measure_node 填 idname",
 		"不用传参数名或取值：interface 上有几个可改参数就改几个，全部 +1",
