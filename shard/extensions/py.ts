@@ -6,22 +6,16 @@
  * 探测 Blender 物体/节点用 bpy；交互预览网格脚本用 mesh_view。
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { HOME, envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { HOME, envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const PY_RUN = path.join(SKILLS, "math", "py_run.py");
 const SERVICE_MODULE = "meshkit.service";
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -36,12 +30,7 @@ function handlePy(params: Record<string, unknown>, env: any) {
 		return errRes("ERROR: expr 太长（超过 20000 字符），请改用脚本文件走 blender_run");
 	}
 
-	const res = spawnSync(PY, ["-u", PY_RUN, "--timeout=320", "-e", expr], {
-		encoding: "utf8",
-		cwd: WORK,
-		timeout: 330_000,
-		env: pyEnv(env),
-	});
+	const res = runPython(env, ["-u", PY_RUN, "--timeout=320", "-e", expr], { cwd: WORK, timeout: 330_000 });
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
 	const parts = [stdout];
@@ -62,20 +51,20 @@ function handleDomain(params: Record<string, unknown>, env: any) {
 	const WORK = workspaceOf(env);
 	const blend = str(params.blend_path);
 	const object = str(params.object_name);
-	const modifier = str(params.modifier_name);
+	const modifier = str(params.group);
 	const attribute = str(params.attribute_name);
 	const code = str(params.expr);
 
 	if (!blend) return errRes("ERROR: 域测试需要 blend_path（.blend 文件路径）");
 	if (!object) return errRes("ERROR: 域测试需要 object_name（物体名）");
-	if (!modifier) return errRes("ERROR: 域测试需要 modifier_name（物体上的几何节点修改器名）");
+	if (!modifier) return errRes("ERROR: 域测试需要 group（物体上的几何节点修改器名）");
 	if (!attribute) return errRes("ERROR: 域测试需要 attribute_name（存储属性节点 Name 里填的名字）");
 	if (!code) return errRes("ERROR: 域测试需要 expr（定义 compute(attrs) 的 Python 代码）");
 
-	const targetNode = str(params.target_node);
-	const targetInput = str(params.target_input);
+	const targetNode = str(params.node);
+	const targetInput = str(params.socket_name);
 	if (Boolean(targetNode) !== Boolean(targetInput)) {
-		return errRes("ERROR: 写回时 target_node 和 target_input 必须同时给；都不给就只对账");
+		return errRes("ERROR: 写回时 node 和 socket_name 必须同时给；都不给就只对账");
 	}
 
 	const atol = params.atol === undefined || params.atol === null ? undefined : Number(params.atol);
@@ -109,12 +98,7 @@ function handleDomain(params: Record<string, unknown>, env: any) {
 			return errRes(`写 request 失败：${String((e as Error).message)}`);
 		}
 
-		const res = spawnSync(PY, ["-u", "-m", SERVICE_MODULE, requestPath], {
-			encoding: "utf8",
-			cwd: HOME,
-			timeout: 400_000,
-			env: pyEnv(env),
-		});
+		const res = runPython(env, ["-u", "-m", SERVICE_MODULE, requestPath], { cwd: HOME, timeout: 400_000 });
 		const stdout = (res.stdout ?? "").trim();
 		const stderr = (res.stderr ?? "").trim();
 		if (res.error) {
@@ -169,53 +153,8 @@ const pyTool = defineTool({
 	name: "py",
 	label: "Python",
 	description:
-		"在 Blender 内置 Python 里跑代码（能 import meshkit / numpy / scipy / trimesh / pyvista；bpy 不可用，跑 Blender 内代码用 blender_run）。\n" +
-		"mode=run（默认）：跑任意 Python。\n" +
-		"mode=domain（域测试）：填 blend_path / object_name / modifier_name / attribute_name，在 expr 里写 compute(attrs)，" +
-		"工具会导出 blend 里该命名属性的域数据，跑你的公式，再按 atol/rtol 逐元素对账（处理 float32 与 float64 的精度差）。" +
-		"再给 target_node + target_input 时，把算好的结果接回该节点的输入口（载体 + 采样索引）并保存 .blend。\n" +
-		"⚠ 写回的四个坑（不看会白跑）：\n" +
-		"1) 写回是一次性快照：值进载体点云后就冻住了，之后改任何上游参数（Rings/Radius/NoiseScale 等）都不会更新，必须重跑。" +
-		"判断是否过期：载体元素数 == 目标节点的域元素数。\n" +
-		"2) 域必须对齐：导出的是「存储属性节点所在位置」的域；若中间有 删除/合并/实例化，目标节点的域元素数会变。" +
-		"元素数不一致时写回会越界（采样索引 clamp=False → 返回 0），几何会错但报错不一定明显。" +
-		"要在 compute 里先模拟 Blender 的属性裁剪，例如 uv[~sel]。\n" +
-		"3) 对账只管同形状：compute 输出的不是原属性时（如 UV → selection），n_bad 必然非 0，这是预期，" +
-		"此时改用「写回 + 导出几何逐点对比」判断，不要看 n_bad。\n" +
-		"4) 公式里的参数取 modifier 上的实际值（obj.modifiers[名][\"Socket_i\"]），不是节点组 interface 的 default，两者经常不同。\n" +
-		"另：写回沿用导出属性的 data_type，接 bool/int 口时靠 Blender 隐式转换（vector→bool 取 x 分量），目标值要放在 x 上。",
-	parameters: Type.Object({
-		mode: Type.Optional(Type.Union([Type.Literal("run"), Type.Literal("domain")], {
-			description: "run=跑任意 Python（默认）；domain=域测试：导出属性并与 compute(attrs) 的结果逐元素对账",
-		})),
-		expr: Type.String({
-			description:
-				"run：要执行的 Python 代码；" +
-				"domain：定义 compute(attrs)，attrs 是 {\"属性名\": 值数组}（标量 list 或 vec 的 list[list]），返回同形状数组或 {属性名: 数组}",
-		}),
-
-		// ── 域测试定位（mode=domain 必填） ──
-		blend_path: Type.Optional(Type.String({ description: "domain 必填：.blend 文件路径" })),
-		object_name: Type.Optional(Type.String({ description: "domain 必填：物体名" })),
-		modifier_name: Type.Optional(Type.String({ description: "domain 必填：物体上的几何节点修改器名" })),
-		attribute_name: Type.Optional(Type.String({
-			description: "domain 必填：要测的属性名，即存储属性节点 Name 输入框里填的名字。" +
-				"导出的是「该存储节点所在位置」的域元素；若下游有删除/合并/实例化，元素数可能和 target_node 的域不同",
-		})),
-
-		// ── 写回（可选）：把结果接回节点接口 ──
-		target_node: Type.Optional(Type.String({
-			description: "写回可选：接到哪个节点（节点名）；和 target_input 必须成对出现",
-		})),
-		target_input: Type.Optional(Type.String({
-			description: "写回可选：该节点哪个输入口（identifier 或名字）；给了就写回并保存 .blend。" +
-				"写回前先确认：载体元素数 == 该输入所在域的元件数，否则会越界取 0",
-		})),
-
-		// ── 域测试容差 ──
-		atol: Type.Optional(Type.Number({ description: "domain 绝对容差（默认 1e-7）" })),
-		rtol: Type.Optional(Type.Number({ description: "domain 相对容差（默认 1e-5）" })),
-	}),
+		TOOL_DESCRIPTIONS.py,
+	parameters: TOOL_PARAMS.py,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const mode = str(params.mode) || "run";
 		const env = envFor(ctx.cwd);

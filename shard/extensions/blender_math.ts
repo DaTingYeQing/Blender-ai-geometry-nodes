@@ -9,21 +9,15 @@
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { StringEnum, Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const MATH_DIR = path.join(SKILLS, "execution", "math"); // 数学套件位置
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 /**
  * eval 某一行的报错 → 人话。
@@ -55,12 +49,7 @@ function runMath(script: string, payload: Record<string, unknown>, timeout: numb
 	} catch (e) {
 		return { err: `写 payload 失败: ${String((e as Error).message)}` };
 	}
-	const res = spawnSync(PY, [path.join(MATH_DIR, script), PAYLOAD], {
-		encoding: "utf8",
-		cwd: WORK,
-		timeout,
-		env: pyEnv(env),
-	});
+	const res = runPython(env, [path.join(MATH_DIR, script), PAYLOAD], { cwd: WORK, timeout });
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
 	if (res.error) {
@@ -102,9 +91,9 @@ function typesToCanonical(t: unknown): Record<string, string> | { err: string } 
 
 function handleMath(params: Record<string, unknown>, env: any) {
 	const WORK = workspaceOf(env);
-	const action = ((params.action as string) ?? "").trim();
-	const expr = ((params.expr as string) ?? "").trim();
-	if (!expr) return errRes("ERROR: 需要 expr(数学表达式)，如 sin(x) * 2 + y");
+	const action = ((params.mode as string) ?? "").trim();
+	const expr = ((params.math_expr as string) ?? "").trim();
+	if (!expr) return errRes("ERROR: 需要 math_expr(数学表达式)，如 sin(x) * 2 + y");
 
 	// inputs 只在前端做形状校验；group / node_name / 表达式的校验全在后端（报错会讲清怎么改）
 	const inputs = params.inputs;
@@ -153,9 +142,9 @@ function handleMath(params: Record<string, unknown>, env: any) {
 	// ---- build：编译 + 进 Blender 建节点（math_compile 一条龙）----
 	payload.group = ((params.group as string) ?? "").trim(); // 空则后端报错（文案会说清怎么填）
 	payload.node_name = ((params.node_name as string) ?? "").trim();
-	if (params.types !== undefined && params.types !== null && params.types !== "") {
+	if (params.socket_type !== undefined && params.socket_type !== null && params.socket_type !== "") {
 		// 显式类型（如 {"x":"Float"}），优先级高于 inputs 推断
-		const types = typesToCanonical(params.types);
+		const types = typesToCanonical(params.socket_type);
 		if ("err" in types) return errRes(types.err);
 		payload.types = types;
 	}
@@ -186,46 +175,8 @@ const blenderMathTool = defineTool({
 	name: "blender_math",
 	label: "Blender Math",
 	description:
-		"把数学表达式编译成 Blender 数学节点组。\n" +
-		"用法：先 action=eval 用纯 Python 试算确认公式，再 action=build 进 Blender 建出来。\n" +
-		"expr 直接写数学式子（sin(x) * 2 + y、sqrt(abs(x))、dot(a, b) + length(c)）；标量用 type=math，矢量用 type=vector_math。\n" +
-		"变量只在封装子组里建输入接口、结果只连子组输出，顺序按变量在表达式里出现的先后（length(hi - lo) * precision → hi, lo, precision）。\n" +
-		"数学节点封装在一个子组里，指定的 group 中会放一个 Group 节点，它只会创建节点组，输入/输出用 blender_build 连。",
-	parameters: Type.Object({
-		action: Type.Union([
-			Type.Literal("eval"),
-			Type.Literal("build"),
-		], {
-			description: "eval=先算数值验证公式；build=编译并进 Blender 建出节点组",
-		}),
-		type: Type.Optional(Type.Union([
-			Type.Literal("math"),
-			Type.Literal("vector_math"),
-		], {
-			description: "表达式类型：math=标量（默认）；vector_math=矢量",
-		})),
-		expr: Type.String({
-			description: "数学表达式，自然写法如 sin(x) * 2 + y、dot(a, b) + length(c)。"
-				+ "eval 和 build 都要填（两次调用之间无状态，build 必须把同一个表达式再填一次）。",
-		}),
-		inputs: Type.Optional(Type.Array(Type.Any(), {
-			description: '输入值数组，如 [{"x": 0.5, "y": 1.0}]。eval 必填；build 用于类型推断（或改用 types 显式指定）。',
-		})),
-		types: Type.Optional(Type.Array(Type.Object({
-			name: Type.String({ description: "变量名，如 x" }),
-			type: StringEnum(["float", "vector"] as const, { description: "float=标量；vector=矢量" }),
-		}), {
-			description: 'action=build 可选：显式指定变量类型，如 [{"name":"x","type":"float"},{"name":"v","type":"vector"}]。优先级高于 inputs 推断，给了它 build 就不用抄 inputs。写了 vector 的变量会建成矢量接口。',
-		})),
-		group: Type.Optional(Type.String({
-			description: "action=build 必填：要在哪个节点组里建数学节点（不存在会自动新建）。不指定则报错。",
-		})),
-		node_name: Type.Optional(Type.String({
-			description: "action=build 必填（eval 不用填）：主组里那个数学节点的 name，自己起个短代号，如 delta / rot_axis / size_ratio。"
-				+ "长度按 UTF-8 字节算（中文 1 字 = 3 字节），Blender 上限 63 字节，建议压到 20 个字符以内。"
-				+ "同一主组里重名时 Blender 会自动改名，实际名以返回值为准。",
-		})),
-	}),
+		TOOL_DESCRIPTIONS.blender_math,
+	parameters: TOOL_PARAMS.blender_math,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleMath(params, envFor(ctx.cwd));
 	},

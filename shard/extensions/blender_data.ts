@@ -14,22 +14,16 @@
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py"); // 唯一进 Blender 的门
 const PROBE = path.join(SKILLS, "execution", "blender_data", "mian.py"); // 探针载荷，由 channel 递进 Blender
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 /** 帧号 → 后端要的 "起始-结束" 串。from 不给算 1；≤15 帧上限跟后端 parse_frames 对齐。 */
 function framesToString(from: unknown, to: unknown): string | { err: string } {
@@ -71,11 +65,10 @@ function runBackend(payload: Record<string, unknown>, env: any): string | Return
 		return errRes("写 payload 失败: " + String((e as Error).message));
 	}
 	// --save=no 恒零污染；-- 之后是 mian.py 自己的参数；不给 read，channel 自己找工作档
-	const res = spawnSync(PY, [CHANNEL, PROBE, "--save=no", "--timeout=170", "--", PAYLOAD], {
-		encoding: "utf8",
+	// 超时略高于 channel 内部默认，让它的超时文案先说话
+	const res = runPython(env, [CHANNEL, PROBE, "--save=no", "--timeout=170", "--", PAYLOAD], {
 		cwd: WORK,
-		timeout: 180_000, // 略高于 channel 内部默认，让它的超时文案先说话
-		env: pyEnv(env),
+		timeout: 180_000,
 	});
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
@@ -103,9 +96,9 @@ function handleData(params: Record<string, unknown>, env: any) {
 	const mode = ((params.mode as string) ?? "geometry").trim();
 	const group = ((params.group as string) ?? "").trim();
 	if (!group) return errRes("ERROR: 需要 group（要烘焙的目标几何组名，如 AI_Shard_Main）");
-	const object = ((params.object as string) ?? "").trim();
+	const object = ((params.object_name as string) ?? "").trim();
 
-	const sets = mode === "geometry" && Array.isArray(params.sets) ? params.sets : [];
+	const sets = mode === "geometry" && Array.isArray(params.set) ? params.set : [];
 	const outDir = ((params.out_dir as string) || path.join(WORK, `bd_run_${Date.now()}`)).trim();
 
 	const payload: Record<string, unknown> = { object, group, mode, sets, out_dir: outDir };
@@ -118,8 +111,8 @@ function handleData(params: Record<string, unknown>, env: any) {
 	}
 
 	if (mode === "geometry") {
-		const node = ((params.node as string) ?? "").trim();
-		if (!node) return errRes("ERROR: geometry 模式需要 node(带几何输出的节点 name)");
+		const node = ((params.output_node as string) ?? "").trim();
+		if (!node) return errRes("ERROR: geometry 模式需要 output_node(带几何输出的节点 name)");
 		payload.node = node;
 	} else if (mode === "numeric") {
 		const nodes = nodeSocketsToStrings(params.nodes);
@@ -145,35 +138,8 @@ const blenderDataTool = defineTool({
 	name: "blender_data",
 	label: "Blender Data",
 	description:
-		"数据探针：改值 → 双轮烘焙 → room.diff。\n" +
-		"两种模式：geometry 给一个带几何输出的节点 name（脚本抓它上游闭包、烘出该几何输出、比改值前后）；numeric 给一串节点插座，只读这些 socket 的数值。\n" +
-		"geometry 只吃几何节点，numeric 只吃标量/向量字段。\n" +
-		"sets 只在 geometry 单帧模式生效。",
-	parameters: Type.Object({
-		mode: Type.Optional(Type.Union([
-			Type.Literal("geometry"),
-			Type.Literal("numeric"),
-		], { description: "geometry=看几何变化；numeric=只读数值" })),
-		group: Type.String({ description: "必填。要烘焙的目标几何组名" }),
-		object: Type.Optional(Type.String({ description: "必填。挂该组的物体名" })),
-		node: Type.Optional(Type.String({ description: "mode=geometry：带几何输出的节点 name" })),
-		nodes: Type.Optional(Type.Array(Type.Object({
-			node: Type.String({ description: "节点 name" }),
-			socket: Type.String({ description: "插座名或 identifier（插座重名的节点必须用 identifier）" }),
-		}), { description: "mode=numeric：要读数的插座，每个插座一个对象。" })),
-		to: Type.Optional(Type.Integer({
-			description: "结束帧（整数）。与 from 组成采集区间，最多 15 帧；不填则只采集单帧。",
-		})),
-		from: Type.Optional(Type.Integer({
-			description: "起始帧（整数，不填=1）。只测单帧时 from 和 to 填同一个数。",
-		})),
-		sets: Type.Optional(Type.Array(Type.Object({
-			node: Type.String({ description: "节点 name" }),
-			prop: Type.String({ description: "接口名或属性名。设值时填接口 identifier；同名接口重名的节点必须用 identifier" }),
-			value: Type.Any({ description: "要设的值：数字 / 布尔 / 数组 / 字符串，按该接口或属性的类型给" }),
-		}), { description: "改值轮：先设这些值再烘一次，和原值那轮对比。仅 geometry 模式生效。" })),
-		out_dir: Type.Optional(Type.String({ description: "烘焙输出根目录；省略用默认（工作区 bd_run_<时间戳>）" })),
-	}),
+		TOOL_DESCRIPTIONS.blender_data,
+	parameters: TOOL_PARAMS.blender_data,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleData(params, envFor(ctx.cwd));
 	},

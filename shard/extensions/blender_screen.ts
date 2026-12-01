@@ -6,21 +6,15 @@
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const SCREEN = path.join(SKILLS, "execution", "build", "screen.py");
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 /** 写 payload 到工作区并跑 screen.py。脚本只 print 一个 JSON；拿不到 JSON 才报 err。 */
 function runScreen(payload: Record<string, unknown>, env: any) {
@@ -32,12 +26,8 @@ function runScreen(payload: Record<string, unknown>, env: any) {
 	} catch (e) {
 		return { err: `写 payload 失败: ${String((e as Error).message)}` };
 	}
-	const res = spawnSync(PY, [SCREEN, PAYLOAD], {
-		encoding: "utf8",
-		cwd: WORK,
-		timeout: 150_000, // 后端内含 Blender 默认 120s，略加大罩住
-		env: pyEnv(env),
-	});
+	// 后端内含 Blender 默认 120s，略加大罩住
+	const res = runPython(env, [SCREEN, PAYLOAD], { cwd: WORK, timeout: 150_000 });
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
 	if (res.error) {
@@ -65,7 +55,7 @@ function handleScreen(params: Record<string, unknown>, env: any) {
 	if (detail !== "overview" && detail !== "detail") {
 		return errRes(`ERROR: detail 只能是 overview 或 detail，当前 "${detail}"`);
 	}
-	const nodes = Array.isArray(params.nodes) ? params.nodes.map(String).filter(Boolean) : [];
+	const nodes = Array.isArray(params.node) ? params.node.map(String).filter(Boolean) : [];
 
 	const r = runScreen({ tree: group, detail, nodes: nodes.length ? nodes : undefined, workdir: WORK }, env);
 	if (r.err) return errRes(r.err);
@@ -83,25 +73,8 @@ const blenderScreenTool = defineTool({
 	name: "blender_screen",
 	label: "Blender Screen",
 	description:
-		"只读查节点树。\n" +
-		"  overview: 返回全节点清单。\n" +
-		"  detail: 返回指定节点的全部接口+每根线连到哪；\n" +
-		"nodes 里每条是 name（Blender 唯一名）或 idname ；同 idname 多个时用 name 区分。改树用 blender_build。\n" +
-		"工作档: 自动读 workflow_state.json（Pi Flow 内查当前 flow，终端模式查工作区）。",
-	parameters: Type.Object({
-		group: Type.String({
-			description: "必填。要查的节点组名。",
-		}),
-		detail: Type.Optional(Type.Union([
-			Type.Literal("overview"),
-			Type.Literal("detail"),
-		], {
-			description: "overview=只看节点清单；detail=看指定节点的接口和连线（默认，需给 nodes）",
-		})),
-		nodes: Type.Optional(Type.Array(Type.String(), {
-			description: "detail 模式必填：节点 name 或 idname 数组，同 idname 多个时用 name 区分",
-		})),
-	}),
+		TOOL_DESCRIPTIONS.blender_screen,
+	parameters: TOOL_PARAMS.blender_screen,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleScreen(params, envFor(ctx.cwd));
 	},

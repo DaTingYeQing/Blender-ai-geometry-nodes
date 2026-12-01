@@ -7,21 +7,15 @@
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const NODE_BUILD = path.join(SKILLS, "execution", "build", "node_build.py");
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 /**
  * 写 payload 到工作区并跑 node_build.py。脚本只 print 一个 JSON：
@@ -37,12 +31,8 @@ function runBuild(payload: Record<string, unknown>, env: any) {
 	} catch (e) {
 		return { err: `写 payload 失败: ${String((e as Error).message)}` };
 	}
-	const res = spawnSync(PY, [NODE_BUILD, PAYLOAD], {
-		encoding: "utf8",
-		cwd: WORK,
-		timeout: 150_000, // 后端内含 Blender 默认 120s，略加大罩住
-		env: pyEnv(env),
-	});
+	// 后端内含 Blender 默认 120s，略加大罩住
+	const res = runPython(env, [NODE_BUILD, PAYLOAD], { cwd: WORK, timeout: 150_000 });
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
 	if (res.error) {
@@ -102,7 +92,7 @@ function linkToString(w: LinkRow, what: string): string | { err: string } {
 
 /** 连线数组归一化：读结构化 links，拼成后端认的串。 */
 function toWires(p: Record<string, unknown>, what: string): string[] | { err: string } {
-	const rows = Array.isArray(p.links) ? p.links : [];
+	const rows = Array.isArray(p.link_node) ? p.link_node : [];
 	if (!rows.length) return { err: `ERROR: ${what} 需要 links` };
 	const out: string[] = [];
 	for (const row of rows) {
@@ -115,8 +105,8 @@ function toWires(p: Record<string, unknown>, what: string): string[] | { err: st
 
 /** 断线数组归一化：读结构化 breaks（可短式）。 */
 function toBreaks(p: Record<string, unknown>): string[] | { err: string } {
-	const rows = Array.isArray(p.breaks) ? p.breaks : [];
-	if (!rows.length) return { err: "ERROR: action=unlink 需要 breaks" };
+	const rows = Array.isArray(p.unlink_node) ? p.unlink_node : [];
+	if (!rows.length) return { err: "ERROR: mode=unlink 需要 unlink_node" };
 	const out: string[] = [];
 	for (const row of rows) {
 		const r = row as LinkRow;
@@ -131,7 +121,7 @@ function toBreaks(p: Record<string, unknown>): string[] | { err: string } {
 			// 短式：只给终点 → 断该节点这个输入上的线
 			out.push(`${tn}.${ts}`);
 		} else {
-			return { err: 'ERROR: action=unlink 的 breaks 每项要么给全四个字段（断一根线），'
+			return { err: 'ERROR: mode=unlink 的 breaks 每项要么给全四个字段（断一根线），'
 				+ '要么只给 to_node + to_socket（断该输入上的线），如 '
 				+ '{"to_node":"Set Position","to_socket":"Geometry"}' };
 		}
@@ -142,22 +132,22 @@ function toBreaks(p: Record<string, unknown>): string[] | { err: string } {
 /** 各 action 的批次拼法；返回错误文案或批次片段 */
 const ACTIONS: Record<string, (p: Record<string, unknown>) => Batch | { err: string }> = {
 	add_item: (p) => {
-		const items = needObjs(p.items, 'action=add_item 需要 items：[{"zone":zone输出节点name,"socket_type":"Float/Vector/Geometry","item_name":状态名}]');
+		const items = needObjs(p.add_item_node, 'mode=add_item 需要 add_item_node：[{"zone":zone输出节点name,"socket_type":"Float/Vector/Geometry","item_name":状态名}]');
 		return Array.isArray(items) ? { add_item: items } : items;
 	},
 	add: (p) => {
-		const ids = needList(p.ids, "action=add 需要 ids（节点 idname 数组），如 [\"GeometryNodeMeshCube\"]");
+		const ids = needList(p.add_node, "mode=add 需要 add_node（节点 idname 数组），如 [\"GeometryNodeMeshCube\"]");
 		return Array.isArray(ids) ? { add: ids } : ids;
 	},
 	del: (p) => {
-		const nodes = needList(p.nodes, "action=del 需要 nodes（节点 name 数组，先 node_find/node_full 查准名字）");
+		const nodes = needList(p.del_node, "mode=del 需要 del_node（节点 name 数组，先 node_find/node_full 查准名字）");
 		return Array.isArray(nodes) ? { del: nodes } : nodes;
 	},
 	link: (p) => {
-		const wires = toWires(p, "action=link 的 links");
+		const wires = toWires(p, "mode=link 的 link_node");
 		if (!Array.isArray(wires)) return wires;
 		const batch: Batch = { link: wires };
-		if (Array.isArray(p.sets) && p.sets.length) batch.set = p.sets; // link 可顺带 set（后端顺序 set 在 link 之前）
+		if (Array.isArray(p.set_node) && p.set_node.length) batch.set = p.set_node; // link 可顺带 set（后端顺序 set 在 link 之前）
 		return batch;
 	},
 	unlink: (p) => {
@@ -165,7 +155,7 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => Batch | { err: str
 		return Array.isArray(wires) ? { unlink: wires } : wires;
 	},
 	set: (p) => {
-		const sets = needObjs(p.sets, 'action=set 需要 sets：[{"node":name,"socket":接口名,"value":值}]');
+		const sets = needObjs(p.set_node, 'mode=set 需要 set_node：[{"node":name,"socket":接口名,"value":值}]');
 		if (!Array.isArray(sets)) return sets;
 		// socket（设接口默认值）与 prop（改节点属性）二选一：前端先拦，别等 Blender
 		for (const s of sets) {
@@ -173,41 +163,41 @@ const ACTIONS: Record<string, (p: Record<string, unknown>) => Batch | { err: str
 			const hasSock = String(row.socket ?? "").trim() !== "";
 			const hasProp = String(row.prop ?? "").trim() !== "";
 			if (hasSock && hasProp) {
-				return { err: "ERROR: sets 每项的 socket 与 prop 只能填一个：设接口默认值用 socket，改节点属性用 prop" };
+				return { err: "ERROR: set_node 每项的 socket 与 prop 只能填一个：设接口默认值用 socket，改节点属性用 prop" };
 			}
 			if (!hasSock && !hasProp) {
-				return { err: 'ERROR: sets 每项要填 socket（接口名）或 prop（属性名）之一，如 {"node":"Math","socket":"Value_001","value":2}' };
+				return { err: 'ERROR: set_node 每项要填 socket（接口名）或 prop（属性名）之一，如 {"node":"Math","socket":"Value_001","value":2}' };
 			}
 		}
 		const batch: Batch = { set: sets };
 		// set 可顺带连线（后端顺序 set 在 link 之前）
-		if (Array.isArray(p.links) && p.links.length) {
-			const wires = toWires(p, "action=set 的 links");
+		if (Array.isArray(p.link_node) && p.link_node.length) {
+			const wires = toWires(p, "mode=set 的 link_node");
 			if (!Array.isArray(wires)) return wires;
 			batch.link = wires;
 		}
 		return batch;
 	},
 	interface: (p) => {
-		const ifs = needObjs(p.ifs, 'action=interface 需要 ifs：[{"direction":"input/output","name":接口名,"socket_type":接口类型}]');
+		const ifs = needObjs(p.interface_node, 'mode=interface 需要 interface_node：[{"direction":"input/output","name":接口名,"socket_type":接口类型}]');
 		return Array.isArray(ifs) ? { interface: ifs } : ifs;
 	},
 	bind: (p) => {
-		const objs = needList(p.objects, 'action=bind 需要 objects（物体 name 数组），如 ["Cube"]');
+		const objs = needList(p.bind_node, 'mode=bind 需要 bind_node（物体 name 数组），如 ["Cube"]');
 		return Array.isArray(objs) ? { bind: objs.map((o) => ({ object: o })) } : objs;
 	},
 };
 
 function handleBuild(params: Record<string, unknown>, env: any) {
 	const WORK = workspaceOf(env);
-	const action = ((params.action as string) ?? "").trim();
+	const action = ((params.mode as string) ?? "").trim();
 	const handler = ACTIONS[action];
 	if (!handler) {
-		return errRes(`ERROR: action 必须是以下之一：${Object.keys(ACTIONS).join("/")}`);
+		return errRes(`ERROR: mode 必须是以下之一：${Object.keys(ACTIONS).join("/")}`);
 	}
 	const group = ((params.group as string) ?? "").trim();
 	if (!group) {
-		return errRes("ERROR: 必须指定 group（要操作的目标节点组名）。组不存在或想新建组，先 action=interface 用该组名建接口（会建组），再 add 等。");
+		return errRes("ERROR: 必须指定 group（要操作的目标节点组名）。组不存在或想新建组，先 mode=interface 用该组名建接口（会建组），再 add 等。");
 	}
 	const batch = handler(params);
 	if ("err" in batch) return errRes(String(batch.err));
@@ -245,83 +235,8 @@ const blenderBuildTool = defineTool({
 	name: "blender_build",
 	label: "Blender Build",
 	description:
-		"所有参数都按字段填。\n" +
-		"引用规则：节点一律用 name；同 idname 多个节点也用 name 区分。\n" +
-		"不确定接口先 node_find/node_full 查准再填。\n" +
-		"bind 只挂已有节点组：物体名或组名写错不会自动新建，直接在报错里列出工程中可用的名字。",
-	parameters: Type.Object({
-		action: Type.Union([
-			Type.Literal("add"), Type.Literal("del"),
-			Type.Literal("link"), Type.Literal("unlink"),
-			Type.Literal("set"), Type.Literal("interface"),
-			Type.Literal("add_item"), Type.Literal("bind"),
-		], {
-			description: "本次要做的操作。add=建节点 / del=删节点 / link=连线 / unlink=断线 / set=设值或改属性 / interface=建组边界接口 / add_item=给 zone 加携带项 / bind=把物体挂到几何节点组",
-		}),
-		group: Type.String({
-			description: "必填。节点组名。add / interface 组不存在时会自动新建；bind 不会（组名错会列出工程里的几何节点组）。",
-		}),
-		ids: Type.Optional(Type.Array(Type.String(), {
-			description: "action=add：要建的节点 idname",
-		})),
-		nodes: Type.Optional(Type.Array(Type.String(), {
-			description: "action=del：要删的节点 name 或唯一 idname",
-		})),
-		links: Type.Optional(Type.Array(Type.Object({
-			from_node: Type.String({ description: "起点节点 name" }),
-			from_socket: Type.String({ description: "起点节点的输出接口名" }),
-			to_node: Type.String({ description: "终点节点 name" }),
-			to_socket: Type.String({ description: "终点节点的输入接口名" }),
-		}), {
-			description: "action=link：要连的线，四个字段都填。",
-		})),
-		breaks: Type.Optional(Type.Array(Type.Object({
-			from_node: Type.Optional(Type.String({ description: "断整根线时填：起点节点 name" })),
-			from_socket: Type.Optional(Type.String({ description: "断整根线时填：起点输出接口名" })),
-			to_node: Type.String({ description: "终点节点 name（只断一个输入时也填这个）" }),
-			to_socket: Type.String({ description: "终点输入接口名" }),
-		}), {
-			description: "action=unlink：要断的线。四个字段都填 = 断这一根线；"
-				+ "只填 to_node + to_socket = 断该输入上的线。",
-		})),
-		sets: Type.Optional(Type.Array(Type.Object({
-			node: Type.String({ description: "节点 name（也可填 Group Input / Group Output）" }),
-			socket: Type.Optional(Type.String({
-				description: "设接口默认值时填：接口名（name 或 identifier），与 prop 二选一。"
-					+ "同名接口重名时必须写 identifier。"
-					+ "node 是 Group Input / Group Output 时，这里写组接口名，改的是组接口默认值。",
-			})),
-			prop: Type.Optional(Type.String({
-				description: "改节点【自身的属性】，等价于 setattr(node, prop, value)，与 socket 二选一。\n"
-					+ "功能属性：operation / data_type / mode / count_mode / use_clamp（枚举写大写 id，如 WRAP / OFFSET / TOTAL）；"
-					+ "integer（Integer 节点的值就存在这个属性上，不是 socket）。\n"
-					+ "通用属性：name（给节点改名）、label、mute（mute=true 会真把该节点旁路）、location / width / color / parent（这些只动编辑器、不影响几何）。\n"
-					+ "可用范围 = 该节点 bl_rna.properties 里所有非只读属性（node_full 的 runtime_properties 只列功能属性，不含 name / mute / location 这类）。\n"
-					+ "值类型按属性给：数字 / 布尔 / 数组 / 字符串，类型不符会被 Blender 拒掉。",
-			})),
-			value: Type.Any({ description: "要设的值：数字 / 布尔 / 数组 / 字符串，按该接口或属性的类型给" }),
-		}), {
-			description: "action=set：改一个值，每条一个对象。"
-				+ "socket 与 prop 二选一（都填 / 都不填都报错）：socket = 接口默认值（含组边界接口，见 socket 说明）；prop = 节点自身属性（见 prop 说明）。",
-		})),
-		ifs: Type.Optional(Type.Array(Type.Object({
-			direction: Type.String({ description: "input 或 output" }),
-			name: Type.String({ description: "接口名" }),
-			socket_type: Type.String({ description: "接口类型名，大小写不限" }),
-		}), {
-			description: "action=interface：建组边界接口，每条一个对象。",
-		})),
-		items: Type.Optional(Type.Array(Type.Object({
-			zone: Type.String({ description: "zone 输出节点的 name" }),
-			socket_type: Type.String({ description: "类型名：Float / Vector / Geometry" }),
-			item_name: Type.String({ description: "状态名（携带项的名字）" }),
-		}), {
-			description: "action=add_item：给 zone 输出节点加携带项，每条一个对象。",
-		})),
-		objects: Type.Optional(Type.Array(Type.String(), {
-			description: "action=bind：要挂到 group 上的物体 name 数组，如 [\"Cube\"]。",
-		})),
-	}),
+		TOOL_DESCRIPTIONS.blender_build,
+	parameters: TOOL_PARAMS.blender_build,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleBuild(params, envFor(ctx.cwd));
 	},

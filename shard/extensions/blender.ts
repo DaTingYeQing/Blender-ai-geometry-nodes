@@ -6,11 +6,11 @@
  * 地址一律现读上一级的 py_environment.json，可直接进 Git。
  */
 
-import { spawnSync } from "node:child_process";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
 
 const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py");
 
@@ -22,12 +22,8 @@ function say(text: string, isError = false) {
 function callChannel(args: string[], env: any) {
 	const PY = pythonOf(env);
 	const WORK = workspaceOf(env);
-	const r = spawnSync(PY, [CHANNEL, ...args], {
-		encoding: "utf8",
-		cwd: WORK,
-		timeout: 150_000, // 略高于 channel 内部默认 120s，让它的超时文案先说话
-		env: pyEnv(env),
-	});
+	// 超时略高于 channel 内部默认 120s，让它的超时文案先说话
+	const r = runPython(env, [CHANNEL, ...args], { cwd: WORK, timeout: 150_000 });
 	const stdout = (r.stdout ?? "").trim();
 	const stderr = (r.stderr ?? "").trim();
 	const out = [stdout, stderr && `[stderr] ${stderr}`].filter(Boolean).join("\n");
@@ -45,20 +41,8 @@ const blenderRunTool = defineTool({
 	name: "blender_run",
 	label: "Blender Run",
 	description:
-		"把一段 Python 代码（expr）或一个脚本文件（script）送进 Blender 后台执行。\n" +
-		"自动读 workflow_state.json 里的工作档（Pi Flow 内查当前 flow，终端模式查工作区），跑完存回它（不用传 read/save）。",
-	parameters: Type.Object({
-		expr: Type.Optional(
-			Type.String({
-				description: "Python 代码，支持多行/中文。例：import bpy; print(bpy.data.node_groups.keys())",
-			}),
-		),
-		script: Type.Optional(
-			Type.String({
-				description: "脚本文件路径（与 expr 二选一），相对路径按工作区算，绝对路径也可",
-			}),
-		),
-	}),
+		TOOL_DESCRIPTIONS.blender_run,
+	parameters: TOOL_PARAMS.blender_run,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const expr = ((params.expr as string) ?? "").trim();

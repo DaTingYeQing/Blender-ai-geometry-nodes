@@ -9,21 +9,15 @@
  *
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const SHARD = path.join(SKILLS, ".."); // python -m fitting.engine 的工作目录
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -32,10 +26,6 @@ function num(v: unknown): number | undefined {
 	if (v === undefined || v === null || v === "") return undefined;
 	const n = Number(v);
 	return Number.isFinite(n) ? n : undefined;
-}
-function int(v: unknown): number | undefined {
-	const n = num(v);
-	return n === undefined ? undefined : Math.trunc(n);
 }
 function resolveEnvPath(value: unknown, baseDir?: string): string {
 	const text = str(value);
@@ -89,18 +79,18 @@ function readParams(value: unknown): ParamsResult {
 }
 
 function buildConfig(params: Record<string, unknown>, work: string, cwd: string): Record<string, unknown> | { err: string } {
-	const object = str(params.object);
-	const modifier = str(params.modifier);
-	const node = str(params.node);
-	if (!object) return { err: "ERROR: 需要 object（物体 name）" };
-	if (!modifier) return { err: "ERROR: 需要 modifier（物体上的几何节点修改器名；没有就先用 blender_build 的 bind 建）" };
-	if (!node) return { err: "ERROR: 需要 node（从哪个节点导出几何，也是 inputs 的默认节点）" };
+	const object = str(params.object_name);
+	const modifier = str(params.group);
+	const node = str(params.output_node);
+	if (!object) return { err: "ERROR: 需要 object_name（物体 name）" };
+	if (!modifier) return { err: "ERROR: 需要 group（物体上的几何节点修改器名；没有就先用 blender_build 的 bind 建）" };
+	if (!node) return { err: "ERROR: 需要 output_node（从哪个节点导出几何，也是 inputs 的默认节点）" };
 
-	const blend = str(params.blend) || blendFromState(work);
+	const blend = str(params.blend_path) || blendFromState(work);
 	if (!blend) {
 		return {
-			err: "ERROR: 没给 blend，也没找到 workflow_state.json。"
-				+ "先 wf_plan 建档 / 手放 workflow_state.json，或直接传 blend=<档路径>",
+			err: "ERROR: 没给 blend_path，也没找到 workflow_state.json。"
+				+ "先 wf_plan 建档 / 手放 workflow_state.json，或直接传 blend_path=<档路径>",
 		};
 	}
 	const blendPath = path.isAbsolute(blend) ? blend : path.resolve(work, blend);
@@ -115,9 +105,9 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string)
 		? (path.isAbsolute(target) ? target : path.resolve(work, target))
 		: "";
 
-	// 脚本源：跑第 stage 段，落盘的 stage 数据就是拟合目标
+	// 脚本源：跑 script_stage 指定的段，落盘的段数据就是拟合目标
 	let scriptPath = "";
-	let stageIndex: number | undefined;
+	let scriptStageName: string | undefined;
 	let scriptParams: Record<string, unknown> = {};
 	if (scriptRaw) {
 		const candidates = path.isAbsolute(scriptRaw)
@@ -128,10 +118,7 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string)
 			return { err: `ERROR: 找不到脚本 ${scriptRaw}\n试过：\n${candidates.join("\n")}` };
 		}
 		scriptPath = abs;
-		stageIndex = int(params.stage);
-		if (stageIndex !== undefined && stageIndex < 1) {
-			return { err: "ERROR: stage 需要是从 1 开始的整数（跑脚本的第几段）" };
-		}
+		scriptStageName = str(params.script_stage) || undefined;
 		const parsed = readParams(params.params);
 		if (!parsed.ok) return { err: parsed.err };
 		scriptParams = parsed.value;
@@ -141,11 +128,11 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string)
 	const inputs: Record<string, unknown>[] = [];
 	for (const row of inputRows) {
 		const item = (row ?? {}) as Record<string, unknown>;
-		const identifier = str(item.identifier);
-		if (!identifier) {
-			return { err: 'ERROR: inputs 每项需要 identifier（节点输入的 socket identifier/名字）' };
+		const socket = str(item.socket);
+		if (!socket) {
+			return { err: 'ERROR: inputs 每项需要 socket（节点输入口的 identifier 或 name）' };
 		}
-		const out: Record<string, unknown> = { identifier };
+		const out: Record<string, unknown> = { identifier: socket };
 		if (str(item.node)) out.node = str(item.node);
 		for (const key of ["min", "max", "step"] as const) {
 			const value = num(item[key]);
@@ -161,14 +148,14 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string)
 	const fixed: Record<string, unknown>[] = [];
 	for (const row of fixedRows) {
 		const item = (row ?? {}) as Record<string, unknown>;
-		const identifier = str(item.identifier);
-		if (!identifier) {
-			return { err: "ERROR: fixed 每项需要 identifier（节点输入的 socket identifier/名字）" };
+		const socket = str(item.socket);
+		if (!socket) {
+			return { err: "ERROR: fixed 每项需要 socket（节点输入口的 identifier 或 name）" };
 		}
 		if (!Object.prototype.hasOwnProperty.call(item, "value")) {
-			return { err: `ERROR: fixed 里的 ${identifier} 需要 value（固定成多少）` };
+			return { err: `ERROR: fixed 里的 ${socket} 需要 value（固定成多少）` };
 		}
-		const out: Record<string, unknown> = { identifier, value: item.value };
+		const out: Record<string, unknown> = { identifier: socket, value: item.value };
 		if (str(item.node)) out.node = str(item.node);
 		fixed.push(out);
 	}
@@ -186,7 +173,7 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string)
 		...(scriptPath
 			? {
 				script: scriptPath,
-				...(stageIndex !== undefined ? { stage: stageIndex } : {}),
+				...(scriptStageName ? { stage: scriptStageName } : {}),
 				...(Object.keys(scriptParams).length ? { params: scriptParams } : {}),
 			}
 			: {}),
@@ -230,12 +217,7 @@ function handleFit(params: Record<string, unknown>, env: any, cwd: string) {
 	const blenderExe = resolveEnvPath(env?.blender?.exe, env?.__envDir);
 	if (blenderExe && fs.existsSync(blenderExe)) args.push("--blender-exe", blenderExe);
 
-	const res = spawnSync(PY, args, {
-		encoding: "utf8",
-		cwd: SHARD,
-		timeout: waitMs,
-		env: pyEnv(env),
-	});
+	const res = runPython(env, args, { cwd: SHARD, timeout: waitMs });
 	const stderr = (res.stderr ?? "").trim();
 	const stdout = (res.stdout ?? "").trim();
 	const extra = { config: configPath, report: reportPath, run_dir: runDir };
@@ -314,67 +296,8 @@ const blenderFitTool = defineTool({
 	name: "blender_fit",
 	label: "Blender Fit",
 	description:
-		"黑盒参数拟合：给一份参考模型，让生成结果的网格字段接近它。\n" +
-		"target 是参考模型/网格文件（可用 bpy export 导出的 PLY），全部字段自动提取、逐字段归一化后按组打分。\n" +
-		"有 target 时忽略 script/stage/params；没有 target 才跑 script（分段网格脚本：STAGES + build(**params, stage=None)）。\n" +
-		"单次运行，不继承旧 study；目标/场景/搜索空间都没变时，会用上次的最优参数热启动。\n" +
-		"只能写「当前启用、未连线」的输入 socket。\n" +
-		"（几何/字符串/菜单/材质等）会被拒绝。\n" +
-		"角度类插口（subtype=ANGLE）对外一律用「度」。\n" +
-		"顶层 node 是导出几何的节点；inputs 每项可写 node 指向其它节点（同一个节点组里）。\n" +
-		"fixed：把某些输入定死、不参与搜索。\n" +
-		"单轮求值失败只计数并在报告里给出原因。\n" +
-		"返回只给结论、偏差最大的字段和报告/产物路径，完整 trial 在报告 JSON 里。",
-	parameters: Type.Object({
-		// ── Blender 场景：拟合哪个工程、哪个物体、哪个节点 ──────────────
-		blend: Type.Optional(Type.String({
-			description: "要拟合的 .blend。不填 = 从工作区/当前 flow 的 workflow_state.json 取",
-		})),
-		object: Type.String({ description: "物体 name" }),
-		modifier: Type.String({ description: "物体上的几何节点修改器名（必须已存在）" }),
-		node: Type.String({ description: "导出几何的节点 name（也是 inputs 的默认节点）" }),
-		// ── 参考数据：target 优先，没有 target 才跑 script ──────────────
-		target: Type.Optional(Type.String({
-			description: "参考模型/网格文件路径（.ply / .obj / .glb），也可以是 bpy export 导出的 PLY；给了 target 就忽略 script/stage/params",
-		})),
-		script: Type.Optional(Type.String({
-			description: "没有 target 时用：生成参考数据的 .py（分段脚本协议：STAGES + build(**params, stage=None)）",
-		})),
-		stage: Type.Optional(Type.Integer({
-			description: "跑脚本的第几段（从 1 开始，stage=k 表示累计跑到第 k 段；不填 = 最后一段）",
-		})),
-		params: Type.Optional(Type.Any({
-			description: '脚本 SCHEMA 参数的具体值，如 {"n":24,"eps":0.003}；不填 = 用 SCHEMA 默认值',
-		})),
-
-		// ── Optuna 搜索空间：搜什么、锁什么 ────────────────────────────
-		inputs: Type.Optional(Type.Array(Type.Object({
-			node: Type.Optional(Type.String({ description: "参数所在节点 name；不填 = 顶层 node" })),
-			identifier: Type.String({ description: "节点输入 socket 的 identifier 或唯一 name（须是未连线的数字类插口）" }),
-			min: Type.Optional(Type.Number({ description: "数值下限（和 max 一起给）" })),
-			max: Type.Optional(Type.Number({ description: "数值上限" })),
-			step: Type.Optional(Type.Number({ description: "步长（可选）" })),
-			log: Type.Optional(Type.Boolean({ description: "对数采样（可选）" })),
-			choices: Type.Optional(Type.Array(Type.Any(), { description: "枚举候选（可选）" })),
-			components: Type.Optional(Type.Any({
-				description: "复合类型按分量覆盖：{\"x\":{\"min\":0,\"max\":1}}（可选）",
-			})),
-		}), {
-			description: '要搜索的输入口，如 [{"node":"Noise Texture","identifier":"Scale","min":0.1,"max":3.0}]',
-		})),
-		fixed: Type.Optional(Type.Array(Type.Object({
-			node: Type.Optional(Type.String({ description: "参数所在节点 name；不填 = 顶层 node" })),
-			identifier: Type.String({ description: "要定死的节点输入 socket identifier 或唯一 name（须是未连线的数字类插口）" }),
-			value: Type.Any({ description: "固定值：数字 / 布尔 / 数组，按该 socket 的类型给" }),
-		}), {
-			description: '不搜索、每轮写死的输入，如 [{"node":"Noise","identifier":"Scale","value":2.0}]；socket 必须未连线，不能和 inputs 重叠',
-		})),
-
-		// ── 报告 ───────────────────────────────────────────────────────
-		min_diff: Type.Optional(Type.Number({
-			description: "只列出偏差大于这个百分比的字段（默认 5，单位 %）",
-		})),
-	}),
+		TOOL_DESCRIPTIONS.blender_fit,
+	parameters: TOOL_PARAMS.blender_fit,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleFit(params, envFor(ctx.cwd), ctx.cwd);
 	},

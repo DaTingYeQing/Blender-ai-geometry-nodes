@@ -7,12 +7,12 @@
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pyEnv, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { runPython } from "../lib/run.ts";
 
 const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py");
 
@@ -20,11 +20,10 @@ const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py");
 function createWorkBlend(project: string, env: any, outDir: string): { path: string; err?: string } {
 	const PY = pythonOf(env);
 	const blend = path.join(outDir, project + ".blend");
-	const res = spawnSync(PY, [CHANNEL, "-e", "pass", "--read=new", `--save=${blend}`], {
-		encoding: "utf8",
+	// 超时略高于 channel 内部默认 120s，让它的文案先说话
+	const res = runPython(env, [CHANNEL, "-e", "pass", "--read=new", `--save=${blend}`], {
 		cwd: outDir,
-		timeout: 150_000, // 略高于 channel 内部默认 120s，让它的文案先说话
-		env: pyEnv(env),
+		timeout: 150_000,
 	});
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
@@ -44,13 +43,8 @@ const wfPlanTool = defineTool({
 	name: "wf_plan",
 	label: "Workflow Plan",
 	description:
-		"项目建档：输入项目名，创建空工作档 <project>.blend 并落盘 workflow_state.json（记 project / blend / flowId）。\n" +
-		"之后的构建与执行都固定读写这个工作档，不用再传路径。",
-	parameters: Type.Object({
-		project: Type.String({
-			description: "项目名。会作为工作档文件名 <项目名>.blend，所以别带 \\ / : * ? \" < > | 这些 Windows 文件名非法字符，用短代号如 AI_Shard_Main",
-		}),
-	}),
+		TOOL_DESCRIPTIONS.wf_plan,
+	parameters: TOOL_PARAMS.wf_plan,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const OUT = String(process.env.PI_FLOW_OUTPUT_DIR || "").trim() || workspaceOf(env);

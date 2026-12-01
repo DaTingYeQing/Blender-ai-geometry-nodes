@@ -9,9 +9,10 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pyEnv, pythonOf } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 type CovConfig = {
 	root: string;
@@ -50,13 +51,6 @@ function cov(env: any): CovConfig {
 	};
 }
 
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
-
 /** 取字符串字段（去空白）；给过但为空 → 视为没给。 */
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -85,8 +79,6 @@ function buildEval(p: Record<string, unknown>): string {
 		["object", str(p.object_name)],
 		["modifier", str(p.modifier_name)],
 	];
-	const nodeTree = str(p.node_tree);
-	if (nodeTree) target.push(["node_tree", nodeTree]);
 
 	const lines: string[] = [
 		"# -*- coding: utf-8 -*-",
@@ -98,7 +90,7 @@ function buildEval(p: Record<string, unknown>): string {
 		lines.push(`    ${pyStr(key)}: ${pyStr(value)},`);
 	}
 	lines.push("}", "");
-	lines.push(`NODE = ${pyStr(str(p.measure_node))}`, "", "");
+	lines.push(`NODE = ${pyStr(str(p.node))}`, "", "");
 	lines.push("def evaluate(ctx):");
 	lines.push("    ctx.touch_inputs()");
 	return lines.join("\n") + "\n";
@@ -135,44 +127,28 @@ const covtraceTool = defineTool({
 	name: "covtrace_run",
 	label: "CovTrace Run",
 	description:
-		"调用边差分：得到「这个节点的大致内部函数」。\n" +
-		"必填：blend_path / object_name / modifier_name / measure_node。\n" +
-		"触发一次求值后直接退出，不保存工程，跑完只回 diff.json 的绝对路径。",
+		TOOL_DESCRIPTIONS.covtrace_run,
 	promptGuidelines: [
 		"measure_node 填 idname",
 		"不用传参数名或取值：interface 上有几个可改参数就改几个，全部 +1",
 		"同一组输入重复跑会命中缓存报错，需要重跑时把 force 设 true。",
 		"diff.json 里的 added 节点数包含边端点带回的旧函数，不等于节点自身的实现规模。",
 	],
-	parameters: Type.Object({
-		blend_path: Type.String({ description: ".blend 工程路径" }),
-		object_name: Type.String({ description: "物体名" }),
-		modifier_name: Type.String({ description: "几何节点修改器名" }),
-		measure_node: Type.String({ description: "要探测的节点（ idname ）" }),
-		node_name: Type.Optional(
-			Type.String({ description: "输出目录名。不填则从 measure_node 推导（纯中文会变成 cov_<hash8>）" }),
-		),
-		node_tree: Type.Optional(Type.String({ description: "可选：校验用节点树名，留空表示用修改器的 node_group" })),
-		force: Type.Optional(Type.Boolean({ description: "同参数已跑过时覆盖（默认 false，会报错）" })),
-		keep_all: Type.Optional(
-			Type.Boolean({ description: "coverage.json 不过滤路径（默认只留 source/ + intern/）" }),
-		),
-		keep_cache: Type.Optional(Type.Integer({ description: "每个节点保留最近 N 个 cache，0=不清理（默认 5）" })),
-	}),
+	parameters: TOOL_PARAMS.covtrace_run,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const blend = str(params.blend_path);
 		const obj = str(params.object_name);
-		const mod = str(params.modifier_name);
-		const measure = str(params.measure_node);
+		const mod = str(params.group);
+		const measure = str(params.node);
 		if (!blend) return errRes("需要 blend_path");
 		if (!obj) return errRes("需要 object_name");
-		if (!mod) return errRes("需要 modifier_name");
-		if (!measure) return errRes("需要 measure_node（要探测的节点）");
+		if (!mod) return errRes("需要 group");
+		if (!measure) return errRes("需要 node（要探测的节点）");
 		if (!fs.existsSync(blend)) return errRes(`找不到工程：${blend}`);
 
 		const cfg = cov(env);
-		const node = nodeNameFor(measure, str(params.node_name));
+		const node = nodeNameFor(measure, str(params.output_name));
 
 		if (!fs.existsSync(cfg.root)) return errRes(`找不到 CovTrace 目录：${cfg.root}`);
 		if (!fs.existsSync(cfg.engine)) return errRes(`找不到 CovTrace 引擎：${cfg.engine}`);
