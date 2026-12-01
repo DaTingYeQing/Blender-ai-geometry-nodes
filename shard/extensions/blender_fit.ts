@@ -16,6 +16,7 @@ import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
+import { readState, type WorkState } from "../lib/state.ts";
 
 const SHARD = path.join(SKILLS, ".."); // python -m fitting.engine 的工作目录
 
@@ -31,27 +32,6 @@ function resolveEnvPath(value: unknown, baseDir?: string): string {
 	const text = str(value);
 	if (!text) return "";
 	return path.isAbsolute(text) ? text : path.resolve(baseDir || "", text);
-}
-
-/** 没给 blend 时，从工作区/当前 flow 的 workflow_state.json 里取工作档。 */
-function blendFromState(work: string): string {
-	const dirs = [
-		work,
-		process.env.PI_FLOW_INPUT_DIR,
-		process.env.PI_FLOW_OUTPUT_DIR,
-	].filter(Boolean) as string[];
-	for (const dir of dirs) {
-		const file = path.join(dir, "workflow_state.json");
-		if (!fs.existsSync(file)) continue;
-		try {
-			const data = JSON.parse(fs.readFileSync(file, "utf8"));
-			const blend = str(data?.blend);
-			if (blend) return blend;
-		} catch {
-			// 坏 state 继续找下一处
-		}
-	}
-	return "";
 }
 
 type ParamsResult =
@@ -78,15 +58,15 @@ function readParams(value: unknown): ParamsResult {
 	return { ok: false, err: 'ERROR: params 要写成对象，如 {"n":24,"eps":0.003}' };
 }
 
-function buildConfig(params: Record<string, unknown>, work: string, cwd: string): Record<string, unknown> | { err: string } {
-	const object = str(params.object_name);
-	const modifier = str(params.group);
+function buildConfig(params: Record<string, unknown>, work: string, cwd: string, st?: WorkState): Record<string, unknown> | { err: string } {
+	const object = str(st?.object);
+	const modifier = str(st?.group);
 	const node = str(params.output_node);
 	if (!object) return { err: "ERROR: 需要 object_name（物体 name）" };
 	if (!modifier) return { err: "ERROR: 需要 group（物体上的几何节点修改器名；没有就先用 blender_build 的 bind 建）" };
 	if (!node) return { err: "ERROR: 需要 output_node（从哪个节点导出几何，也是 inputs 的默认节点）" };
 
-	const blend = str(params.blend_path) || blendFromState(work);
+	const blend = str(st?.blend);
 	if (!blend) {
 		return {
 			err: "ERROR: 没给 blend_path，也没找到 workflow_state.json。"
@@ -195,7 +175,7 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string)
 function handleFit(params: Record<string, unknown>, env: any, cwd: string) {
 	const PY = pythonOf(env);
 	const WORK = workspaceOf(env);
-	const built = buildConfig(params, WORK, cwd);
+	const built = buildConfig(params, WORK, cwd, readState(env, cwd).state);
 	if ("err" in built) return errRes(String(built.err));
 	const config = built as Record<string, unknown>;
 

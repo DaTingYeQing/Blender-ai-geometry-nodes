@@ -19,6 +19,7 @@ import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { currentGroup, currentObject } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
@@ -94,9 +95,12 @@ function runBackend(payload: Record<string, unknown>, env: any): string | Return
 function handleData(params: Record<string, unknown>, env: any) {
 	const WORK = workspaceOf(env);
 	const mode = ((params.mode as string) ?? "geometry").trim();
-	const group = ((params.group as string) ?? "").trim();
-	if (!group) return errRes("ERROR: 需要 group（要烘焙的目标几何组名，如 AI_Shard_Main）");
-	const object = ((params.object_name as string) ?? "").trim();
+	const gr = currentGroup(env);
+	if (gr.err) return errRes(`ERROR: ${gr.err}`);
+	const group = gr.group as string;
+	const ob = currentObject(env);
+	if (ob.err) return errRes(`ERROR: ${ob.err}`);
+	const object = ob.object as string;
 
 	const sets = mode === "geometry" && Array.isArray(params.set) ? params.set : [];
 	const outDir = ((params.out_dir as string) || path.join(WORK, `bd_run_${Date.now()}`)).trim();

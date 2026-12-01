@@ -16,9 +16,8 @@
 用法（推荐走 node_build.py —— 它代你拼批次、落盘、读回结果）：
     python node_build.py <payload.json>
 
-也可由 blender_channel.py 直接送进来。**批次路径必须放在 `--` 之后**：
-    python blender_channel.py node_builder.py --read=<档|new> --save=<档|no> -- <batch.json>
-放在 `--` 前面会被通道当成第二个脚本文件而报错（exit=2）。
+本文件由 node_build.py 经 blender_channel.run(script=...) 送入。
+**批次路径必须放在 `--` 之后**；放在前面会被通道当成非法参数而报错（exit=2）。
 
 批次 JSON 结构（各模块可混填、可留空）：
     {

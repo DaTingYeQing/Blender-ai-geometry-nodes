@@ -29,7 +29,6 @@ Blender 的输出收回来。它是整个系统里所有 Blender 工具的公共
 怎么用（当命令行，给 TypeScript / 任何脚本 spawn）
 ============================================================================
     python blender_channel.py -e "<代码>"        [选项] [-- 脚本参数...]
-    python blender_channel.py <脚本.py>          [选项] [-- 脚本参数...]
     python blender_channel.py --check
 
     选项：
@@ -1021,14 +1020,10 @@ def _parse_argv(argv):
     if opts["code"] is not None and opts["code"].strip() == "":
         return None, "ERROR: -e 后面是空的，需要给一段 Python 代码"
 
-    if opts["code"] is not None and positional:
-        return None, "ERROR: -e 和脚本文件只能给一个"
-    if opts["code"] is None and not positional:
-        return None, "ERROR: 需要给 -e <代码> 或 <脚本.py>（或用 --check 自检）"
-    if len(positional) > 1:
-        return None, "ERROR: 只能指定一个脚本文件，收到 %d 个" % len(positional)
     if positional:
-        opts["script"] = positional[0]
+        return None, "ERROR: 不支持直接传脚本文件，请用 -e <代码>（或用 --check 自检）"
+    if opts["code"] is None:
+        return None, "ERROR: 需要给 -e <代码>（或用 --check 自检）"
     return opts, None
 
 
@@ -1082,7 +1077,7 @@ def _cli_main(argv) -> int:
 
     result = run(
         code=opts["code"],
-        script=opts["script"],
+        script=None,
         blend=opts["blend"],
         save=opts["save"],
         cwd=opts["cwd"],

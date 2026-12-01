@@ -12,6 +12,7 @@ import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { currentGroup } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
@@ -195,10 +196,9 @@ function handleBuild(params: Record<string, unknown>, env: any) {
 	if (!handler) {
 		return errRes(`ERROR: mode 必须是以下之一：${Object.keys(ACTIONS).join("/")}`);
 	}
-	const group = ((params.group as string) ?? "").trim();
-	if (!group) {
-		return errRes("ERROR: 必须指定 group（要操作的目标节点组名）。组不存在或想新建组，先 mode=interface 用该组名建接口（会建组），再 add 等。");
-	}
+	const gr = currentGroup(env);
+	if (gr.err) return errRes(`ERROR: ${gr.err}`);
+	const group = gr.group as string;
 	const batch = handler(params);
 	if ("err" in batch) return errRes(String(batch.err));
 

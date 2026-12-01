@@ -11,6 +11,7 @@ import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { currentGroup } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
@@ -49,8 +50,9 @@ function runScreen(payload: Record<string, unknown>, env: any) {
 
 function handleScreen(params: Record<string, unknown>, env: any) {
 	const WORK = workspaceOf(env);
-	const group = ((params.group as string) ?? "").trim();
-	if (!group) return errRes("ERROR: 必须指定 group（要查的节点组名，如 AI_Break）");
+	const gr = currentGroup(env);
+	if (gr.err) return errRes(`ERROR: ${gr.err}`);
+	const group = gr.group as string;
 	const detail = ((params.detail as string) ?? "detail").trim() || "detail";
 	if (detail !== "overview" && detail !== "detail") {
 		return errRes(`ERROR: detail 只能是 overview 或 detail，当前 "${detail}"`);

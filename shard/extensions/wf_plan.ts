@@ -2,7 +2,9 @@
  * wf_plan 扩展 —— 项目建档工具
  *
  * AI 只给项目名：创建空工作档 <项目名>.blend，并落盘 workflow_state.json。
- * workflow_state.json 只记 project / blend / flowId，后续工具凭它定位工作档。
+ * 可选 group：同时创建（已存在则复用）该几何节点组并记为当前组。
+ * 可选 object_name + code：执行创建几何体的 bpy 代码并记为当前物体。
+ * workflow_state.json 记 project / blend / flowId / group / object，后续工具凭它定位工作档、当前组和当前物体。
  * Pi Flow 内落本次 run 的 output；终端模式落工作区。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
@@ -16,12 +18,42 @@ import { runPython } from "../lib/run.ts";
 
 const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py");
 
+/** 建组代码：组不存在则新建，已存在则复用；顺带补齐 Group Input / Group Output 两个边界节点 */
+function buildGroupCode(group: string): string {
+	return [
+		"import bpy",
+		`_n=${JSON.stringify(group)}`,
+		"_ng=bpy.data.node_groups.get(_n)",
+		"if _ng is None:",
+		'    _ng=bpy.data.node_groups.new(_n,"GeometryNodeTree")',
+		'elif _ng.bl_idname!="GeometryNodeTree":',
+		'    raise RuntimeError("同名数据块已存在但不是几何节点组: "+_n)',
+		'if not any(x.bl_idname=="NodeGroupInput" for x in _ng.nodes):',
+		'    _ng.nodes.new("NodeGroupInput")',
+		'if not any(x.bl_idname=="NodeGroupOutput" for x in _ng.nodes):',
+		'    _ng.nodes.new("NodeGroupOutput")',
+	].join("\n");
+}
+
+/** 创建物体的代码：先跑用户代码，再校验目标物体确实存在（名字对不上就报错） */
+function buildObjectCode(objectName: string, code: string): string {
+	const lines: string[] = [];
+	if (code) lines.push(code);
+	lines.push(
+		"import bpy",
+		`_o=bpy.data.objects.get(${JSON.stringify(objectName)})`,
+		"if _o is None:",
+		`    raise RuntimeError("创建代码跑完了，但场景里没有名为 " + ${JSON.stringify(objectName)} + " 的物体")`,
+	);
+	return lines.join("\n");
+}
+
 /** 在本次 run 的 output 里创建空档 <项目名>.blend（经 blender_channel 开空场景并存盘），返回绝对路径 */
-function createWorkBlend(project: string, env: any, outDir: string): { path: string; err?: string } {
+function createWorkBlend(project: string, env: any, outDir: string, code: string): { path: string; err?: string } {
 	const PY = pythonOf(env);
 	const blend = path.join(outDir, project + ".blend");
 	// 超时略高于 channel 内部默认 120s，让它的文案先说话
-	const res = runPython(env, [CHANNEL, "-e", "pass", "--read=new", `--save=${blend}`], {
+	const res = runPython(env, [CHANNEL, "-e", code, "--read=new", `--save=${blend}`], {
 		cwd: outDir,
 		timeout: 150_000,
 	});
@@ -49,6 +81,16 @@ const wfPlanTool = defineTool({
 		const env = envFor(ctx.cwd);
 		const OUT = String(process.env.PI_FLOW_OUTPUT_DIR || "").trim() || workspaceOf(env);
 		const project = (params.project ?? "").trim();
+		const group = String(params.group ?? "").trim();
+		const objectName = String(params.object_name ?? "").trim();
+		const code = String(params.code ?? "").trim();
+		if (code && !objectName) {
+			return {
+				content: [{ type: "text", text: "ERROR: 给了 code 就必须同时给 object_name（跑完要校验这个物体存在）" }],
+				details: { ok: false },
+				isError: true,
+			};
+		}
 
 		if (!OUT) {
 			return {
@@ -79,7 +121,16 @@ const wfPlanTool = defineTool({
 		fs.mkdirSync(OUT, { recursive: true });
 
 		// 自动创建唯一工作档 <项目名>.blend（全程固定此档，AI 不再传 read/save）
-		const { path: blendPath, err: blendErr } = createWorkBlend(project, env, OUT);
+		// 顺序：先建组，再跑创建物体的代码 —— 这样代码里可以直接把物体挂到这个组上
+		const pyParts: string[] = [];
+		if (group) pyParts.push(buildGroupCode(group));
+		if (objectName) pyParts.push(buildObjectCode(objectName, code));
+		const { path: blendPath, err: blendErr } = createWorkBlend(
+			project,
+			env,
+			OUT,
+			pyParts.length ? pyParts.join("\n") : "pass",
+		);
 		if (blendErr) {
 			return {
 				content: [{ type: "text", text: `ERROR: ${blendErr}` }],
@@ -88,11 +139,13 @@ const wfPlanTool = defineTool({
 			};
 		}
 
-		// 落盘 workflow_state.json（唯一工作档路径 + 项目名），后续工具靠它定位工作档
+		// 落盘 workflow_state.json（唯一工作档路径 + 项目名 + 当前组 + 当前物体），后续工具靠它定位
 		const state = {
 			project,
 			blend: blendPath, // 唯一工作档：所有构建/执行都固定读写此档
 			flowId: process.env.PI_FLOW_FLOW_ID ?? null,
+			...(group ? { group } : {}),
+			...(objectName ? { object: objectName } : {}),
 		};
 		const statePath = path.join(OUT, "workflow_state.json");
 		fs.writeFileSync(statePath, JSON.stringify(state, null, 2), "utf8");
@@ -104,11 +157,20 @@ const wfPlanTool = defineTool({
 					text:
 						`== wf_plan ${project} ==\n` +
 						`工作档已创建并锁定: ${blendPath}\n` +
+						(group ? `当前节点组: ${group}（不传 group 的工具默认用它）\n` : "") +
+						(objectName ? `当前物体: ${objectName}（不传 object_name 的工具默认用它）\n` : "") +
+						(group && objectName
+							? `下一步：用 blender_build mode=bind bind_node=["${objectName}"] 绑定物体和节点组（只建组不会自动挂）。\n`
+							: "") +
 						`输出目录: ${OUT}\n` +
 						`workflow_state.json 落盘。`,
 				},
 			],
-			details: { project, path: statePath, blend: blendPath },
+			details: {
+				project, path: statePath, blend: blendPath,
+				...(group ? { group } : {}),
+				...(objectName ? { object: objectName } : {}),
+			},
 		};
 	},
 });

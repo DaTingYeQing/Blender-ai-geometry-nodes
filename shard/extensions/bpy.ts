@@ -11,6 +11,7 @@ import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { HOME, envFor, pythonOf, workspaceOf } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { currentBlend, currentGroup, currentObject } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
@@ -38,12 +39,15 @@ function handleProbe(params: Record<string, unknown>, env: any, cwd: string) {
 		return errRes("ERROR: mode 必须是 from_blend / export；跑 Python 用 py 工具");
 	}
 
-	const blend = str(params.blend_path);
-	const object = str(params.object_name);
-	const modifier = str(params.group);
-	if (!blend) return errRes("ERROR: 需要 blend_path（.blend 文件）");
-	if (!object) return errRes("ERROR: 需要 object_name（物体名）");
-	if (!modifier) return errRes("ERROR: 需要 group（物体上的几何节点修改器名）");
+	const bl = currentBlend(env);
+	if (bl.err) return errRes(`ERROR: ${bl.err}`);
+	const blend = bl.blend as string;
+	const ob = currentObject(env);
+	if (ob.err) return errRes(`ERROR: ${ob.err}`);
+	const object = ob.object as string;
+	const gr = currentGroup(env);
+	if (gr.err) return errRes(`ERROR: ${gr.err}`);
+	const modifier = gr.group as string;
 
 	// script = 对比验收模式：程序化脚本产出 vs blend 节点输出，字段级对比。
 	const rawScript = str(params.script);

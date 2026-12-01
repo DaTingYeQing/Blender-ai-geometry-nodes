@@ -89,7 +89,7 @@ function renderMarkdown(params, descriptions) {
 		lines.push("| 字段 | 必填 | 说明 |");
 		lines.push("| --- | --- | --- |");
 		for (const [field, def] of Object.entries(props)) {
-			lines.push(`| ${field} | ${required.has(field) ? "是" : "否"} | ${cell(def.description ?? "")} |`);
+			lines.push(`| ${cell(field)} | ${required.has(field) ? "是" : "否"} | ${cell(def.description ?? "")} |`);
 		}
 		lines.push("");
 	}
@@ -121,7 +121,7 @@ function parseMarkdown(text) {
 			.map((c) => c.trim());
 		if (cols.length < 3) continue;
 		if (cols[0] === "字段" || /^-+$/.test(cols[0])) continue;
-		current.rows.push({ name: cols[0], required: cols[1], desc: uncell(cols[2]) });
+		current.rows.push({ name: uncell(cols[0]), required: cols[1], desc: uncell(cols[2]) });
 	}
 	return sections;
 }

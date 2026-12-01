@@ -14,6 +14,7 @@ import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { currentGroup } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
@@ -108,11 +109,11 @@ function handleMath(params: Record<string, unknown>, env: any) {
 	const payload: Record<string, unknown> = {
 		type: (params.type as string) || "math",
 		expr,
-		inputs: inputsRows,
 	};
 
 	// ---- eval：只算数值（纯 Python，不碰 Blender）----
 	if (action === "eval") {
+		payload.inputs = inputsRows; // 只有 eval 用 inputs；build 的类型走 socket_type
 		const r = runMath("math_eval.py", payload, 60_000, env);
 		if (r.err) return errRes(r.err);
 		const d = r.data;
@@ -140,14 +141,16 @@ function handleMath(params: Record<string, unknown>, env: any) {
 	}
 
 	// ---- build：编译 + 进 Blender 建节点（math_compile 一条龙）----
-	payload.group = ((params.group as string) ?? "").trim(); // 空则后端报错（文案会说清怎么填）
+	const gr = currentGroup(env);
+	if (gr.err) return errRes(`ERROR: ${gr.err}`);
+	payload.group = gr.group;
 	payload.node_name = ((params.node_name as string) ?? "").trim();
-	if (params.socket_type !== undefined && params.socket_type !== null && params.socket_type !== "") {
-		// 显式类型（如 {"x":"Float"}），优先级高于 inputs 推断
-		const types = typesToCanonical(params.socket_type);
-		if ("err" in types) return errRes(types.err);
-		payload.types = types;
+	const types = typesToCanonical(params.socket_type);
+	if ("err" in types) return errRes(types.err);
+	if (!Object.keys(types).length) {
+		return errRes('ERROR: build 必须给 socket_type（每个变量的类型），如 [{"name":"x","type":"float"}]');
 	}
+	payload.types = types;
 	payload.out_dir = WORK; // 生成脚本 / 结构 JSON 落工作区
 	payload.workdir = WORK; // 兼容旧参数；state 统一按 flow 查找
 	const r = runMath("math_compile.py", payload, 150_000, env); // 后端内含 Blender 默认 120s，略加大罩住

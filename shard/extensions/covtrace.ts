@@ -12,6 +12,7 @@ import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pyEnv, pythonOf } from "../lib/env.ts";
 import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { currentBlend, currentGroup, currentObject } from "../lib/state.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
 type CovConfig = {
@@ -137,13 +138,16 @@ const covtraceTool = defineTool({
 	parameters: TOOL_PARAMS.covtrace_run,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
-		const blend = str(params.blend_path);
-		const obj = str(params.object_name);
-		const mod = str(params.group);
+		const bl = currentBlend(env);
+		if (bl.err) return errRes(bl.err);
+		const blend = bl.blend as string;
+		const ob = currentObject(env);
+		if (ob.err) return errRes(ob.err);
+		const obj = ob.object as string;
+		const gr = currentGroup(env);
+		if (gr.err) return errRes(gr.err);
+		const mod = gr.group as string;
 		const measure = str(params.node);
-		if (!blend) return errRes("需要 blend_path");
-		if (!obj) return errRes("需要 object_name");
-		if (!mod) return errRes("需要 group");
 		if (!measure) return errRes("需要 node（要探测的节点）");
 		if (!fs.existsSync(blend)) return errRes(`找不到工程：${blend}`);
 

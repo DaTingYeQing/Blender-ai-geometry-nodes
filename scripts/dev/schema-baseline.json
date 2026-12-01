@@ -36,10 +36,6 @@
             ],
             "description": "本次要做的操作。add=建节点 / del=删节点 / link=连线 / unlink=断线 / set=设值或改属性 / interface=建组边界接口 / add_item=给 zone 加携带项 / bind=把物体挂到几何节点组"
           },
-          "group": {
-            "type": "string",
-            "description": "必填。节点组名。add / interface 组不存在时会自动新建；bind 不会（组名错会列出工程里的几何节点组）。"
-          },
           "add_node": {
             "type": "array",
             "items": {
@@ -203,8 +199,7 @@
           }
         },
         "required": [
-          "mode",
-          "group"
+          "mode"
         ]
       }
     },
@@ -225,14 +220,6 @@
               }
             ],
             "description": "geometry=看几何变化；numeric=只读数值"
-          },
-          "group": {
-            "type": "string",
-            "description": "要烘焙的目标几何组名"
-          },
-          "object_name": {
-            "type": "string",
-            "description": "挂该组的物体名"
           },
           "output_node": {
             "type": "string",
@@ -296,10 +283,7 @@
             "type": "string",
             "description": "烘焙输出根目录；省略用默认（工作区 bd_run_<时间戳>）"
           }
-        },
-        "required": [
-          "group"
-        ]
+        }
       }
     },
     "blender_fit": {
@@ -309,18 +293,6 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "blend_path": {
-            "type": "string",
-            "description": "要拟合的 .blend。不填 = 从工作区/当前 flow 的 workflow_state.json 取"
-          },
-          "object_name": {
-            "type": "string",
-            "description": "物体 name"
-          },
-          "group": {
-            "type": "string",
-            "description": "物体上的几何节点修改器名（必须已存在）"
-          },
           "output_node": {
             "type": "string",
             "description": "导出几何的节点 name（也是 inputs 的默认节点）"
@@ -382,7 +354,7 @@
                 "socket"
               ]
             },
-            "description": "要搜索的输入口，如 [{\"node\":\"Noise Texture\",\"socket\":\"Scale\",\"min\":0.1,\"max\":3.0}]"
+            "description": "要搜索的节点输入口，如 [{\"node\":\"Noise Texture\",\"socket\":\"Scale\",\"min\":0.1,\"max\":3.0}]"
           },
           "fixed": {
             "type": "array",
@@ -414,8 +386,6 @@
           }
         },
         "required": [
-          "object_name",
-          "group",
           "output_node"
         ]
       }
@@ -456,7 +426,7 @@
           "inputs": {
             "type": "array",
             "items": {},
-            "description": "输入值数组，如 [{\"x\": 0.5, \"y\": 1.0}]。eval 必填；build 用于类型推断（或改用 socket_type 显式指定）。"
+            "description": "输入值数组，如 [{\"x\": 0.5, \"y\": 1.0}]。eval 必填（用真实数值试算）；build 不用填。"
           },
           "socket_type": {
             "type": "array",
@@ -481,11 +451,7 @@
                 "type"
               ]
             },
-            "description": "mode=build 可选：显式指定变量类型，如 [{\"name\":\"x\",\"type\":\"float\"},{\"name\":\"v\",\"type\":\"vector\"}]。优先级高于 inputs 推断，给了它 build 就不用抄 inputs。写了 vector 的变量会建成矢量接口。"
-          },
-          "group": {
-            "type": "string",
-            "description": "mode=build 必填：要在哪个节点组里建数学节点（不存在会自动新建）。不指定则报错。"
+            "description": "mode=build 必填：显式指定每个变量的类型，如 [{\"name\":\"x\",\"type\":\"float\"},{\"name\":\"v\",\"type\":\"vector\"}]。写了 vector 的变量会建成矢量接口。eval 不用填（类型由 inputs 的真实值推断）。"
           },
           "node_name": {
             "type": "string",
@@ -508,12 +474,11 @@
           "expr": {
             "type": "string",
             "description": "Python 代码，支持多行/中文。例：import bpy; print(bpy.data.node_groups.keys())"
-          },
-          "script": {
-            "type": "string",
-            "description": "脚本文件路径（与 expr 二选一），相对路径按工作区算，绝对路径也可"
           }
-        }
+        },
+        "required": [
+          "expr"
+        ]
       }
     },
     "blender_screen": {
@@ -523,10 +488,6 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "group": {
-            "type": "string",
-            "description": "必填。要查的节点组名。"
-          },
           "detail": {
             "anyOf": [
               {
@@ -545,10 +506,7 @@
             },
             "description": "detail 模式必填：节点 name 或 idname 数组，同 idname 多个时用 name 区分"
           }
-        },
-        "required": [
-          "group"
-        ]
+        }
       }
     },
     "bpy": {
@@ -567,19 +525,7 @@
                 "const": "export"
               }
             ],
-            "description": "from_blend=导出并取摘要；export=导出 PLY"
-          },
-          "blend_path": {
-            "type": "string",
-            "description": ".blend 文件路径"
-          },
-          "object_name": {
-            "type": "string",
-            "description": "物体名"
-          },
-          "group": {
-            "type": "string",
-            "description": "物体上的几何节点修改器名"
+            "description": "from_blend=导出指定节点的几何并算 meshkit 全部字段；export=导出 PLY"
           },
           "output_node": {
             "type": "string",
@@ -613,10 +559,7 @@
           }
         },
         "required": [
-          "mode",
-          "blend_path",
-          "object_name",
-          "group"
+          "mode"
         ]
       }
     },
@@ -627,18 +570,6 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "blend_path": {
-            "type": "string",
-            "description": ".blend 工程路径"
-          },
-          "object_name": {
-            "type": "string",
-            "description": "物体名"
-          },
-          "group": {
-            "type": "string",
-            "description": "几何节点修改器名"
-          },
           "node": {
             "type": "string",
             "description": "要探测的节点（ idname ）"
@@ -661,9 +592,6 @@
           }
         },
         "required": [
-          "blend_path",
-          "object_name",
-          "group",
           "node"
         ]
       }
@@ -677,7 +605,7 @@
         "properties": {
           "script": {
             "type": "string",
-            "description": "要预览的 .py 路径（绝对路径，或相对当前目录/工作区）；只需这一个参数"
+            "description": "要预览的 .py 路径"
           }
         },
         "required": [
@@ -726,32 +654,9 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "mode": {
-            "anyOf": [
-              {
-                "const": "run"
-              },
-              {
-                "const": "domain"
-              }
-            ],
-            "description": "run=跑任意 Python（默认）；domain=域测试：导出属性并与 compute(attrs) 的结果逐元素对账"
-          },
           "expr": {
             "type": "string",
-            "description": "run：要执行的 Python 代码；domain：定义 compute(attrs)，attrs 是 {\"属性名\": 值数组}（标量 list 或 vec 的 list[list]），返回同形状数组或 {属性名: 数组}"
-          },
-          "blend_path": {
-            "type": "string",
-            "description": "domain 必填：.blend 文件路径"
-          },
-          "object_name": {
-            "type": "string",
-            "description": "domain 必填：物体名"
-          },
-          "group": {
-            "type": "string",
-            "description": "domain 必填：物体上的几何节点修改器名"
+            "description": "定义 compute(attrs)，attrs 是 {\"属性名\": 值数组}（标量 list 或 vec 的 list[list]），返回同形状数组或 {属性名: 数组}"
           },
           "attribute_name": {
             "type": "string",
@@ -764,18 +669,11 @@
           "socket_name": {
             "type": "string",
             "description": "写回可选：该节点哪个输入 socket（identifier 或名字）；给了就写回并保存 .blend。写回前先确认：载体元素数 == 该输入所在域的元件数，否则会越界取 0"
-          },
-          "atol": {
-            "type": "number",
-            "description": "domain 绝对容差（默认 1e-7）"
-          },
-          "rtol": {
-            "type": "number",
-            "description": "domain 相对容差（默认 1e-5）"
           }
         },
         "required": [
-          "expr"
+          "expr",
+          "attribute_name"
         ]
       }
     },
@@ -789,6 +687,18 @@
           "project": {
             "type": "string",
             "description": "项目名。会作为工作档文件名 <项目名>.blend，所以别带 \\ / : * ? \" < > | 这些 Windows 文件名非法字符，用短代号如 AI_Shard_Main"
+          },
+          "group": {
+            "type": "string",
+            "description": "可选：同时创建（已存在则复用）这个名字的几何节点组，并记为当前组，写进 workflow_state.json。之后不传 group 的工具默认用它。"
+          },
+          "object_name": {
+            "type": "string",
+            "description": "可选：要创建的物体名，写进 workflow_state.json 记为当前物体，之后不传 object_name 的工具默认用它。"
+          },
+          "code": {
+            "type": "string",
+            "description": "可选：用 bpy 代码创建几何体的脚本，配合 object_name 使用。跑完会校验该物体存在，名字对不上直接报错。"
           }
         },
         "required": [

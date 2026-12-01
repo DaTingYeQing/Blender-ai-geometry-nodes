@@ -46,11 +46,9 @@ const blenderRunTool = defineTool({
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const expr = ((params.expr as string) ?? "").trim();
-		const script = ((params.script as string) ?? "").trim();
-		if (expr && script) return say("ERROR: expr 和 script 只能给一个", true);
-		if (!expr && !script) return say("ERROR: 需要 expr（代码）或 script（脚本文件路径）", true);
-		if (expr.length > 20000) return say("ERROR: expr 太长（超过 20000 字符），请改用 script 传脚本文件", true);
-		return callChannel(expr ? ["-e", expr] : [script], env);
+		if (!expr) return say("ERROR: 需要 expr（要执行的 Python 代码）", true);
+		if (expr.length > 20000) return say("ERROR: expr 太长（超过 20000 字符）", true);
+		return callChannel(["-e", expr], env);
 	},
 });
 
