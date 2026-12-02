@@ -2,7 +2,7 @@
 
 > 手改本文件后运行 `node scripts/dev/schema-md.mjs --sync` 写回 fields.ts。
 > 表格行的顺序必须与 fields.ts 一致，不要增删行；增删字段请直接改代码。
-> 必填列只写「是」或「否」；单元格里的 `<br>` 表示换行。
+> 必填列只写「是」或「否」；单元格里的 `<br>` 表示换行；`a.b` 表示嵌套在 `a` 里的子字段。
 
 ## blender_run
 说明：把一段 Python 代码（expr）送进 Blender 后台执行。<br>自动读 workflow_state.json 里的工作档（Pi Flow 内查当前 flow，终端模式查工作区），跑完存回它（不用传 read/save）。
@@ -16,28 +16,29 @@
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| mode | 是 | 本次要做的操作。add=建节点 / del=删节点 / link=连线 / unlink=断线 / set=设值或改属性 / interface=建组边界接口 / add_item=给 zone 加携带项 / bind=把物体挂到几何节点组 |
+| mode | 是 | 本次要做的操作。add=建节点 / del=删节点 / link=连线 / unlink=断线 / set=设值或改属性 / interface=建组边界接口 / bind=把物体挂到几何节点组 |
 | add_node | 否 | mode=add：要建的节点 idname |
 | del_node | 否 | mode=del：要删的节点 name 或唯一 idname |
 | link_node | 否 | mode=link：要连的线，四个字段都填。 |
+| link_node.from_node | 是 | 起点节点 name |
+| link_node.from_socket | 是 | 起点节点的输出接口名 |
+| link_node.to_node | 是 | 终点节点 name |
+| link_node.to_socket | 是 | 终点节点的输入接口名 |
 | unlink_node | 否 | mode=unlink：要断的线。四个字段都填 = 断这一根线；只填 to_node + to_socket = 断该输入上的线。 |
+| unlink_node.from_node | 否 | 断整根线时填：起点节点 name |
+| unlink_node.from_socket | 否 | 断整根线时填：起点输出接口名 |
+| unlink_node.to_node | 是 | 终点节点 name（只断一个输入时也填这个） |
+| unlink_node.to_socket | 是 | 终点输入接口名 |
 | set_node | 否 | mode=set：改一个值，每条一个对象。socket 与 prop 二选一（都填 / 都不填都报错）：socket = 接口默认值（含组边界接口）；prop = 节点自身属性（见 prop 说明）。 |
+| set_node.node | 是 | 节点 name（也可填 Group Input / Group Output） |
+| set_node.socket | 否 | 设接口默认值时填：接口名（name 或 identifier），与 prop 二选一。同名接口重名时必须写 identifier。node 是 Group Input / Group Output 时，这里写组接口名，改的是组接口默认值。 |
+| set_node.prop | 否 | 改节点自身属性（不是输入口），与 socket 二选一。常用：operation / data_type / mode / blend_type / noise_dimensions / name / mute。完整属性名和可选值用 node_full 查 runtime_properties（枚举照抄，如 RGBA / SMOOTH）；value 按属性类型给数字/布尔/字符串/数组。 |
+| set_node.value | 是 | 要设的值：数字 / 布尔 / 数组 / 字符串，按该接口或属性的类型给 |
 | interface_node | 否 | mode=interface：建组边界接口，每条一个对象。 |
-| add_item_node | 否 | mode=add_item：给 zone 输出节点加携带项，每条一个对象。 |
+| interface_node.direction | 是 | input 或 output |
+| interface_node.name | 是 | 接口名 |
+| interface_node.socket_type | 是 | 接口类型名，大小写不限 |
 | bind_node | 否 | mode=bind：要挂到 group 上的物体 name 数组，如 ["Cube"]。 |
-
-## blender_data
-说明：数据探针：改值 → 双轮烘焙 → room.diff。<br>两种模式：geometry 给一个带几何输出的节点 name（脚本抓它上游闭包、烘出该几何输出、比改值前后）；numeric 给一串节点插座，只读这些 socket 的数值。
-
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| mode | 否 | geometry=看几何变化；numeric=只读数值 |
-| output_node | 否 | mode=geometry：带几何输出的节点 name |
-| node | 否 | mode=numeric：要读数的插座，每个插座一个对象。 |
-| to | 否 | 结束帧（整数）。与 from 组成采集区间，最多 15 帧；不填则只采集单帧。 |
-| from | 否 | 起始帧（整数，不填=1）。只测单帧时 from 和 to 填同一个数。 |
-| set | 否 | 改值轮：先设这些值再烘一次，和原值那轮对比。仅 geometry 模式生效。 |
-| out_dir | 否 | 烘焙输出根目录；省略用默认（工作区 bd_run_<时间戳>） |
 
 ## blender_fit
 说明：黑盒参数拟合：给一份参考模型，让生成结果的网格字段接近它。<br>单次运行，不继承旧 study；目标/场景/搜索空间都没变时，会用上次的最优参数热启动。<br>只能写「当前启用、未连线」的输入 socket。<br>（几何/字符串/菜单/材质等）会被拒绝。<br>角度类插口（subtype=ANGLE）对外一律用「度」。<br>单轮求值失败只计数并在报告里给出原因。<br>返回只给结论、偏差最大的字段和报告/产物路径，完整 trial 在报告 JSON 里。<br>blend / 物体 / 组都不用传。
@@ -50,7 +51,17 @@
 | script_stage | 否 | 脚本 STAGES 里的段名，如 seeds / cells / parts；不填 = 最后一段 |
 | params | 否 | 脚本 SCHEMA 参数的具体值，如 {"n":24,"eps":0.003}；不填 = 用 SCHEMA 默认值 |
 | inputs | 否 | 要搜索的节点输入口，如 [{"node":"Noise Texture","socket":"Scale","min":0.1,"max":3.0}] |
+| inputs.node | 否 | 参数所在节点 name；不填 = output_name 指定的节点 |
+| inputs.socket | 是 | 节点输入口的 identifier 或唯一 name（须是未连线的数字类插口） |
+| inputs.min | 否 | 数值下限（和 max 一起给） |
+| inputs.max | 否 | 数值上限 |
+| inputs.log | 否 | 对数采样（可选） |
+| inputs.choices | 否 | 枚举候选（可选） |
+| inputs.components | 否 | 复合类型按分量覆盖：{"x":{"min":0,"max":1}}（可选） |
 | fixed | 否 | 不搜索、每轮写死的输入，如 [{"node":"Noise","socket":"Scale","value":2.0}]；socket 必须未连线，不能和 inputs 重叠 |
+| fixed.node | 否 | 参数所在节点 name；不填 = output_name 指定的节点 |
+| fixed.socket | 是 | 要定死的节点输入口 identifier 或唯一 name（须是未连线的数字类插口） |
+| fixed.value | 是 | 固定值：数字 / 布尔 / 数组，按该 socket 的类型给 |
 | min_diff | 否 | 只列出偏差大于这个百分比的字段（默认 5，单位 %） |
 
 ## blender_math
@@ -63,6 +74,8 @@
 | math_expr | 是 | 数学表达式，自然写法如 sin(x) * 2 + y、dot(a, b) + length(c)。eval 和 build 都要填（两次调用之间无状态，build 必须把同一个表达式再填一次）。 |
 | inputs | 否 | 输入值数组，如 [{"x": 0.5, "y": 1.0}]。eval 必填（用真实数值试算）；build 不用填。 |
 | socket_type | 否 | mode=build 必填：显式指定每个变量的类型，如 [{"name":"x","type":"float"},{"name":"v","type":"vector"}]。写了 vector 的变量会建成矢量接口。eval 不用填（类型由 inputs 的真实值推断）。 |
+| socket_type.name | 是 | 变量名，如 x |
+| socket_type.type | 是 | float=标量；vector=矢量 |
 | node_name | 否 | mode=build 必填（eval 不用填）：主组里那个数学节点的 name，自己起个短代号，压到 20 个字符以内。实际名以返回值为准。 |
 
 ## blender_screen
@@ -112,7 +125,7 @@
 | keyword | 是 | 英文搜索词，如 rounding / set position / color |
 
 ## node_full
-说明：拿节点的 idname，直接返回它的预生成精简 JSON。<br>stdout 就是完整数据。重点看：<br>runtime_sockets（插口 identifier 和类型、enabled、默认值）、runtime_properties（可设属性名、默认值、枚举）、dynamic（切枚举后的插口变化）、supports（几何类型支持）。
+说明：拿节点的 idname，直接返回它的预生成精简 JSON。<br>stdout 就是完整数据。重点看：<br>runtime_sockets（插口 identifier 和类型、enabled、默认值）、runtime_properties（可设属性名、默认值、枚举；改属性前先查这里）、dynamic（切枚举后的插口变化）、supports（几何类型支持）。
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |

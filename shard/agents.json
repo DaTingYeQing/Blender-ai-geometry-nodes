@@ -12,7 +12,6 @@
     "py": "extensions/py.ts",
     "blender": "extensions/blender.ts",
     "blender_build": "extensions/blender_build.ts",
-    "blender_data": "extensions/blender_data.ts",
     "blender_fit": "extensions/blender_fit.ts",
     "blender_math": "extensions/blender_math.ts",
     "blender_screen": "extensions/blender_screen.ts",
@@ -25,10 +24,10 @@
 
   "profiles": {
     "full": [
-      "bpy", "py", "blender", "blender_build", "blender_data", "blender_fit", "blender_math",
+      "bpy", "py", "blender", "blender_build", "blender_fit", "blender_math",
       "blender_screen", "node_query", "mesh_view", "covtrace", "wf_plan", "hook_skill"
     ],
-    "scout": ["bpy", "blender", "blender_data", "blender_screen", "node_query"],
+    "scout": ["bpy", "blender", "blender_screen", "node_query"],
     "execute": ["blender", "blender_build", "blender_math", "blender_screen", "node_query"],
     "covtrace": ["blender", "blender_screen", "covtrace", "node_query"],
     "modeling": [],

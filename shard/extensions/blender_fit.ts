@@ -114,7 +114,7 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string,
 		}
 		const out: Record<string, unknown> = { identifier: socket };
 		if (str(item.node)) out.node = str(item.node);
-		for (const key of ["min", "max", "step"] as const) {
+		for (const key of ["min", "max"] as const) {
 			const value = num(item[key]);
 			if (value !== undefined) out[key] = value;
 		}

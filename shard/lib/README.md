@@ -49,8 +49,8 @@ node scripts/dev/check-syntax.mjs
 // 改必填 / 可选：只动 required 数组
 "required": ["mode", "blend_path"]
 
-// 枚举：anyOf + const
-"action": { "anyOf": [{ "const": "add" }, { "const": "del" }], "description": "..." }
+// 枚举：enum
+"action": { "enum": ["add", "del"], "description": "..." }
 
 // 数组
 "ids": { "type": "array", "items": { "type": "string" }, "description": "..." }
