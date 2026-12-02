@@ -132,10 +132,6 @@ function toBreaks(p: Record<string, unknown>): string[] | { err: string } {
 
 /** 各 action 的批次拼法；返回错误文案或批次片段 */
 const ACTIONS: Record<string, (p: Record<string, unknown>) => Batch | { err: string }> = {
-	add_item: (p) => {
-		const items = needObjs(p.add_item_node, 'mode=add_item 需要 add_item_node：[{"zone":zone输出节点name,"socket_type":"Float/Vector/Geometry","item_name":状态名}]');
-		return Array.isArray(items) ? { add_item: items } : items;
-	},
 	add: (p) => {
 		const ids = needList(p.add_node, "mode=add 需要 add_node（节点 idname 数组），如 [\"GeometryNodeMeshCube\"]");
 		return Array.isArray(ids) ? { add: ids } : ids;

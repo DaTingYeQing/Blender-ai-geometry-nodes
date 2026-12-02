@@ -71,25 +71,38 @@ const uncell = (text) =>
 		.replace(/\\([_*[\]])/g, "$1")
 		.trim();
 
+/** 把一层 properties 摊平成「路径 / 必填 / 说明」行；对象数组的子字段用 `父.子` 路径展开。 */
+function collectRows(props, required, prefix = "") {
+	const rows = [];
+	for (const [field, def] of Object.entries(props)) {
+		const path = prefix ? `${prefix}.${field}` : field;
+		rows.push({ path, required: required.has(field), desc: def?.description ?? "" });
+		const items = def?.type === "array" && def.items?.type === "object" ? def.items : null;
+		if (items && items.properties) {
+			rows.push(...collectRows(items.properties, new Set(items.required || []), path));
+		}
+	}
+	return rows;
+}
+
 function renderMarkdown(params, descriptions) {
 	const lines = [
 		"# 工具参数表",
 		"",
 		"> 手改本文件后运行 `node scripts/dev/schema-md.mjs --sync` 写回 fields.ts。",
 		"> 表格行的顺序必须与 fields.ts 一致，不要增删行；增删字段请直接改代码。",
-		"> 必填列只写「是」或「否」；单元格里的 `<br>` 表示换行。",
+		"> 必填列只写「是」或「否」；单元格里的 `<br>` 表示换行；`a.b` 表示嵌套在 `a` 里的子字段。",
 		"",
 	];
 	for (const [name, schema] of Object.entries(params)) {
-		const props = schema.properties || {};
-		const required = new Set(schema.required || []);
+		const rows = collectRows(schema.properties || {}, new Set(schema.required || []));
 		lines.push(`## ${name}`);
 		lines.push(`说明：${cell(descriptions[name] ?? "")}`);
 		lines.push("");
 		lines.push("| 字段 | 必填 | 说明 |");
 		lines.push("| --- | --- | --- |");
-		for (const [field, def] of Object.entries(props)) {
-			lines.push(`| ${cell(field)} | ${required.has(field) ? "是" : "否"} | ${cell(def.description ?? "")} |`);
+		for (const row of rows) {
+			lines.push(`| ${cell(row.path)} | ${row.required ? "是" : "否"} | ${cell(row.desc)} |`);
 		}
 		lines.push("");
 	}
@@ -121,7 +134,7 @@ function parseMarkdown(text) {
 			.map((c) => c.trim());
 		if (cols.length < 3) continue;
 		if (cols[0] === "字段" || /^-+$/.test(cols[0])) continue;
-		current.rows.push({ name: uncell(cols[0]), required: cols[1], desc: uncell(cols[2]) });
+		current.rows.push({ path: uncell(cols[0]).split(".").map((s) => s.trim()), required: cols[1], desc: uncell(cols[2]) });
 	}
 	return sections;
 }
@@ -163,25 +176,55 @@ async function sync() {
 	for (const section of sections) {
 		const schema = params[section.name];
 		const entries = Object.entries(schema.properties || {});
-		if (entries.length !== section.rows.length) {
+		// 按路径拆出顶层行与嵌套行（path 长度 1 = 顶层，>1 = 对象数组的子字段）
+		const topRows = [];
+		const childRows = {};
+		for (const row of section.rows) {
+			if (!row.path.length || !row.path[0]) throw new Error(`${section.name} 有字段名为空的行`);
+			const [top, ...rest] = row.path;
+			if (!rest.length) topRows.push({ ...row, name: top });
+			else (childRows[top] ||= []).push({ ...row, name: rest.join(".") });
+		}
+		if (entries.length !== topRows.length) {
 			throw new Error(
-				`${section.name} 字段数不一致：fields.ts ${entries.length} 个，fields.md ${section.rows.length} 行。增删字段请直接改代码。`,
+				`${section.name} 顶层字段数不一致：fields.ts ${entries.length} 个，fields.md ${topRows.length} 行。增删字段请直接改代码。`,
 			);
 		}
 		const seen = new Set();
-		for (const row of section.rows) {
-			if (!row.name) throw new Error(`${section.name} 有字段名为空的行`);
+		for (const row of topRows) {
 			if (seen.has(row.name)) throw new Error(`${section.name} 字段名重复：${row.name}`);
 			seen.add(row.name);
 		}
 		const properties = {};
 		const required = [];
-		entries.forEach(([oldKey, def], i) => {
-			const row = section.rows[i];
-			if (!row.name) throw new Error(`${section.name} 第 ${i + 1} 行字段名为空`);
-			properties[row.name] = { ...def, description: row.desc };
+		entries.forEach(([, def], i) => {
+			const row = topRows[i];
+			const nextField = { ...def, description: row.desc };
+			const kids = childRows[row.name] || [];
+			if (kids.length) {
+				if (!(def.type === "array" && def.items?.type === "object")) {
+					throw new Error(`${section.name}.${row.name} 下面有嵌套行，但它不是对象数组`);
+				}
+				const childEntries = Object.entries(def.items.properties || {});
+				if (childEntries.length !== kids.length) {
+					throw new Error(
+						`${section.name}.${row.name} 子字段数不一致：fields.ts ${childEntries.length} 个，fields.md ${kids.length} 行。`,
+					);
+				}
+				const childProps = {};
+				const childRequired = [];
+				childEntries.forEach(([, cdef], j) => {
+					const kid = kids[j];
+					if (kid.name.includes(".")) throw new Error(`${section.name}.${row.name}.${kid.name}：暂不支持三层嵌套`);
+					childProps[kid.name] = { ...cdef, description: kid.desc };
+					if (parseRequired(kid.required, `${section.name}.${row.name}`, kid.name)) childRequired.push(kid.name);
+				});
+				nextField.items = { ...def.items, properties: childProps };
+				if (childRequired.length) nextField.items.required = childRequired;
+				else delete nextField.items.required;
+			}
+			properties[row.name] = nextField;
 			if (parseRequired(row.required, section.name, row.name)) required.push(row.name);
-			void oldKey;
 		});
 		const next = { ...schema, properties };
 		if (required.length) next.required = required;

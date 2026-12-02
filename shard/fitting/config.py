@@ -153,12 +153,6 @@ def _validate_inputs(value: Any, default_node: str) -> list[dict]:
             entry.update(min=low, max=high)
 
         entry["log"] = bool(item["log"]) if "log" in item else None
-        step = item.get("step")
-        if step is not None:
-            step = _number(step, "%s.step" % identifier)
-            if step <= 0:
-                raise ConfigError("%s 的 step 必须大于 0" % identifier)
-        entry["step"] = step
         entry["components"] = _validate_components(item.get("components"), identifier)
         entries.append(entry)
     return entries
@@ -303,7 +297,7 @@ def _validate_components(value: Any, identifier: str) -> dict:
         name = "%s.components.%s" % (identifier, suffix)
         if not isinstance(spec, dict):
             raise ConfigError("%s 需要是对象" % name)
-        unknown = set(spec) - {"min", "max", "step", "log"}
+        unknown = set(spec) - {"min", "max", "log"}
         if unknown:
             raise ConfigError("%s 里有未知字段：%s" % (name, ", ".join(sorted(unknown))))
         item = {}
@@ -315,11 +309,6 @@ def _validate_components(value: Any, identifier: str) -> dict:
             if low >= high:
                 raise ConfigError("%s 的 min 必须小于 max" % name)
             item.update(min=low, max=high)
-        if "step" in spec:
-            step = _number(spec["step"], name + ".step")
-            if step <= 0:
-                raise ConfigError("%s 的 step 必须大于 0" % name)
-            item["step"] = step
         if "log" in spec:
             item["log"] = bool(spec["log"])
         if not item:

@@ -28,7 +28,6 @@ const TOOL_HINTS = {
   py: 'Python 执行',
   blender: '运行脚本',
   blender_build: '节点构建',
-  blender_data: '数据对比',
   blender_fit: '曲线拟合',
   blender_math: '公式生成',
   blender_screen: '场景快照',
