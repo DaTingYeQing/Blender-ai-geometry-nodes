@@ -1,0 +1,49 @@
+{
+  "idname": "ShaderNodeBump",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate a perturbed normal from a height texture for bump mapping. Typically used for "
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Strength",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      },
+      {
+        "identifier": "Distance",
+        "type": "NodeSocketFloat",
+        "default": 0.0010000000474974513
+      },
+      {
+        "identifier": "Filter Width",
+        "type": "NodeSocketFloat",
+        "default": 0.10000000149011612
+      },
+      {
+        "identifier": "Height",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "invert": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": []
+}

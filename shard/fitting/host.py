@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""fitting.host —— 常驻 Blender 底座的在 Blender 内那一端。
+"""fitting.host —— fit 的 in-Blender 逻辑（辅助函数）。
+
+现由 fitting.fit_hooks 在常驻会话（gateway.session）里复用；
+本文件原来的常驻循环已弃用，仅保留 _resolve_target / _apply / _evaluate 等辅助函数。
 
 定位方式：object → modifier（几何节点修改器）→ node_group 里的具体节点。
 每轮求值：写入节点输入 → 刷新 → 把目标节点输出处的几何导出成 PLY。
@@ -10,39 +13,8 @@
 
 from __future__ import annotations
 
-import json
 import math
-import os
 import sys
-import traceback
-
-PROTOCOL_PREFIX = "@@FIT@@"
-
-
-# ------------------------------------------------------------------ 协议
-
-
-def _reply(payload):
-    text = json.dumps(payload, ensure_ascii=False)
-    sys.stdout.buffer.write((PROTOCOL_PREFIX + " " + text + "\n").encode("utf-8"))
-    sys.stdout.buffer.flush()
-
-
-# ------------------------------------------------------------------ 初始化
-
-
-def _load_config():
-    path = os.environ.get("FIT_HOST_CONFIG", "").strip()
-    if not path:
-        raise RuntimeError("缺少 FIT_HOST_CONFIG 环境变量")
-    with open(path, "r", encoding="utf-8") as handle:
-        return json.load(handle)
-
-
-def _add_fitting_root():
-    root = os.environ.get("FIT_FITTING_ROOT", "").strip()
-    if root and root not in sys.path:
-        sys.path.insert(0, root)
 
 
 class _Target:
@@ -272,8 +244,6 @@ def _handle(bpy, target, request):
                 for name, node in target.nodes.items()
             },
         }
-    if op == "inputs":
-        return {"inputs": _entries(target.node.inputs)}
     if op == "eval":
         return _evaluate(
             bpy, target, request.get("params") or {}, request.get("mesh_path")
@@ -282,61 +252,3 @@ def _handle(bpy, target, request):
         return {}
     raise ValueError("未知的 op：%r" % (op,))
 
-
-def main():
-    _add_fitting_root()
-    import bpy
-
-    try:
-        config = _load_config()
-        target = _resolve_target(bpy, config)
-        frame = config.get("frame")
-        if frame is not None:
-            from meshkit.blender_export import advance_to_frame
-
-            advance_to_frame(int(frame))
-    except BaseException as exc:
-        _reply({
-            "op": "ready",
-            "ok": False,
-            "error": "%s: %s" % (type(exc).__name__, exc),
-            "traceback": traceback.format_exc(),
-        })
-        return 2
-
-    _reply({
-        "op": "ready",
-        "ok": True,
-        "result": {
-            "blender": bpy.app.version_string,
-            "python": sys.version.split()[0],
-            "object": target.object.name,
-            "modifier": target.modifier.name,
-            "node": target.node.name,
-        },
-    })
-
-    for raw in sys.stdin.buffer:
-        line = raw.decode("utf-8", errors="replace").strip()
-        if not line:
-            continue
-        request_id = None
-        try:
-            request = json.loads(line)
-            request_id = request.get("id")
-            result = _handle(bpy, target, request)
-            _reply({"id": request_id, "ok": True, "result": result})
-            if request.get("op") == "bye":
-                break
-        except BaseException as exc:
-            _reply({
-                "id": request_id,
-                "ok": False,
-                "error": "%s: %s" % (type(exc).__name__, exc),
-                "traceback": traceback.format_exc(),
-            })
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

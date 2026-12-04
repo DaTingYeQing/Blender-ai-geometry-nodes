@@ -1,0 +1,99 @@
+{
+  "idname": "GeometryNodeSubdivisionSurface",
+  "identity": {
+    "category": "几何节点",
+    "description": "Divide mesh faces to form a smooth surface, using the Catmull-Clark subdivision method"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Level",
+        "type": "NodeSocketInt",
+        "default": 1
+      },
+      {
+        "identifier": "Edge Crease",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.0
+      },
+      {
+        "identifier": "Vertex Crease",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.0
+      },
+      {
+        "identifier": "Limit Surface",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "uv_smooth": {
+      "type": "ENUM",
+      "default": "PRESERVE_BOUNDARIES",
+      "enum_items": [
+        {
+          "id": "NONE",
+          "name": "None",
+          "description": "UVs are not smoothed, boundaries are kept sharp"
+        },
+        {
+          "id": "PRESERVE_CORNERS",
+          "name": "Keep Corners",
+          "description": "UVs are smoothed, corners on discontinuous boundary are kept sharp"
+        },
+        {
+          "id": "PRESERVE_CORNERS_AND_JUNCTIONS",
+          "name": "Keep Corners, Junctions",
+          "description": "UVs are smoothed, corners on discontinuous boundary and junctions of 3 or more regions are kept sharp"
+        },
+        {
+          "id": "PRESERVE_CORNERS_JUNCTIONS_AND_CONCAVE",
+          "name": "Keep Corners, Junctions, Concave",
+          "description": "UVs are smoothed, corners on discontinuous boundary, junctions of 3 or more regions and darts and concave corners are kept sharp"
+        },
+        {
+          "id": "PRESERVE_BOUNDARIES",
+          "name": "Keep Boundaries",
+          "description": "UVs are smoothed, boundaries are kept sharp"
+        },
+        {
+          "id": "SMOOTH_ALL",
+          "name": "All",
+          "description": "UVs and boundaries are smoothed"
+        }
+      ]
+    },
+    "boundary_smooth": {
+      "type": "ENUM",
+      "default": "ALL",
+      "enum_items": [
+        {
+          "id": "PRESERVE_CORNERS",
+          "name": "Keep Corners",
+          "description": "Smooth boundaries, but corners are kept sharp"
+        },
+        {
+          "id": "ALL",
+          "name": "All",
+          "description": "Smooth boundaries, including corners"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh"
+  ]
+}

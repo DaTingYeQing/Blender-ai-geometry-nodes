@@ -1,0 +1,63 @@
+{
+  "idname": "FunctionNodeValueToString",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Decimals",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Floating-point value"
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": "32-bit integer"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "INT",
+          "disabled": [
+            "Decimals"
+          ],
+          "changed": {
+            "Value": {
+              "type": "NodeSocketInt"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

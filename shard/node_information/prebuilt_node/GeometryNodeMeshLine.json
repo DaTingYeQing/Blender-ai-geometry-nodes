@@ -1,0 +1,79 @@
+{
+  "idname": "GeometryNodeMeshLine",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate vertices in a line and connect them with edges"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Count",
+        "type": "NodeSocketInt",
+        "default": 10
+      },
+      {
+        "identifier": "Resolution",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Start Location",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketVectorTranslation"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "OFFSET",
+      "enum_items": [
+        {
+          "id": "OFFSET",
+          "name": "Offset",
+          "description": "Specify the offset from one vertex to the next"
+        },
+        {
+          "id": "END_POINTS",
+          "name": "End Points",
+          "description": "Specify the line's start and end points"
+        }
+      ]
+    },
+    "count_mode": {
+      "type": "ENUM",
+      "default": "TOTAL",
+      "enum_items": [
+        {
+          "id": "TOTAL",
+          "name": "Count",
+          "description": "Specify the total number of vertices"
+        },
+        {
+          "id": "RESOLUTION",
+          "name": "Resolution",
+          "description": "Specify the distance between vertices"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

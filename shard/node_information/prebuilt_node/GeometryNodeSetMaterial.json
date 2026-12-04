@@ -1,0 +1,39 @@
+{
+  "idname": "GeometryNodeSetMaterial",
+  "identity": {
+    "category": "几何节点",
+    "description": "Assign a material to geometry elements"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Material",
+        "type": "NodeSocketMaterial"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Curve",
+    "GreasePencil",
+    "Mesh",
+    "PointCloud",
+    "Volume"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeCombineBundle",
+  "identity": {
+    "category": "几何节点",
+    "description": "Combine multiple socket values into one."
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Bundle",
+        "type": "NodeSocketBundle"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "bundle_items": {
+      "type": "COLLECTION",
+      "readonly": true
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

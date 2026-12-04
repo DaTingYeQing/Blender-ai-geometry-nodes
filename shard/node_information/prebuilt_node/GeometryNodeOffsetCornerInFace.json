@@ -1,0 +1,38 @@
+{
+  "idname": "GeometryNodeOffsetCornerInFace",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve corners in the same face as another"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Corner Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Corner Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

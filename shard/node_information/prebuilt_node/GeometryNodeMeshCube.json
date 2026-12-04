@@ -1,0 +1,50 @@
+{
+  "idname": "GeometryNodeMeshCube",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a cuboid mesh with variable side lengths and subdivisions"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Size",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Vertices X",
+        "type": "NodeSocketInt",
+        "default": 2
+      },
+      {
+        "identifier": "Vertices Y",
+        "type": "NodeSocketInt",
+        "default": 2
+      },
+      {
+        "identifier": "Vertices Z",
+        "type": "NodeSocketInt",
+        "default": 2
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "UV Map",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

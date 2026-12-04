@@ -1,0 +1,173 @@
+{
+  "idname": "GeometryNodeCurvePrimitiveQuadrilateral",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a polygon with four points"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Width",
+        "type": "NodeSocketFloatDistance",
+        "default": 2.0
+      },
+      {
+        "identifier": "Height",
+        "type": "NodeSocketFloatDistance",
+        "default": 2.0
+      },
+      {
+        "identifier": "Bottom Width",
+        "type": "NodeSocketFloatDistance",
+        "default": 4.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Top Width",
+        "type": "NodeSocketFloatDistance",
+        "default": 2.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Bottom Height",
+        "type": "NodeSocketFloatDistance",
+        "default": 3.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Top Height",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Point 1",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      },
+      {
+        "identifier": "Point 2",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      },
+      {
+        "identifier": "Point 3",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      },
+      {
+        "identifier": "Point 4",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "RECTANGLE",
+      "enum_items": [
+        {
+          "id": "RECTANGLE",
+          "name": "Rectangle",
+          "description": "Create a rectangle"
+        },
+        {
+          "id": "PARALLELOGRAM",
+          "name": "Parallelogram",
+          "description": "Create a parallelogram"
+        },
+        {
+          "id": "TRAPEZOID",
+          "name": "Trapezoid",
+          "description": "Create a trapezoid"
+        },
+        {
+          "id": "KITE",
+          "name": "Kite",
+          "description": "Create a Kite / Dart"
+        },
+        {
+          "id": "POINTS",
+          "name": "Points",
+          "description": "Create a quadrilateral from four points"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "PARALLELOGRAM",
+          "disabled": [
+            "Bottom Width",
+            "Top Width",
+            "Bottom Height",
+            "Top Height",
+            "Point 1",
+            "Point 2",
+            "Point 3",
+            "Point 4"
+          ]
+        },
+        {
+          "value": "TRAPEZOID",
+          "disabled": [
+            "Bottom Height",
+            "Top Height",
+            "Point 1",
+            "Point 2",
+            "Point 3",
+            "Point 4"
+          ]
+        },
+        {
+          "value": "KITE",
+          "disabled": [
+            "Height",
+            "Bottom Width",
+            "Top Width",
+            "Offset",
+            "Point 1",
+            "Point 2",
+            "Point 3",
+            "Point 4"
+          ]
+        },
+        {
+          "value": "POINTS",
+          "disabled": [
+            "Height",
+            "Bottom Width",
+            "Top Width",
+            "Offset",
+            "Bottom Height",
+            "Top Height"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

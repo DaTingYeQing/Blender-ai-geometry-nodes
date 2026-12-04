@@ -1,0 +1,43 @@
+{
+  "idname": "GeometryNodeOffsetPointInCurve",
+  "identity": {
+    "category": "几何节点",
+    "description": "Offset a control point index within its curve"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Point Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Is Valid Offset",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Point Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

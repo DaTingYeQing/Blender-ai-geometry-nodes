@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""writeback_domain.py —— 把外部算好的域数据接回几何节点
+"""writeback_domain.py —— 把外部算好的域数据接进几何节点求值（不保存 .blend）
 
 做法：建一个隐藏的载体对象（点云网格），每个点存一个值；在目标节点组里插
-「对象信息 → 采样索引」，Index 用当前元素的索引，输出接到指定的输入口。
+「对象信息 → 采样索引」，Index 用当前元素的索引，输出接到指定的输入口；求值一次
+拿到变化后的几何统计后直接退出。载体和临时节点只在内存里，不落盘。
 
 用法（Blender 无头模式）：
     blender -b --python writeback_domain.py -- <blend> <物体> <修改器> \
@@ -88,6 +89,21 @@ def _find_socket(node, wanted: str):
     return None
 
 
+def _geometry_counts(obj):
+    """求值后的网格顶点/面数；点云返回点数。"""
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    depsgraph.update()
+    evaluated = obj.evaluated_get(depsgraph)
+    if evaluated.type == "MESH":
+        mesh = evaluated.to_mesh()
+        try:
+            return {"vertices": len(mesh.vertices), "faces": len(mesh.polygons)}
+        finally:
+            evaluated.to_mesh_clear()
+    return {"vertices": len(evaluated.data.vertices), "faces": None}
+
+
 def writeback(blend, obj_name, modifier_name, target_node, target_input,
               attr_name, domain, data_type, values_path):
     if not os.path.isfile(blend):
@@ -96,7 +112,7 @@ def writeback(blend, obj_name, modifier_name, target_node, target_input,
 
     obj = bpy.data.objects.get(obj_name)
     if obj is None:
-        names = ", ".join(sorted(o.name for o in bpy.data.objects))
+        names = ", ".join(sorted(bpy.data.objects.keys()))
         _fail("找不到物体 %r。可用: %s" % (obj_name, names))
 
     mod = obj.modifiers.get(modifier_name)
@@ -164,7 +180,7 @@ def writeback(blend, obj_name, modifier_name, target_node, target_input,
     links.new(index.outputs["Index"], sample.inputs["Index"])
     links.new(sample.outputs["Value"], sock)
 
-    bpy.ops.wm.save_mainfile()
+    geometry = _geometry_counts(obj)
 
     print("RESULT " + json.dumps({
         "ok": True,
@@ -176,7 +192,8 @@ def writeback(blend, obj_name, modifier_name, target_node, target_input,
         "domain": domain,
         "data_type": data_type,
         "elements": len(values),
-        "saved": bpy.data.filepath,
+        "geometry": geometry,
+        "persisted": False,
     }, ensure_ascii=False))
 
 

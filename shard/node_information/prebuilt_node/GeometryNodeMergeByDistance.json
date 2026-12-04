@@ -1,0 +1,54 @@
+{
+  "idname": "GeometryNodeMergeByDistance",
+  "identity": {
+    "category": "几何节点",
+    "description": "Merge vertices or points within a given distance"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Distance",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.0010000000474974513
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "ALL",
+      "enum_items": [
+        {
+          "id": "ALL",
+          "name": "All",
+          "description": "Merge all close selected points, whether or not they are connected"
+        },
+        {
+          "id": "CONNECTED",
+          "name": "Connected",
+          "description": "Only merge mesh vertices along existing edges. This method can be much faster"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "PointCloud"
+  ]
+}

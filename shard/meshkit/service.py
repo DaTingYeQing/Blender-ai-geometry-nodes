@@ -27,19 +27,17 @@ request 至少带 op；result_path 给了就把结果写回去：
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import traceback
 
 import trimesh
 
+import gateway
+
 from . import export_from_blender, load_mesh, mesh_summary, pointcloud_summary, summarize_from_blender
-from .env import blender_exe
 
 _OPS = ("from_blend", "compare", "export_blend", "stage", "mesh_file", "domain_test")
-
-
 def _text(value) -> str:
     return str(value or "").strip()
 
@@ -110,9 +108,12 @@ def _list_max_delta(left, right):
 
 def diff_summary(blend: dict, script: dict, rel_tol: float = 1e-6) -> dict:
     """逐字段对比两份摘要：只报不同项，相同字段只计数。"""
+    # n_pieces 是脚本侧 mesh_list 的阶段元数据（合并了几块网格），blend 侧
+    # 单网格摘要天生没有这个键，参与对比只会每次误报一条假差异
+    _META_KEYS = {"n_pieces"}
     diff = {}
     skipped = []
-    for key in sorted(set(blend) | set(script)):
+    for key in sorted((set(blend) | set(script)) - _META_KEYS):
         if key not in blend or key not in script:
             diff[key] = {
                 "blend": blend.get(key),
@@ -245,39 +246,33 @@ def _stage(req: dict) -> dict:
     return {"op": "stage", **result}
 
 
-_ATTR_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_attributes.py")
-
-
 def _run_attr_export(blend: str, obj: str, modifier: str, attribute: str, out_path: str) -> None:
-    """在 blender.exe 里把指定属性导出成 JSON（供域测试对账）。"""
-    exe = (blender_exe() or "").strip()
-    if not exe or not os.path.isfile(exe):
-        raise RuntimeError(
-            "找不到 blender.exe 的路径。\n"
-            "请检查环境变量 BLENDER_EXE，或 shard/py_environment.json 里的 blender.exe。"
-        )
-    cmd = [
-        exe, "--background", "--python", _ATTR_SCRIPT, "--",
-        blend, obj, modifier, out_path, "--attr", attribute,
-    ]
-    try:
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=300,
-            encoding="utf-8", errors="replace",
-        )
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(f"Blender 导出属性超时（300 秒）：{blend}")
+    """在 blender.exe 里把指定属性导出成 JSON（供域测试对账）。
 
-    combined = (result.stdout or "") + (result.stderr or "")
-    if result.returncode != 0 or "Traceback (most recent call last)" in combined:
+    脚本自己 open_mainfile，所以总端开空场景、不存盘；blend 等作为业务字段交给 op=export_attributes。
+    """
+    channel = gateway.call(
+        "export_attributes",
+        {"blend": blend, "object": obj, "modifier": modifier,
+         "out": out_path, "attribute": attribute},
+        blend="new",
+        save=False,
+        timeout=300,
+    )
+    if not channel.get("ok") or not os.path.isfile(out_path):
+        detail = ((channel.get("stdout") or "") + "\n" + (channel.get("stderr") or "")).strip()
         raise RuntimeError(
             f"Blender 导出属性失败：{blend} / '{obj}' / '{modifier}' / '{attribute}'\n"
-            f"{result.stdout}\n{result.stderr}"
+            + (detail or channel.get("error") or "(无输出)")
         )
-    if not os.path.isfile(out_path):
-        raise RuntimeError(
-            f"Blender 没有产出属性 JSON：{attribute}\n{result.stdout}\n{result.stderr}"
-        )
+
+
+def _channel_result(channel: dict):
+    """优先用信封里已解析的 RESULT；老通道退回自己从 stdout 里抠。"""
+    payload = channel.get("result")
+    if isinstance(payload, dict):
+        return payload
+    return _result_json(channel.get("stdout") or "")
 
 
 def _result_json(stdout: str):
@@ -292,47 +287,29 @@ def _result_json(stdout: str):
     return None
 
 
-_WRITEBACK_SCRIPT = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "writeback_domain.py"
-)
-
-
-def _require_blender() -> str:
-    exe = (blender_exe() or "").strip()
-    if not exe or not os.path.isfile(exe):
-        raise RuntimeError(
-            "找不到 blender.exe 的路径。\n"
-            "请检查环境变量 BLENDER_EXE，或 shard/py_environment.json 里的 blender.exe。"
-        )
-    return exe
-
-
 def _run_writeback(blend: str, obj: str, modifier: str, target_node: str,
                    target_input: str, attribute: str, domain: str,
                    data_type: str, values_path: str) -> dict:
-    """把外部数组接回节点组的目标输入口，并保存 .blend。"""
-    cmd = [
-        _require_blender(), "--background", "--python", _WRITEBACK_SCRIPT, "--",
-        blend, obj, modifier, target_node, target_input,
-        attribute, domain or "POINT", data_type, values_path,
-    ]
-    try:
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=300,
-            encoding="utf-8", errors="replace",
-        )
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(f"Blender 写回超时（300 秒）：{blend}")
-
-    payload = _result_json(result.stdout)
-    if result.returncode != 0 or payload is None:
-        detail = ((result.stdout or "") + "\n" + (result.stderr or "")).strip()
+    """把外部数组接进节点组的目标输入口求值（不存盘，临时节点随进程丢弃）。"""
+    channel = gateway.call(
+        "writeback",
+        {"blend": blend, "object": obj, "modifier": modifier,
+         "target_node": target_node, "target_input": target_input,
+         "attribute": attribute, "domain": domain or "POINT",
+         "data_type": data_type, "values_path": values_path},
+        blend="new",
+        save=False,
+        timeout=300,
+    )
+    payload = _channel_result(channel)
+    if not channel.get("ok") or payload is None:
+        detail = ((channel.get("stdout") or "") + "\n" + (channel.get("stderr") or "")).strip()
         raise RuntimeError("Blender 写回失败：\n" + (detail[-1600:] or "(无输出)"))
     return payload
 
 
 def _domain_test(req: dict) -> dict:
-    """域测试：导出属性 → 跑 compute() 对账 →（可选）把结果接回目标接口。"""
+    """域测试：导出属性 → 跑 compute() 对账 →（可选）接进目标输入口求值，不存盘。"""
     code = _text(req.get("code"))
     if not code:
         raise ValueError("op=domain_test 需要 code（定义 compute(attrs) 的脚本）")

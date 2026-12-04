@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 import platform
 import sys
@@ -22,16 +21,8 @@ if sys.platform == "win32":
 import optuna
 
 from ...core.cards import BudgetCard
+from ...contract import as_number
 from ...errors import ConfigError
-
-
-def _number(value: Any, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ConfigError("%s 需要是数字，收到 %r" % (name, value))
-    number = float(value)
-    if not math.isfinite(number):
-        raise ConfigError("%s 需要是有限数字，收到 %r" % (name, value))
-    return number
 
 
 def _validate_budget(value: Any) -> dict:
@@ -43,13 +34,13 @@ def _validate_budget(value: Any) -> dict:
 
     timeout = value.get("timeout_s")
     if timeout is not None:
-        timeout = _number(timeout, "budget.timeout_s")
+        timeout = as_number(timeout, "budget.timeout_s")
         if timeout <= 0:
             raise ConfigError("budget.timeout_s 必须大于 0")
 
     target = value.get("target_loss")
     if target is not None:
-        target = _number(target, "budget.target_loss")
+        target = as_number(target, "budget.target_loss")
 
     seed = value.get("seed")
     if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):

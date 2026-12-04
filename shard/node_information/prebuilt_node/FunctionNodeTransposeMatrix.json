@@ -1,0 +1,22 @@
+{
+  "idname": "FunctionNodeTransposeMatrix",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Matrix",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Matrix",
+        "type": "NodeSocketMatrix"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

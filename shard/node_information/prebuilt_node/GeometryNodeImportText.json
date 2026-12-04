@@ -1,0 +1,33 @@
+{
+  "idname": "GeometryNodeImportText",
+  "identity": {
+    "category": "几何节点",
+    "description": "Import a string from a text file"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Path",
+        "type": "NodeSocketStringFilePath",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

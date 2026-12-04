@@ -1,0 +1,86 @@
+{
+  "idname": "GeometryNodeGizmoTransform",
+  "identity": {
+    "category": "几何节点",
+    "description": "Show a transform gizmo in the viewport"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketMatrix",
+        "is_multi_input": true
+      },
+      {
+        "identifier": "Position",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "use_translation_x": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_translation_y": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_translation_z": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_rotation_x": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_rotation_y": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_rotation_z": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_scale_x": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_scale_y": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "use_scale_z": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

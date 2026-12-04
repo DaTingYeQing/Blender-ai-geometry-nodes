@@ -1,0 +1,156 @@
+{
+  "idname": "ShaderNodeTexWave",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate procedural bands or rings with noise"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 5.0
+      },
+      {
+        "identifier": "Distortion",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Detail",
+        "type": "NodeSocketFloat",
+        "default": 2.0
+      },
+      {
+        "identifier": "Detail Scale",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Detail Roughness",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.5
+      },
+      {
+        "identifier": "Phase Offset",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "wave_type": {
+      "type": "ENUM",
+      "default": "BANDS",
+      "enum_items": [
+        {
+          "id": "BANDS",
+          "name": "Bands",
+          "description": "Use standard wave texture in bands"
+        },
+        {
+          "id": "RINGS",
+          "name": "Rings",
+          "description": "Use wave texture in rings"
+        }
+      ]
+    },
+    "bands_direction": {
+      "type": "ENUM",
+      "default": "X",
+      "enum_items": [
+        {
+          "id": "X",
+          "name": "X",
+          "description": "Bands across X axis"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": "Bands across Y axis"
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": "Bands across Z axis"
+        },
+        {
+          "id": "DIAGONAL",
+          "name": "Diagonal",
+          "description": "Bands across diagonal axis"
+        }
+      ]
+    },
+    "rings_direction": {
+      "type": "ENUM",
+      "default": "X",
+      "enum_items": [
+        {
+          "id": "X",
+          "name": "X",
+          "description": "Rings along X axis"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": "Rings along Y axis"
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": "Rings along Z axis"
+        },
+        {
+          "id": "SPHERICAL",
+          "name": "Spherical",
+          "description": "Rings along spherical distance"
+        }
+      ]
+    },
+    "wave_profile": {
+      "type": "ENUM",
+      "default": "SIN",
+      "enum_items": [
+        {
+          "id": "SIN",
+          "name": "Sine",
+          "description": "Use a standard sine profile"
+        },
+        {
+          "id": "SAW",
+          "name": "Saw",
+          "description": "Use a sawtooth profile"
+        },
+        {
+          "id": "TRI",
+          "name": "Triangle",
+          "description": "Use a triangle profile"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

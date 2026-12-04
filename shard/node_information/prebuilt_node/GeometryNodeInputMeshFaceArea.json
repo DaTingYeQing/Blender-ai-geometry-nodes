@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputMeshFaceArea",
+  "identity": {
+    "category": "几何节点",
+    "description": "Calculate the surface area of a mesh's faces"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Area",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

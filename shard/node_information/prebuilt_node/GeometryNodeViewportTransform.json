@@ -1,0 +1,35 @@
+{
+  "idname": "GeometryNodeViewportTransform",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the view direction and location of the 3D viewport"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Projection",
+        "type": "NodeSocketMatrix"
+      },
+      {
+        "identifier": "View",
+        "type": "NodeSocketMatrix"
+      },
+      {
+        "identifier": "Is Orthographic",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

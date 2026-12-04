@@ -1,0 +1,65 @@
+{
+  "idname": "GeometryNodeCurvePrimitiveBezierSegment",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a 2D Bézier spline from the given control points and handles"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Resolution",
+        "type": "NodeSocketIntUnsigned",
+        "default": 16
+      },
+      {
+        "identifier": "Start",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Start Handle",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "End Handle",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "End",
+        "type": "NodeSocketVectorTranslation"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "POSITION",
+      "enum_items": [
+        {
+          "id": "POSITION",
+          "name": "Position",
+          "description": "The start and end handles are fixed positions"
+        },
+        {
+          "id": "OFFSET",
+          "name": "Offset",
+          "description": "The start and end handles are offsets from the spline's control points"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

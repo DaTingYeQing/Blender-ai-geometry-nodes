@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputMeshEdgeNeighbors",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the number of faces that use each edge as one of their sides"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Face Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

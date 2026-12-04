@@ -1,0 +1,57 @@
+{
+  "idname": "GeometryNodeSetGreasePencilColor",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set color and opacity attributes on Grease Pencil geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Opacity",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "STROKE",
+      "enum_items": [
+        {
+          "id": "STROKE",
+          "name": "Stroke",
+          "description": "Set the color and opacity for the points of the stroke"
+        },
+        {
+          "id": "FILL",
+          "name": "Fill",
+          "description": "Set the color and opacity for the stroke fills"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "GreasePencil"
+  ]
+}

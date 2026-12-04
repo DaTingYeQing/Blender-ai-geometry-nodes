@@ -1,0 +1,27 @@
+{
+  "idname": "FunctionNodeInputVector",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "vector": {
+      "type": "FLOAT",
+      "default": 0.0,
+      "default_array": null,
+      "step": 10.0,
+      "subtype": "XYZ",
+      "soft_min": -10000.0,
+      "soft_max": 10000.0
+    }
+  },
+  "dynamic": []
+}

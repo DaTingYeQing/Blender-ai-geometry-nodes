@@ -123,11 +123,13 @@ def run_config(
                 study.tell(trial, float("inf"))
                 trial_index += 1
             else:
-                # ⑦ measure 卡：导出网格 → 扁平字段表
+                # ⑦ measure 卡：导出网格 → 扁平字段表。
+                # 这是 trial 运行时的数据错误（不是配置错误），归入引擎错误（退出码 1）；
+                # KeyError 一并捕获，避免裸崩终止整个 run
                 try:
                     measures = measure_card.extract(ctx, result)
-                except (ValueError, TypeError) as exc:
-                    raise ConfigError("输出字段无效：%s" % exc) from exc
+                except (ValueError, TypeError, KeyError) as exc:
+                    raise EngineError("输出字段无效：%s" % exc) from exc
                 # ⑧ score 卡：与参考模型逐字段对比打分
                 scored = score_card.score(ctx, measures)
                 loss_value = scored["loss"]

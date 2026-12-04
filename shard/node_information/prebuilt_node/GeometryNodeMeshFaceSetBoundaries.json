@@ -1,0 +1,34 @@
+{
+  "idname": "GeometryNodeMeshFaceSetBoundaries",
+  "identity": {
+    "category": "几何节点",
+    "description": "Find edges on the boundaries between groups of faces with the same ID value"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Face Set",
+        "type": "NodeSocketInt",
+        "name": "Face Group ID",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Boundary Edges",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

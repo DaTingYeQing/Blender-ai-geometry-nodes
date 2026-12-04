@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeIsViewport",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve whether the nodes are being evaluated for the viewport rather than the final render"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Is Viewport",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

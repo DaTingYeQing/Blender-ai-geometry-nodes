@@ -41,6 +41,8 @@ from .contract import (
     ParamSpec,
     SOCKET_TO_KIND,
     SearchSpace,
+    as_text,
+    bounds_errors,
 )
 
 
@@ -77,6 +79,17 @@ _BASE_ORDER = (
     "Vector", "Color", "Bool", "Int", "Float",
 )
 
+# 接口 socket_type 的大写枚举 → 基础类型名（Blender 4.x 接口里枚举全是全大写，
+# 而 startswith 是大小写敏感的，"VECTOR" 会漏过被误判为不支持类型）
+_ENUM_TO_BASE = {
+    "GEOMETRY": "Geometry", "COLLECTION": "Collection", "MATERIAL": "Material",
+    "ROTATION": "Rotation", "TEXTURE": "Texture", "CLOSURE": "Closure",
+    "BUNDLE": "Bundle", "MATRIX": "Matrix", "STRING": "String",
+    "OBJECT": "Object", "SHADER": "Shader", "VECTOR": "Vector",
+    "RGBA": "Color", "COLOR": "Color", "BOOL": "Bool", "BOOLEAN": "Bool",
+    "INT": "Int", "INTEGER": "Int", "FLOAT": "Float",
+}
+
 
 def socket_base_type(bl_idname: str) -> str:
     """NodeSocketVectorTranslation / RGBA / FLOAT 等 → Float / Vector / Color。
@@ -88,6 +101,7 @@ def socket_base_type(bl_idname: str) -> str:
         raw = raw[len("NodeSocket"):]
     if not raw:
         return ""
+    raw = _ENUM_TO_BASE.get(raw.upper(), raw)
     if raw in ("RGBA", "Color") or raw.startswith(("Color", "ByteColor")):
         return "Color"
     if raw in ("BOOL", "BOOLEAN") or raw.startswith("Bool"):
@@ -129,8 +143,8 @@ def schema_to_space(
             warnings.append("第 %d 个 socket 不是字典，已跳过" % index)
             continue
 
-        label = _text(_pick(socket, "name", "label"))
-        identifier = _text(_pick(socket, "identifier", "id"))
+        label = as_text(_pick(socket, "name", "label"))
+        identifier = as_text(_pick(socket, "identifier", "id"))
         if not identifier:
             identifier = "param_%d" % index
             warnings.append("socket %r 没有 identifier，改用 %s" % (label or index, identifier))
@@ -384,23 +398,21 @@ def validate_space(space: SearchSpace) -> list[str]:
                 if component.low is None or component.high is None:
                     errors.append("%s 缺少上下限" % component.key)
                     continue
-                if not float(component.low) < float(component.high):
-                    errors.append("%s 的下限不小于上限" % component.key)
-                if component.log and float(component.low) <= 0:
-                    errors.append("%s 开对数但下限不大于 0" % component.key)
-                if component.log and component.step is not None:
-                    errors.append("%s 不能同时开对数和使用步长" % component.key)
+                errors.extend(bounds_errors(
+                    component.key, float(component.low), float(component.high),
+                    log=component.log, step=component.step,
+                ))
 
             elif component.type == DIST_INT:
                 if component.low is None or component.high is None:
                     errors.append("%s 缺少上下限" % component.key)
                     continue
-                if not int(component.low) <= int(component.high):
-                    errors.append("%s 的整数下限大于上限" % component.key)
+                errors.extend(bounds_errors(
+                    component.key, component.low, component.high,
+                    log=component.log, integer=True,
+                ))
                 if component.step is not None and int(component.step) < 1:
                     errors.append("%s 的步长必须是正整数" % component.key)
-                if component.log and int(component.low) < 1:
-                    errors.append("%s 开对数但下限小于 1" % component.key)
 
             elif component.type == DIST_CATEGORICAL:
                 if not component.choices:
@@ -429,10 +441,6 @@ def _pick(mapping: Mapping[str, Any], *names: str, default: Any = None) -> Any:
         if value is not None:
             return value
     return default
-
-
-def _text(value: Any) -> str:
-    return str(value).strip() if value is not None else ""
 
 
 def _finite(value: Any) -> bool:

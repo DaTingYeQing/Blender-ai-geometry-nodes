@@ -1,293 +1,96 @@
 /**
- * 把 extensions/*.ts 里的 defineTool 参数 schema 静态抽成 JSON。
+ * tools.json ↔ extensions/*.ts 一致性检查。
  *
- * 用途：重构前生成基线快照；重构后用 --check 对比，保证 AI 看到的
- * 工具名 / 字段名 / 类型 / 必填 / 说明与重构前逐字一致。
+ * schema 只有一份源：shard/lib/schema/tools.json。
+ * 扩展用 defineTool({ ...toolMeta("名字"), execute }) 注册工具，
+ * 这里校验：名字在 JSON 里存在、file 对得上、每个 JSON 工具恰好注册一次、
+ * 没有 JSON 之外的工具，参数结构是 object schema。
  *
  * 用法：
- *   node scripts/dev/schema-extract.mjs             刷新基线（有意改完字段后执行）
- *   node scripts/dev/schema-extract.mjs --check     与基线对比，有差异则退出码 1
+ *   node scripts/dev/schema-extract.mjs          检查（有差异退出码 1）
  */
 
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, "../..");
+const SCHEMA_DIR = path.join(ROOT, "shard", "lib", "schema");
+const TOOLS_FILE = path.join(SCHEMA_DIR, "tools.json");
 const EXT_DIR = path.join(ROOT, "shard", "extensions");
-const BASELINE = path.join(here, "schema-baseline.json");
 
-// ===== TypeBox 桩：把 Type.* 调用转成可比较的 JSON Schema =====
+const errors = [];
 
-function withDescription(schema, opts) {
-	if (opts && opts.description !== undefined) schema.description = opts.description;
-	return schema;
+let tools;
+try {
+	tools = JSON.parse(fs.readFileSync(TOOLS_FILE, "utf8")).tools;
+} catch (error) {
+	console.error(`读不了 ${path.relative(ROOT, TOOLS_FILE)}：${error.message}`);
+	process.exit(1);
+}
+if (!tools || typeof tools !== "object") {
+	console.error("tools.json 缺少 tools 对象");
+	process.exit(1);
 }
 
-const Type = {
-	Object(props, opts) {
-		const properties = {};
-		const required = [];
-		for (const [key, value] of Object.entries(props || {})) {
-			if (value && value.__optional) {
-				const { __optional, ...rest } = value;
-				properties[key] = rest;
-			} else {
-				properties[key] = value;
-				required.push(key);
-			}
-		}
-		const schema = { type: "object", properties };
-		if (required.length) schema.required = required;
-		return withDescription(schema, opts);
-	},
-	Optional(schema) {
-		return { ...schema, __optional: true };
-	},
-	String(opts) {
-		return withDescription({ type: "string" }, opts);
-	},
-	Integer(opts) {
-		return withDescription({ type: "integer" }, opts);
-	},
-	Number(opts) {
-		return withDescription({ type: "number" }, opts);
-	},
-	Boolean(opts) {
-		return withDescription({ type: "boolean" }, opts);
-	},
-	Any(opts) {
-		// JSON Schema 里没有 any 类型，空 schema {} 才等价于任意值
-		return withDescription({}, opts);
-	},
-	Array(items, opts) {
-		return withDescription({ type: "array", items }, opts);
-	},
-	Union(variants, opts) {
-		return withDescription({ anyOf: variants }, opts);
-	},
-	Literal(value) {
-		return { const: value };
-	},
-};
+const extFiles = fs
+	.readdirSync(EXT_DIR)
+	.filter((name) => name.endsWith(".ts"))
+	.sort();
 
-function StringEnum(values, opts) {
-	return withDescription({ type: "string", enum: values }, opts);
-}
+const registered = new Map(); // toolName -> extFile
 
-// ===== 文本扫描：找到 defineTool({ ... }) 里的 schema 片段 =====
+for (const file of extFiles) {
+	const text = fs.readFileSync(path.join(EXT_DIR, file), "utf8");
+	const defineCount = (text.match(/defineTool\(\{/g) || []).length;
+	const names = [...text.matchAll(/\.\.\.toolMeta\(\s*"([^"]+)"\s*\)/g)].map((m) => m[1]);
 
-/** 从 openIndex 处的 ( { [ 开始，返回配对闭合符的下标。跳过字符串和注释。 */
-function findClose(text, openIndex) {
-	const pairs = { "(": ")", "{": "}", "[": "]" };
-	const stack = [];
-	let quote = null;
-	let escaped = false;
-	let lineComment = false;
-	let blockComment = false;
-
-	for (let i = openIndex; i < text.length; i++) {
-		const ch = text[i];
-		const next = text[i + 1];
-
-		if (lineComment) {
-			if (ch === "\n") lineComment = false;
-			continue;
-		}
-		if (blockComment) {
-			if (ch === "*" && next === "/") {
-				blockComment = false;
-				i++;
-			}
-			continue;
-		}
-		if (quote) {
-			if (escaped) {
-				escaped = false;
-			} else if (ch === "\\") {
-				escaped = true;
-			} else if (ch === quote) {
-				quote = null;
-			}
-			continue;
-		}
-		if (ch === "/" && next === "/") {
-			lineComment = true;
-			i++;
-			continue;
-		}
-		if (ch === "/" && next === "*") {
-			blockComment = true;
-			i++;
-			continue;
-		}
-		if (ch === '"' || ch === "'" || ch === "`") {
-			quote = ch;
-			continue;
-		}
-		if (pairs[ch]) {
-			stack.push(pairs[ch]);
-			continue;
-		}
-		if (ch === ")" || ch === "}" || ch === "]") {
-			if (stack.pop() !== ch) {
-				throw new Error(`括号不配对，位置 ${i}`);
-			}
-			if (!stack.length) return i;
-		}
+	if (defineCount !== names.length) {
+		errors.push(`${file}: 有 ${defineCount} 个 defineTool，但只有 ${names.length} 处 ...toolMeta(...)；扩展只能通过 toolMeta 注册 schema`);
 	}
-	throw new Error("找不到配对闭合符，文件可能被截断");
-}
-
-/** 取 `description: <表达式>` 直到下一个顶层 `parameters:` / `promptGuidelines:`。 */
-function readStringExpr(text, startIndex, stopWords) {
-	let end = text.length;
-	for (const word of stopWords) {
-		const idx = text.indexOf(word, startIndex);
-		if (idx !== -1 && idx < end) end = idx;
-	}
-	let expr = text.slice(startIndex, end).trim();
-	expr = expr.replace(/,\s*$/, "").trim();
-	return Function(`"use strict"; return (${expr});`)();
-}
-
-function extractFile(file) {
-	const text = fs.readFileSync(file, "utf8").replace(/\s+as\s+const\b/g, "");
-	const tools = [];
-	const re = /defineTool\s*\(\s*\{/g;
-	let match;
-
-	while ((match = re.exec(text))) {
-		const toolStart = match.index;
-
-		const nameMatch = /(?:^|[\s,{])name:\s*("(?:[^"\\]|\\.)*")/.exec(text.slice(toolStart));
-		if (!nameMatch) throw new Error(`${file}: defineTool 里找不到 name`);
-		const name = Function(`"use strict"; return (${nameMatch[1]});`)();
-
-		const labelMatch = /(?:^|[\s,{])label:\s*("(?:[^"\\]|\\.)*")/.exec(text.slice(toolStart));
-		const label = labelMatch ? Function(`"use strict"; return (${labelMatch[1]});`)() : "";
-		const labelIndex = labelMatch ? toolStart + labelMatch.index : -1;
-
-		const descIndex = text.indexOf("description:", toolStart);
-		const paramsIndex = text.indexOf("parameters:", toolStart);
-		if (paramsIndex === -1) throw new Error(`${file}: ${name} 找不到 parameters`);
-
-		let description = "";
-		if (descIndex !== -1 && descIndex < paramsIndex) {
-			try {
-				description = readStringExpr(text, descIndex + "description:".length, [
-					"parameters:",
-					"promptGuidelines:",
-				]);
-			} catch {
-				// 已迁移的工具写成 description: TOOL_DESCRIPTIONS.xxx，由 collect() 从集中表补
-				description = "";
-			}
-		}
-
-		const objectCall = text.indexOf("Type.Object(", paramsIndex);
-		// 已迁移到集中总表的工具，parameters 是 TOOL_PARAMS.xxx，源码里没有 Type.Object
-		if (objectCall === -1) {
-			tools.push({ name, label, description, parameters: null });
-			re.lastIndex = paramsIndex;
-			continue;
-		}
-		const openParen = text.indexOf("(", objectCall + "Type.Object".length);
-		const closeParen = findClose(text, openParen);
-		const argsText = text.slice(openParen, closeParen + 1);
-
-		const parameters = Function("Type", "StringEnum", `"use strict"; return Type.Object${argsText};`)(Type, StringEnum);
-
-		tools.push({ name, label, description, parameters });
-		// 跳过已解析的工具，避免在 parameters 里再次匹配到 defineTool（当前没有，稳妥起见）
-		re.lastIndex = closeParen;
-	}
-
-	return tools;
-}
-
-async function collect() {
-	const files = fs.readdirSync(EXT_DIR).filter((name) => name.endsWith(".ts")).sort();
-	const result = { tools: {} };
-	for (const file of files) {
-		for (const tool of extractFile(path.join(EXT_DIR, file))) {
-			if (result.tools[tool.name]) throw new Error(`工具名重复：${tool.name}`);
-			result.tools[tool.name] = { file, label: tool.label, description: tool.description, parameters: tool.parameters };
-		}
-	}
-
-	// 已迁移的工具：源码里只剩 TOOL_PARAMS.xxx / TOOL_DESCRIPTIONS.xxx，内容从集中总表取
-	const fieldsPath = path.join(ROOT, "shard", "lib", "schema", "fields.ts");
-	if (fs.existsSync(fieldsPath)) {
-		const { TOOL_PARAMS, TOOL_DESCRIPTIONS } = await import(pathToFileURL(fieldsPath).href);
-		for (const [name, parameters] of Object.entries(TOOL_PARAMS || {})) {
-			if (!result.tools[name]) {
-				result.tools[name] = { file: "fields.ts", label: "", description: "", parameters, fromCatalog: true };
-			} else {
-				result.tools[name].parameters = parameters;
-			}
-		}
-		for (const [name, description] of Object.entries(TOOL_DESCRIPTIONS || {})) {
-			if (result.tools[name]) result.tools[name].description = description;
-		}
-	}
-	return result;
-}
-
-function stable(value) {
-	return JSON.stringify(value, null, 2);
-}
-
-const current = await collect();
-const names = Object.keys(current.tools).sort();
-
-if (process.argv.includes("--check")) {
-	if (!fs.existsSync(BASELINE)) {
-		console.error(`没有基线：${BASELINE}。先直接运行一次生成。`);
-		process.exit(1);
-	}
-	const baseline = JSON.parse(fs.readFileSync(BASELINE, "utf8"));
-	const diffs = [];
 	for (const name of names) {
-		const before = baseline.tools[name];
-		const after = current.tools[name];
-		if (!before) diffs.push(`新增工具：${name}`);
-		else if (stable(before.parameters) !== stable(after.parameters)) diffs.push(`schema 有变化：${name}`);
+		if (!tools[name]) {
+			errors.push(`${file}: 注册了 tools.json 里没有的工具 ${name}`);
+			continue;
+		}
+		if (registered.has(name)) {
+			errors.push(`${name}: 在 ${registered.get(name)} 和 ${file} 里重复注册`);
+			continue;
+		}
+		registered.set(name, file);
+		const meta = tools[name];
+		if (meta.file !== file) {
+			errors.push(`${name}: tools.json 里 file=${meta.file}，实际在 ${file}`);
+		}
 	}
-	for (const name of Object.keys(baseline.tools)) {
-		if (!current.tools[name]) diffs.push(`工具被删除：${name}`);
-	}
-	if (diffs.length) {
-		console.error(diffs.join("\n"));
-		process.exit(1);
-	}
-	console.log(`schema 与基线一致：${names.length} 个工具。`);
-	process.exit(0);
 }
 
-// 刷新基线时保留旧基线里的 label / description（集中总表只存 parameters）
-const previous = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, "utf8")) : { tools: {} };
-const next = { tools: {} };
-for (const name of names) {
-	const old = previous.tools?.[name] ?? {};
-	const now = current.tools[name];
-	next.tools[name] = {
-		file: old.file ?? now.file,
-		label: old.label ?? now.label,
-		description: old.description ?? now.description,
-		parameters: now.parameters,
-	};
+for (const [name, meta] of Object.entries(tools)) {
+	if (!meta.file || !fs.existsSync(path.join(EXT_DIR, meta.file))) {
+		errors.push(`${name}: file 指向的 ${meta.file || "(空)"} 不存在`);
+	}
+	if (!meta.label || typeof meta.label !== "string") {
+		errors.push(`${name}: 缺少 label`);
+	}
+	if (!meta.description || typeof meta.description !== "string") {
+		errors.push(`${name}: 缺少 description`);
+	}
+	const params = meta.parameters;
+	if (!params || params.type !== "object" || typeof params.properties !== "object") {
+		errors.push(`${name}: parameters 必须是以 properties 为字段的 object schema`);
+	}
+	if (!registered.has(name)) {
+		errors.push(`${name}: tools.json 里有，但没有扩展注册它`);
+	}
 }
 
-fs.writeFileSync(BASELINE, stable(next) + "\n", "utf8");
-const fieldCount = names.reduce((sum, name) => {
-	const props = current.tools[name].parameters.properties || {};
-	return sum + Object.keys(props).length;
-}, 0);
-console.log(`已生成 ${path.relative(ROOT, BASELINE)}`);
-console.log(`工具 ${names.length} 个，顶层字段 ${fieldCount} 个：`);
-for (const name of names) {
-	const props = Object.keys(current.tools[name].parameters.properties || {});
-	console.log(`  ${name.padEnd(16)} ${props.length.toString().padStart(2)}  ${props.join(", ")}`);
+if (errors.length) {
+	for (const line of errors) console.error("✗ " + line);
+	console.error(`\nschema 检查失败：${errors.length} 处不一致。源文件 ${path.relative(ROOT, TOOLS_FILE)}`);
+	process.exit(1);
 }
+
+console.log(
+	`schema 一致：${Object.keys(tools).length} 个工具 / ${extFiles.length} 个扩展文件（源 ${path.relative(ROOT, TOOLS_FILE)}）`,
+);

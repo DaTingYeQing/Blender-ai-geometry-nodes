@@ -1,0 +1,51 @@
+{
+  "idname": "GeometryNodeSeparateComponents",
+  "identity": {
+    "category": "几何节点",
+    "description": "Split a geometry into a separate output for each type of data in the geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Point Cloud",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Volume",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

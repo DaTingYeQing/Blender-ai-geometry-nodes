@@ -1,0 +1,30 @@
+{
+  "idname": "GeometryNodeClosureInput",
+  "identity": {
+    "category": "几何节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "paired_output": {
+      "type": "POINTER",
+      "readonly": true
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

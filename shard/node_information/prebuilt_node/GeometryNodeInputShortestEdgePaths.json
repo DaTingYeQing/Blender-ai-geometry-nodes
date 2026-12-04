@@ -1,0 +1,43 @@
+{
+  "idname": "GeometryNodeInputShortestEdgePaths",
+  "identity": {
+    "category": "几何节点",
+    "description": "Find the shortest paths along mesh edges to selected end vertices, with customizable cost per edge"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "End Vertex",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Edge Cost",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Next Vertex Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Total Cost",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

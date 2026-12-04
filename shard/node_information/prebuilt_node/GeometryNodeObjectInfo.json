@@ -1,0 +1,69 @@
+{
+  "idname": "GeometryNodeObjectInfo",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve information from an object"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Object",
+        "type": "NodeSocketObject"
+      },
+      {
+        "identifier": "As Instance",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      },
+      {
+        "identifier": "Location",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "transform_space": {
+      "type": "ENUM",
+      "default": "ORIGINAL",
+      "enum_items": [
+        {
+          "id": "ORIGINAL",
+          "name": "Original",
+          "description": "Output the geometry relative to the input object transform, and the location, rotation and scale relative to the world origin"
+        },
+        {
+          "id": "RELATIVE",
+          "name": "Relative",
+          "description": "Bring the input object geometry, location, rotation and scale into the modified object, maintaining the relative position between the two objects in the scene"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

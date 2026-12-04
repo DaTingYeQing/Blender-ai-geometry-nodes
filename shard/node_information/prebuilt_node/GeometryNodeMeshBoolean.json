@@ -1,0 +1,129 @@
+{
+  "idname": "GeometryNodeMeshBoolean",
+  "identity": {
+    "category": "几何节点",
+    "description": "Cut, subtract, or join multiple mesh inputs"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh 1",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Mesh 2",
+        "type": "NodeSocketGeometry",
+        "is_multi_input": true
+      },
+      {
+        "identifier": "Self Intersection",
+        "type": "NodeSocketBool",
+        "default": false,
+        "enabled": false
+      },
+      {
+        "identifier": "Hole Tolerant",
+        "type": "NodeSocketBool",
+        "default": false,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Intersecting Edges",
+        "type": "NodeSocketBool",
+        "default": false,
+        "enabled": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "INTERSECT",
+      "enum_items": [
+        {
+          "id": "INTERSECT",
+          "name": "Intersect",
+          "description": "Keep the part of the mesh that is common between all operands"
+        },
+        {
+          "id": "UNION",
+          "name": "Union",
+          "description": "Combine meshes in an additive way"
+        },
+        {
+          "id": "DIFFERENCE",
+          "name": "Difference",
+          "description": "Combine meshes in a subtractive way"
+        }
+      ]
+    },
+    "solver": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "EXACT",
+          "name": "Exact",
+          "description": "Slower solver with the best results for coplanar faces"
+        },
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Simple solver with good performance, without support for overlapping geometry"
+        },
+        {
+          "id": "MANIFOLD",
+          "name": "Manifold",
+          "description": "Fastest solver that works only on manifold meshes but gives better results"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "operation",
+      "variants": [
+        {
+          "value": "INTERSECT",
+          "disabled": [
+            "Mesh 1",
+            "Self Intersection",
+            "Hole Tolerant"
+          ]
+        },
+        {
+          "value": "UNION",
+          "disabled": [
+            "Mesh 1",
+            "Self Intersection",
+            "Hole Tolerant"
+          ]
+        }
+      ]
+    },
+    {
+      "property": "solver",
+      "variants": [
+        {
+          "value": "EXACT"
+        },
+        {
+          "value": "MANIFOLD",
+          "disabled": [
+            "Self Intersection",
+            "Hole Tolerant"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh"
+  ]
+}

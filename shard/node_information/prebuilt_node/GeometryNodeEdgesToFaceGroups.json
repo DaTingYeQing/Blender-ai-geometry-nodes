@@ -1,0 +1,33 @@
+{
+  "idname": "GeometryNodeEdgesToFaceGroups",
+  "identity": {
+    "category": "几何节点",
+    "description": "Group faces into regions surrounded by the selected boundary edges"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Boundary Edges",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Face Group ID",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "idname": "GeometryNodeVolumeCube",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a dense volume with a field that controls the density at each grid voxel based on its position"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Density",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Background",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Min",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Max",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Resolution X",
+        "type": "NodeSocketInt",
+        "default": 32
+      },
+      {
+        "identifier": "Resolution Y",
+        "type": "NodeSocketInt",
+        "default": 32
+      },
+      {
+        "identifier": "Resolution Z",
+        "type": "NodeSocketInt",
+        "default": 32
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Volume",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

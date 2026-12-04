@@ -1,0 +1,31 @@
+{
+  "idname": "GeometryNodeDualMesh",
+  "identity": {
+    "category": "几何节点",
+    "description": "Convert Faces into vertices and vertices into faces"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Keep Boundaries",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Dual Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh"
+  ]
+}

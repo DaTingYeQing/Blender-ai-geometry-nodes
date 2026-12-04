@@ -1,0 +1,38 @@
+{
+  "idname": "GeometryNodeEdgePathsToSelection",
+  "identity": {
+    "category": "几何节点",
+    "description": "Output a selection of edges by following paths across mesh edges"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Start Vertices",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Next Vertex Index",
+        "type": "NodeSocketInt",
+        "default": -1
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

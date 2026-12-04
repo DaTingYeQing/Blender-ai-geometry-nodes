@@ -1,0 +1,68 @@
+{
+  "idname": "GeometryNodeInterpolateCurves",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate new curves on points by interpolating between existing curves"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Guide Curves",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Guide Up",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Guide Group ID",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Point Up",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Point Group ID",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Max Neighbors",
+        "type": "NodeSocketInt",
+        "default": 4
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curves",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Closest Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Closest Weight",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

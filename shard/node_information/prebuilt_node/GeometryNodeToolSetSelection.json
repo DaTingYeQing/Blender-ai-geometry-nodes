@@ -1,0 +1,93 @@
+{
+  "idname": "GeometryNodeToolSetSelection",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set selection of the edited geometry, for tool execution"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "domain": {
+      "type": "ENUM",
+      "default": "POINT",
+      "enum_items": [
+        {
+          "id": "POINT",
+          "name": "Point",
+          "description": "Attribute on point"
+        },
+        {
+          "id": "EDGE",
+          "name": "Edge",
+          "description": "Attribute on mesh edge"
+        },
+        {
+          "id": "FACE",
+          "name": "Face",
+          "description": "Attribute on mesh faces"
+        },
+        {
+          "id": "CURVE",
+          "name": "Spline",
+          "description": "Attribute on spline"
+        }
+      ]
+    },
+    "selection_type": {
+      "type": "ENUM",
+      "default": "BOOLEAN",
+      "enum_items": [
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": "Store true or false selection values in edit mode"
+        },
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Store floating point selection values. For mesh geometry, stored inverted as the sculpt mode mask"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "selection_type",
+      "variants": [
+        {
+          "value": "FLOAT",
+          "changed": {
+            "Selection": {
+              "type": "NodeSocketFloat"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

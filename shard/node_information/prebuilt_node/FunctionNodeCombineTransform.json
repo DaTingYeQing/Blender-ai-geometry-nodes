@@ -1,0 +1,30 @@
+{
+  "idname": "FunctionNodeCombineTransform",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Translation",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVectorXYZ"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

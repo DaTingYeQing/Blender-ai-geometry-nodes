@@ -1,7 +1,7 @@
 /**
  * blender_screen 扩展 —— 只读查节点树（接口 / 连线 / 节点清单）
  *
- * 薄前端：收参数 → payload 写工作区 → 起 skills/execution/build/screen.py → 原样带回。
+ * 薄前端：收参数 → payload 写工作区 → 起 build/screen.py → 原样带回。
  * 找档、进 Blender、快照渲染全在后端 screen.py 里；查询只读不存盘（save=False）。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
@@ -9,13 +9,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { currentGroup } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
-const SCREEN = path.join(SKILLS, "execution", "build", "screen.py");
+const SCREEN = TOOLKIT.screen;
 
 /** 写 payload 到工作区并跑 screen.py。脚本只 print 一个 JSON；拿不到 JSON 才报 err。 */
 function runScreen(payload: Record<string, unknown>, env: any) {
@@ -72,11 +73,7 @@ function handleScreen(params: Record<string, unknown>, env: any) {
 
 // ============ 工具定义 ============
 const blenderScreenTool = defineTool({
-	name: "blender_screen",
-	label: "Blender Screen",
-	description:
-		TOOL_DESCRIPTIONS.blender_screen,
-	parameters: TOOL_PARAMS.blender_screen,
+	...toolMeta("blender_screen"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleScreen(params, envFor(ctx.cwd));
 	},

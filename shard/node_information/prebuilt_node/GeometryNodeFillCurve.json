@@ -1,0 +1,49 @@
+{
+  "idname": "GeometryNodeFillCurve",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a mesh on the XY plane with faces on the inside of input curves"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Group ID",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "TRIANGLES",
+      "enum_items": [
+        {
+          "id": "TRIANGLES",
+          "name": "Triangles",
+          "description": ""
+        },
+        {
+          "id": "NGONS",
+          "name": "N-gons",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Curve",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeInputInstanceBounds",
+  "identity": {
+    "category": "几何节点",
+    "description": "Calculate position bounds of each instance's geometry set"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Use Radius",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Min",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Max",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

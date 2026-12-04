@@ -1,0 +1,57 @@
+{
+  "idname": "GeometryNodeImageInfo",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve information about an image"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Image",
+        "type": "NodeSocketImage"
+      },
+      {
+        "identifier": "Frame",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Width",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Height",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Has Alpha",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Frame Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "FPS",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

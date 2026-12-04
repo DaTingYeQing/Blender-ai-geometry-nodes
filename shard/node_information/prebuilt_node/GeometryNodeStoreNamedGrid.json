@@ -1,0 +1,134 @@
+{
+  "idname": "GeometryNodeStoreNamedGrid",
+  "identity": {
+    "category": "几何节点",
+    "description": "Store grid data in a volume geometry with the specified name"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Volume",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Name",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Grid",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Volume",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": "Boolean"
+        },
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Single precision float"
+        },
+        {
+          "id": "DOUBLE",
+          "name": "Double",
+          "description": "Double precision"
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": "32-bit integer"
+        },
+        {
+          "id": "INT64",
+          "name": "Integer 64-bit",
+          "description": "64-bit integer"
+        },
+        {
+          "id": "MASK",
+          "name": "Mask",
+          "description": "No data, boolean mask of active voxels"
+        },
+        {
+          "id": "VECTOR_FLOAT",
+          "name": "Float Vector",
+          "description": "3D float vector"
+        },
+        {
+          "id": "VECTOR_DOUBLE",
+          "name": "Double Vector",
+          "description": "3D double vector"
+        },
+        {
+          "id": "VECTOR_INT",
+          "name": "Integer Vector",
+          "description": "3D integer vector"
+        },
+        {
+          "id": "POINTS",
+          "name": "Points (Unsupported)",
+          "description": "Points grid, currently unsupported by volume objects"
+        },
+        {
+          "id": "UNKNOWN",
+          "name": "Unknown",
+          "description": "Unsupported data type"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "BOOLEAN",
+          "changed": {
+            "Grid": {
+              "type": "NodeSocketBool"
+            }
+          }
+        },
+        {
+          "value": "INT",
+          "changed": {
+            "Grid": {
+              "type": "NodeSocketInt"
+            }
+          }
+        },
+        {
+          "value": "VECTOR_FLOAT",
+          "changed": {
+            "Grid": {
+              "type": "NodeSocketVector",
+              "default": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "idname": "GeometryNodeInputNamedLayerSelection",
+  "identity": {
+    "category": "几何节点",
+    "description": "Output a selection of a Grease Pencil layer"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Name",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "idname": "GeometryNodeSubdivideMesh",
+  "identity": {
+    "category": "几何节点",
+    "description": "Divide mesh faces into smaller ones without changing the shape or volume, using linear interpolation to place the new vertices"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Level",
+        "type": "NodeSocketInt",
+        "default": 1
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh"
+  ]
+}

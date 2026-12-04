@@ -1,0 +1,110 @@
+{
+  "idname": "GeometryNodeMeshCone",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a cone mesh"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vertices",
+        "type": "NodeSocketInt",
+        "default": 32
+      },
+      {
+        "identifier": "Side Segments",
+        "type": "NodeSocketInt",
+        "default": 1
+      },
+      {
+        "identifier": "Fill Segments",
+        "type": "NodeSocketInt",
+        "default": 1
+      },
+      {
+        "identifier": "Radius Top",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.0
+      },
+      {
+        "identifier": "Radius Bottom",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      },
+      {
+        "identifier": "Depth",
+        "type": "NodeSocketFloatDistance",
+        "default": 2.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Top",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Bottom",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Side",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "UV Map",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "fill_type": {
+      "type": "ENUM",
+      "default": "NGON",
+      "enum_items": [
+        {
+          "id": "NONE",
+          "name": "None",
+          "description": ""
+        },
+        {
+          "id": "NGON",
+          "name": "N-Gon",
+          "description": ""
+        },
+        {
+          "id": "TRIANGLE_FAN",
+          "name": "Triangles",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "fill_type",
+      "variants": [
+        {
+          "value": "NONE",
+          "disabled": [
+            "Fill Segments"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

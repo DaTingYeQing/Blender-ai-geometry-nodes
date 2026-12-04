@@ -1,0 +1,54 @@
+{
+  "idname": "ShaderNodeTexIES",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Match real world lights with IES files, which store the directional intensity distribution "
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Strength",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "ies": {
+      "type": "POINTER"
+    },
+    "filepath": {
+      "type": "STRING",
+      "default": "",
+      "subtype": "FILE_PATH"
+    },
+    "mode": {
+      "type": "ENUM",
+      "default": "INTERNAL",
+      "enum_items": [
+        {
+          "id": "INTERNAL",
+          "name": "Internal",
+          "description": "Use internal text data-block"
+        },
+        {
+          "id": "EXTERNAL",
+          "name": "External",
+          "description": "Use external .ies file"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

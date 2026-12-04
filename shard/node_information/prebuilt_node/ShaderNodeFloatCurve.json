@@ -1,0 +1,35 @@
+{
+  "idname": "ShaderNodeFloatCurve",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Map an input float to a curve and outputs a float value"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Factor",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      },
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mapping": {
+      "type": "POINTER",
+      "readonly": true
+    }
+  },
+  "dynamic": []
+}

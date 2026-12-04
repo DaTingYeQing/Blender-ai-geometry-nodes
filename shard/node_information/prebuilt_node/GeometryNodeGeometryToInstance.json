@@ -1,0 +1,32 @@
+{
+  "idname": "GeometryNodeGeometryToInstance",
+  "identity": {
+    "category": "几何节点",
+    "description": "Convert each input geometry into an instance, which can be much faster than the Join Geometry node when the inputs are large"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry",
+        "is_multi_input": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "idname": "ShaderNodeSeparateRGB",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Deprecated"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Image",
+        "type": "NodeSocketColor"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "R",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "G",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "B",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

@@ -1,0 +1,13 @@
+{
+  "idname": "ShaderNodeGroup",
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": []
+  },
+  "runtime_properties": {
+    "node_tree": {
+      "type": "POINTER"
+    }
+  },
+  "dynamic": []
+}

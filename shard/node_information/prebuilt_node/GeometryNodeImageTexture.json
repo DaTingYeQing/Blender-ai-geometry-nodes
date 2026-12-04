@@ -1,0 +1,93 @@
+{
+  "idname": "GeometryNodeImageTexture",
+  "identity": {
+    "category": "几何节点",
+    "description": "Sample values from an image texture"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Image",
+        "type": "NodeSocketImage"
+      },
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Frame",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Alpha",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "interpolation": {
+      "type": "ENUM",
+      "default": "Linear",
+      "enum_items": [
+        {
+          "id": "Linear",
+          "name": "Linear",
+          "description": "Linear interpolation"
+        },
+        {
+          "id": "Closest",
+          "name": "Closest",
+          "description": "No interpolation (sample closest texel)"
+        },
+        {
+          "id": "Cubic",
+          "name": "Cubic",
+          "description": "Cubic interpolation"
+        }
+      ]
+    },
+    "extension": {
+      "type": "ENUM",
+      "default": "REPEAT",
+      "enum_items": [
+        {
+          "id": "REPEAT",
+          "name": "Repeat",
+          "description": "Cause the image to repeat horizontally and vertically"
+        },
+        {
+          "id": "EXTEND",
+          "name": "Extend",
+          "description": "Extend by repeating edge pixels of the image"
+        },
+        {
+          "id": "CLIP",
+          "name": "Clip",
+          "description": "Clip to image size and set exterior pixels as transparent"
+        },
+        {
+          "id": "MIRROR",
+          "name": "Mirror",
+          "description": "Repeatedly flip the image horizontally and vertically"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

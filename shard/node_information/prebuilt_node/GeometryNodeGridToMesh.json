@@ -1,0 +1,42 @@
+{
+  "idname": "GeometryNodeGridToMesh",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a mesh on the \"surface\" of a volume grid"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grid",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Threshold",
+        "type": "NodeSocketFloat",
+        "default": 0.10000000149011612
+      },
+      {
+        "identifier": "Adaptivity",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

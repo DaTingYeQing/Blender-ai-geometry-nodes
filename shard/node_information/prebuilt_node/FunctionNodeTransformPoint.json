@@ -1,0 +1,26 @@
+{
+  "idname": "FunctionNodeTransformPoint",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVectorXYZ"
+      },
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVectorXYZ"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

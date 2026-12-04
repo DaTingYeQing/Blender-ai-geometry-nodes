@@ -1,0 +1,115 @@
+{
+  "idname": "GeometryNodeAttributeDomainSize",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the number of elements in a geometry for each attribute domain"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Point Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Edge Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Face Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Face Corner Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Spline Count",
+        "type": "NodeSocketInt",
+        "default": 0,
+        "enabled": false
+      },
+      {
+        "identifier": "Instance Count",
+        "type": "NodeSocketInt",
+        "default": 0,
+        "enabled": false
+      },
+      {
+        "identifier": "Layer Count",
+        "type": "NodeSocketInt",
+        "default": 0,
+        "enabled": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "component": {
+      "type": "ENUM",
+      "default": "MESH",
+      "enum_items": [
+        {
+          "id": "MESH",
+          "name": "Mesh",
+          "description": "Mesh component containing point, corner, edge and face data"
+        },
+        {
+          "id": "POINTCLOUD",
+          "name": "Point Cloud",
+          "description": "Point cloud component containing only point data"
+        },
+        {
+          "id": "CURVE",
+          "name": "Curve",
+          "description": "Curve component containing spline and control point data"
+        },
+        {
+          "id": "INSTANCES",
+          "name": "Instances",
+          "description": "Instances of objects or collections"
+        },
+        {
+          "id": "GREASEPENCIL",
+          "name": "Grease Pencil",
+          "description": "Grease Pencil component containing layers and curves data"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "component",
+      "variants": [
+        {
+          "value": "POINTCLOUD"
+        },
+        {
+          "value": "CURVE"
+        },
+        {
+          "value": "INSTANCES"
+        },
+        {
+          "value": "GREASEPENCIL"
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

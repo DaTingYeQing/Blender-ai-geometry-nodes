@@ -1,0 +1,26 @@
+{
+  "idname": "GeometryNodeInstanceTransform",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the full transformation of each instance in the geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

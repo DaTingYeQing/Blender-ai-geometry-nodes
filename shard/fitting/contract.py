@@ -22,8 +22,11 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any, Iterator, Tuple
+
+from .errors import ConfigError
 
 # ---------------------------------------------------------------- 字段类型
 
@@ -103,3 +106,50 @@ class SearchSpace:
 
     def component_keys(self) -> list[str]:
         return [component.key for _, component in self.components()]
+
+
+# ---------------------------------------------------------------- 通用值转换
+# as_text / as_number 原先在 config / translator / score_grouped 各有一份逐字
+# 相同的实现，收敛到这里作为唯一实现，上层一律 import 这两个用。
+
+def as_text(value: Any) -> str:
+    """None → ""；其余 str() 后去首尾空白。"""
+    return str(value).strip() if value is not None else ""
+
+
+def as_number(value: Any, name: str) -> float:
+    """把 JSON 值收敛成有限 float；不合规时抛 ConfigError（文案里带字段名）。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ConfigError("%s 需要是数字，收到 %r" % (name, value))
+    number = float(value)
+    if not math.isfinite(number):
+        raise ConfigError("%s 需要是有限数字，收到 %r" % (name, value))
+    return number
+
+
+# ---------------------------------------------------------------- 范围约束
+# min<max 与 log 的约束原先散在 config / 卡片 / translator 各校验一遍，
+# 文案还各写各的。收敛到这里，调用方只管拿文案（或直接拿来抛 ConfigError）。
+
+
+def bounds_errors(name: str, low: float, high: float, *, log: bool = False,
+                  step: Any = None, integer: bool = False) -> list[str]:
+    """一段连续区间是否合规，返回所有违规文案（空列表 = 通过）。
+
+    integer=True 时用 suggest_int 的语义：上下限可以相等（单点），
+    log 下界要求 >=1；浮点要求 low<high 且 log 下界 >0，log 与 step 互斥。
+    """
+    problems: list[str] = []
+    if integer:
+        if not float(low) <= float(high):
+            problems.append("%s 的 min 不能大于 max" % name)
+        if log and float(low) < 1:
+            problems.append("%s 开了 log，min 必须大于等于 1" % name)
+        return problems
+    if not low < high:
+        problems.append("%s 的 min 必须小于 max" % name)
+    if log and low <= 0:
+        problems.append("%s 开了 log，min 必须大于 0" % name)
+    if log and step is not None:
+        problems.append("%s 不能同时开 log 和给 step" % name)
+    return problems

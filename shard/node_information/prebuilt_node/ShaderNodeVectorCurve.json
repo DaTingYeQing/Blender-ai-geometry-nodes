@@ -1,0 +1,33 @@
+{
+  "idname": "ShaderNodeVectorCurve",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Map input vector components with curves"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      },
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mapping": {
+      "type": "POINTER",
+      "readonly": true
+    }
+  },
+  "dynamic": []
+}

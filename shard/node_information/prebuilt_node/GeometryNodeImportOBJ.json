@@ -1,0 +1,32 @@
+{
+  "idname": "GeometryNodeImportOBJ",
+  "identity": {
+    "category": "几何节点",
+    "description": "Import geometry from an OBJ file"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Path",
+        "type": "NodeSocketStringFilePath",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

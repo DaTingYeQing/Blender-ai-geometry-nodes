@@ -2,6 +2,8 @@
  * py 扩展 —— 域测试
  *
  * domain：域测试 → 导出 blend 里的命名属性 → 跑 AI 的 compute() → 逐元素对账。
+ * 给 node + socket_name 时把算好的值接进该输入口（载入采样节点），几何随本次求值改变；
+ * 这些临时节点只在内存里，不保存 .blend。
  * 探测 Blender 物体/节点用 bpy；交互预览网格脚本用 mesh_view。
  */
 
@@ -9,12 +11,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { HOME, envFor, pythonOf, workspaceOf } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { currentBlend, currentGroup, currentObject } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
-const SERVICE_MODULE = "meshkit.service";
+const SERVICE_MODULE = TOOLKIT.meshkitService;
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -126,11 +129,7 @@ function handleDomain(params: Record<string, unknown>, env: any) {
 
 // ============ 工具定义 ============
 const pyTool = defineTool({
-	name: "py",
-	label: "Python",
-	description:
-		TOOL_DESCRIPTIONS.py,
-	parameters: TOOL_PARAMS.py,
+	...toolMeta("py"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleDomain(params, envFor(ctx.cwd));
 	},

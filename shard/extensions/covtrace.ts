@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { envFor, pyEnv, pythonOf } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { currentBlend, currentGroup, currentObject } from "../lib/state.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
@@ -125,17 +125,13 @@ function tail(text: string, limit = 4000): string {
 
 // ============ 工具定义 ============
 const covtraceTool = defineTool({
-	name: "covtrace_run",
-	label: "CovTrace Run",
-	description:
-		TOOL_DESCRIPTIONS.covtrace_run,
+	...toolMeta("covtrace_run"),
 	promptGuidelines: [
 		"measure_node 填 idname",
 		"不用传参数名或取值：interface 上有几个可改参数就改几个，全部 +1",
 		"同一组输入重复跑会命中缓存报错，需要重跑时把 force 设 true。",
 		"diff.json 里的 added 节点数包含边端点带回的旧函数，不等于节点自身的实现规模。",
 	],
-	parameters: TOOL_PARAMS.covtrace_run,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const bl = currentBlend(env);

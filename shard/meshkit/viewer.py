@@ -21,69 +21,21 @@ import traceback
 
 import numpy as np
 import pyvista as pv
-import trimesh
 
-from .stage import ProbeError, _load_module, _read_params, _read_stages, _to_mesh
+from .stage import ProbeError, _load_module, _read_params, _read_stages, classify
+from .stats import mesh_to_polydata
 
 _COLORS = ("#c9d7f0", "#f0d7c9", "#cbebd3", "#f2d6e6", "#e6e0b8", "#d2d2d2")
 
 
-def _to_mesh_piece(value):
-    """兼容 stage 里的 _to_mesh：Trimesh 原样，PolyData 转 Trimesh。"""
-    return _to_mesh(value)
-
-
-def _mesh_to_poly(mesh: trimesh.Trimesh) -> pv.PolyData:
-    faces = np.asarray(mesh.faces, dtype=np.int64)
-    if len(faces):
-        faces = np.hstack(
-            [np.full((len(faces), 1), 3, dtype=np.int64), faces]
-        ).ravel()
-    return pv.PolyData(np.asarray(mesh.vertices, dtype=float), faces)
-
-
 def to_datasets(value):
     """把一段的状态换成 [(kind, pv 数据)]；kind 是 "mesh" 或 "points"。"""
-    if isinstance(value, np.ndarray):
-        points = np.asarray(value, dtype=float)
-        if points.ndim != 2 or points.shape[1] != 3:
-            raise ProbeError(f"ndarray 必须是 (N,3)，实际 {points.shape}")
-        if len(points) == 0:
-            raise ProbeError("阶段输出是空点云")
-        return [("points", pv.PolyData(points))]
-
-    if isinstance(value, trimesh.PointCloud):
-        points = np.asarray(value.vertices, dtype=float)
-        if len(points) == 0:
-            raise ProbeError("阶段输出是空点云")
-        return [("points", pv.PolyData(points))]
-
-    if isinstance(value, (list, tuple)):
-        items = list(value)
-        if not items:
-            raise ProbeError("阶段输出是空列表")
-        out = []
-        for index, item in enumerate(items):
-            mesh = _to_mesh_piece(item)
-            if mesh is None:
-                raise ProbeError(
-                    f"列表第 {index} 项是 {type(item).__name__}，不是 Trimesh/PolyData"
-                )
-            if mesh.is_empty:
-                raise ProbeError(f"列表第 {index} 项是空网格")
-            out.append(("mesh", _mesh_to_poly(mesh)))
-        return out
-
-    mesh = _to_mesh_piece(value)
-    if mesh is not None:
-        if mesh.is_empty:
-            raise ProbeError("阶段输出是空网格")
-        return [("mesh", _mesh_to_poly(mesh))]
-
-    raise ProbeError(
-        f"不认识的阶段输出类型 {type(value).__name__}；"
-        "只支持 trimesh.Trimesh / ndarray (N,3) / trimesh.PointCloud / list[trimesh.Trimesh]"
-    )
+    kind, payload = classify(value)
+    if kind == "pointcloud":
+        return [("points", pv.PolyData(np.asarray(payload, dtype=float)))]
+    if kind == "mesh_list":
+        return [("mesh", mesh_to_polydata(mesh)) for mesh in payload]
+    return [("mesh", mesh_to_polydata(payload))]
 
 
 class Viewer:
@@ -304,8 +256,6 @@ class Viewer:
 
 def _fmt(value) -> str:
     if isinstance(value, float):
-        if abs(value) < 1e-3 and value != 0:
-            return f"{value:.4g}"
         return f"{value:.4g}"
     return str(value)
 

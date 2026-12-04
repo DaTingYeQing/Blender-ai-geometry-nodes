@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputEdgeSmooth",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve whether each edge is marked for smooth or split normals"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Smooth",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -81,7 +81,9 @@ export function pyEnv(env: Env): Record<string, string | undefined> {
 	const out: Record<string, string | undefined> = {
 		...process.env,
 		PYTHONIOENCODING: "utf-8",
-		PI_ENV_JSON: ENV_JSON,
+		// 指向“实际生效的那份地址簿”：项目内有 .pi 覆盖时用覆盖，否则用共享根的那份。
+		// 这样 python 侧（gateway.config）读到的和 TS 侧合并出来的是同一份。
+		PI_ENV_JSON: path.join(env?.__envDir ?? ENV_DIR, "py_environment.json"),
 		PI_WORKSPACE_ROOT: workspaceOf(env),
 		PI_PROJECT_DIR: env?.__projectDir ?? "",
 	};

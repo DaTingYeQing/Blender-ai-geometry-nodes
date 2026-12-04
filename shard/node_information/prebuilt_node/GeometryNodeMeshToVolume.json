@@ -1,0 +1,76 @@
+{
+  "idname": "GeometryNodeMeshToVolume",
+  "identity": {
+    "category": "几何节点",
+    "description": "Create a fog volume with the shape of the input mesh's surface"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Density",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Voxel Size",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.30000001192092896,
+        "enabled": false
+      },
+      {
+        "identifier": "Voxel Amount",
+        "type": "NodeSocketFloat",
+        "default": 64.0
+      },
+      {
+        "identifier": "Interior Band Width",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.20000000298023224
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Volume",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "resolution_mode": {
+      "type": "ENUM",
+      "default": "VOXEL_AMOUNT",
+      "enum_items": [
+        {
+          "id": "VOXEL_AMOUNT",
+          "name": "Amount",
+          "description": "Desired number of voxels along one axis"
+        },
+        {
+          "id": "VOXEL_SIZE",
+          "name": "Size",
+          "description": "Desired voxel side length"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "resolution_mode",
+      "variants": [
+        {
+          "value": "VOXEL_SIZE",
+          "disabled": [
+            "Voxel Amount"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh"
+  ]
+}

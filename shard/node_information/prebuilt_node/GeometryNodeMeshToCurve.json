@@ -1,0 +1,48 @@
+{
+  "idname": "GeometryNodeMeshToCurve",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a curve from a mesh"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "EDGES",
+      "enum_items": [
+        {
+          "id": "EDGES",
+          "name": "Edges",
+          "description": "Convert mesh edges to curve segments. Attributes are propagated to curve points."
+        },
+        {
+          "id": "FACES",
+          "name": "Faces",
+          "description": "Convert each mesh face to a cyclic curve. Face attributes are propagated to curves."
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh"
+  ]
+}

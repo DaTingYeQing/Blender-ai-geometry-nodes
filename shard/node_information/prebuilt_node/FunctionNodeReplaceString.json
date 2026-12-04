@@ -1,0 +1,34 @@
+{
+  "idname": "FunctionNodeReplaceString",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Find",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Replace",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

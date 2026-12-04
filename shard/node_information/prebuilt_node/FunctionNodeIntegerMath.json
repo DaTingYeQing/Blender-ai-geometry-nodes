@@ -1,0 +1,164 @@
+{
+  "idname": "FunctionNodeIntegerMath",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Value_001",
+        "type": "NodeSocketInt",
+        "name": "Value",
+        "default": 0
+      },
+      {
+        "identifier": "Value_002",
+        "type": "NodeSocketInt",
+        "name": "Value",
+        "default": 0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "ADD",
+      "enum_items": [
+        {
+          "id": "ADD",
+          "name": "Add",
+          "description": "A + B"
+        },
+        {
+          "id": "SUBTRACT",
+          "name": "Subtract",
+          "description": "A - B"
+        },
+        {
+          "id": "MULTIPLY",
+          "name": "Multiply",
+          "description": "A * B"
+        },
+        {
+          "id": "DIVIDE",
+          "name": "Divide",
+          "description": "A / B"
+        },
+        {
+          "id": "MULTIPLY_ADD",
+          "name": "Multiply Add",
+          "description": "A * B + C"
+        },
+        {
+          "id": "ABSOLUTE",
+          "name": "Absolute",
+          "description": "Non-negative value of A, abs(A)"
+        },
+        {
+          "id": "NEGATE",
+          "name": "Negate",
+          "description": "-A"
+        },
+        {
+          "id": "POWER",
+          "name": "Power",
+          "description": "A power B, pow(A,B)"
+        },
+        {
+          "id": "MINIMUM",
+          "name": "Minimum",
+          "description": "The minimum value from A and B, min(A,B)"
+        },
+        {
+          "id": "MAXIMUM",
+          "name": "Maximum",
+          "description": "The maximum value from A and B, max(A,B)"
+        },
+        {
+          "id": "SIGN",
+          "name": "Sign",
+          "description": "Return the sign of A, sign(A)"
+        },
+        {
+          "id": "DIVIDE_ROUND",
+          "name": "Divide Round",
+          "description": "Divide and round result toward zero"
+        },
+        {
+          "id": "DIVIDE_FLOOR",
+          "name": "Divide Floor",
+          "description": "Divide and floor result, the largest integer smaller than or equal A"
+        },
+        {
+          "id": "DIVIDE_CEIL",
+          "name": "Divide Ceiling",
+          "description": "Divide and ceil result, the smallest integer greater than or equal A"
+        },
+        {
+          "id": "FLOORED_MODULO",
+          "name": "Floored Modulo",
+          "description": "Modulo that is periodic for both negative and positive operands"
+        },
+        {
+          "id": "MODULO",
+          "name": "Modulo",
+          "description": "Modulo which is the remainder of A / B"
+        },
+        {
+          "id": "GCD",
+          "name": "Greatest Common Divisor",
+          "description": "The largest positive integer that divides into each of the values A and B, e.g. GCD(8,12) = 4"
+        },
+        {
+          "id": "LCM",
+          "name": "Least Common Multiple",
+          "description": "The smallest positive integer that is divisible by both A and B, e.g. LCM(6,10) = 30"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "operation",
+      "variants": [
+        {
+          "value": "MULTIPLY_ADD"
+        },
+        {
+          "value": "ABSOLUTE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "NEGATE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "SIGN",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        }
+      ]
+    }
+  ]
+}

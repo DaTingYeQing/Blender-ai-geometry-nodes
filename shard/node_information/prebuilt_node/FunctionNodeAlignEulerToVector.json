@@ -1,0 +1,79 @@
+{
+  "idname": "FunctionNodeAlignEulerToVector",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketVectorEuler"
+      },
+      {
+        "identifier": "Factor",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      },
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketVectorEuler"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "axis": {
+      "type": "ENUM",
+      "default": "X",
+      "enum_items": [
+        {
+          "id": "X",
+          "name": "X",
+          "description": "Align the X axis with the vector"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": "Align the Y axis with the vector"
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": "Align the Z axis with the vector"
+        }
+      ]
+    },
+    "pivot_axis": {
+      "type": "ENUM",
+      "default": "AUTO",
+      "enum_items": [
+        {
+          "id": "AUTO",
+          "name": "Auto",
+          "description": "Automatically detect the best rotation axis to rotate towards the vector"
+        },
+        {
+          "id": "X",
+          "name": "X",
+          "description": "Rotate around the local X axis"
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": "Rotate around the local Y axis"
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": "Rotate around the local Z axis"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

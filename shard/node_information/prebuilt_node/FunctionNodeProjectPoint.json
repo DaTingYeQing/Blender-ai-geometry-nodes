@@ -1,0 +1,27 @@
+{
+  "idname": "FunctionNodeProjectPoint",
+  "identity": {
+    "category": "函数/数学节点",
+    "description": "Project a point using a matrix, using location, rotation, scale, and perspective divide"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVectorXYZ"
+      },
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVectorXYZ"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

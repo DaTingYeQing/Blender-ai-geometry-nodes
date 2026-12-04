@@ -1,0 +1,28 @@
+{
+  "idname": "ShaderNodeNormal",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate a normal vector and a dot product"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVectorDirection"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVectorDirection"
+      },
+      {
+        "identifier": "Dot",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

@@ -1,0 +1,117 @@
+{
+  "idname": "GeometryNodeFieldVariance",
+  "identity": {
+    "category": "几何节点",
+    "description": "Calculate the standard deviation and variance of a given field"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Group Index",
+        "type": "NodeSocketInt",
+        "name": "Group ID",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Standard Deviation",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Variance",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Floating-point value"
+        },
+        {
+          "id": "FLOAT_VECTOR",
+          "name": "Vector",
+          "description": "3D vector with floating-point values"
+        }
+      ]
+    },
+    "domain": {
+      "type": "ENUM",
+      "default": "POINT",
+      "enum_items": [
+        {
+          "id": "POINT",
+          "name": "Point",
+          "description": "Attribute on point"
+        },
+        {
+          "id": "EDGE",
+          "name": "Edge",
+          "description": "Attribute on mesh edge"
+        },
+        {
+          "id": "FACE",
+          "name": "Face",
+          "description": "Attribute on mesh faces"
+        },
+        {
+          "id": "CORNER",
+          "name": "Face Corner",
+          "description": "Attribute on mesh face corner"
+        },
+        {
+          "id": "CURVE",
+          "name": "Spline",
+          "description": "Attribute on spline"
+        },
+        {
+          "id": "INSTANCE",
+          "name": "Instance",
+          "description": "Attribute on instance"
+        },
+        {
+          "id": "LAYER",
+          "name": "Layer",
+          "description": "Attribute on Grease Pencil layer"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "FLOAT_VECTOR",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketVector",
+              "default": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

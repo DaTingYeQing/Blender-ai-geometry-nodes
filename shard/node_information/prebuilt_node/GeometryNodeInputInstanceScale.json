@@ -1,0 +1,26 @@
+{
+  "idname": "GeometryNodeInputInstanceScale",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the scale of each instance in the geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

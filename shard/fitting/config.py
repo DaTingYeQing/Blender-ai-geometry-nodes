@@ -32,7 +32,6 @@ budget 由 budget 卡负责；inputs / fixed 由值类型卡负责构建。
 from __future__ import annotations
 
 import json
-import math
 import os
 from dataclasses import replace
 from typing import Any
@@ -49,6 +48,9 @@ from .contract import (
     KIND_ROTATION,
     KIND_VECTOR,
     SearchSpace,
+    as_number,
+    as_text,
+    bounds_errors,
 )
 from .errors import ConfigError
 
@@ -62,10 +64,6 @@ def load_config(path: str) -> dict:
 
 
 # ------------------------------------------------------------------ 校验
-
-
-def _text(value: Any) -> str:
-    return str(value).strip() if value is not None else ""
 
 
 def _flag(socket: dict, key: str, default: bool) -> bool:
@@ -95,19 +93,10 @@ def _writable_names(node_schema: dict) -> list[str]:
             cards_common.param_from_socket(item)
         except ConfigError:
             continue
-        name = _text(item.get("identifier"))
+        name = as_text(item.get("identifier"))
         if name:
             names.append(name)
     return sorted(names)
-
-
-def _number(value: Any, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ConfigError("%s 需要是数字，收到 %r" % (name, value))
-    number = float(value)
-    if not math.isfinite(number):
-        raise ConfigError("%s 需要是有限数字，收到 %r" % (name, value))
-    return number
 
 
 def _validate_inputs(value: Any, default_node: str) -> list[dict]:
@@ -118,10 +107,10 @@ def _validate_inputs(value: Any, default_node: str) -> list[dict]:
     for index, item in enumerate(value):
         if not isinstance(item, dict):
             raise ConfigError("inputs[%d] 需要是对象" % index)
-        identifier = _text(item.get("identifier"))
+        identifier = as_text(item.get("identifier"))
         if not identifier:
             raise ConfigError("inputs[%d] 缺少 identifier" % index)
-        node = _text(item.get("node")) or default_node
+        node = as_text(item.get("node")) or default_node
         key = (node, identifier)
         if key in seen:
             raise ConfigError(
@@ -146,10 +135,11 @@ def _validate_inputs(value: Any, default_node: str) -> list[dict]:
         else:
             if item.get("min") is None or item.get("max") is None:
                 raise ConfigError("%s 需要同时给 min 和 max（或改用 choices）" % identifier)
-            low = _number(item.get("min"), "%s.min" % identifier)
-            high = _number(item.get("max"), "%s.max" % identifier)
-            if low >= high:
-                raise ConfigError("%s 的 min 必须小于 max" % identifier)
+            low = as_number(item.get("min"), "%s.min" % identifier)
+            high = as_number(item.get("max"), "%s.max" % identifier)
+            problems = bounds_errors(identifier, low, high)
+            if problems:
+                raise ConfigError(problems[0])
             entry.update(min=low, max=high)
 
         entry["log"] = bool(item["log"]) if "log" in item else None
@@ -171,10 +161,10 @@ def _validate_fixed(value: Any, default_node: str, inputs: list[dict]) -> list[d
     for index, item in enumerate(value):
         if not isinstance(item, dict):
             raise ConfigError("fixed[%d] 需要是对象" % index)
-        identifier = _text(item.get("identifier"))
+        identifier = as_text(item.get("identifier"))
         if not identifier:
             raise ConfigError("fixed[%d] 缺少 identifier" % index)
-        node = _text(item.get("node")) or default_node
+        node = as_text(item.get("node")) or default_node
         key = (node, identifier)
         if key in seen:
             raise ConfigError(
@@ -201,9 +191,9 @@ def _axis_values(value: Any, name: str, axes: str) -> list[float]:
         missing = [axis for axis in axes if axis not in value]
         if missing:
             raise ConfigError("%s 缺少分量 %s" % (name, ", ".join(missing)))
-        return [_number(value[axis], "%s.%s" % (name, axis)) for axis in axes]
+        return [as_number(value[axis], "%s.%s" % (name, axis)) for axis in axes]
     if isinstance(value, (list, tuple)) and len(value) == len(axes):
-        return [_number(item, "%s[%d]" % (name, i)) for i, item in enumerate(value)]
+        return [as_number(item, "%s[%d]" % (name, i)) for i, item in enumerate(value)]
     raise ConfigError(
         "%s 需要 %d 个分量（数组或 {%s}）" % (name, len(axes), ",".join(axes))
     )
@@ -214,12 +204,12 @@ def _color_values(value: Any, name: str) -> list[float]:
         missing = [axis for axis in "rgb" if axis not in value]
         if missing:
             raise ConfigError("%s 缺少分量 %s" % (name, ", ".join(missing)))
-        values = [_number(value[axis], "%s.%s" % (name, axis)) for axis in "rgb"]
+        values = [as_number(value[axis], "%s.%s" % (name, axis)) for axis in "rgb"]
         if "a" in value:
-            values.append(_number(value["a"], name + ".a"))
+            values.append(as_number(value["a"], name + ".a"))
         return values
     if isinstance(value, (list, tuple)) and len(value) in (3, 4):
-        return [_number(item, "%s[%d]" % (name, i)) for i, item in enumerate(value)]
+        return [as_number(item, "%s[%d]" % (name, i)) for i, item in enumerate(value)]
     raise ConfigError("%s 需要 [r,g,b] 或 [r,g,b,a]，收到 %r" % (name, value))
 
 
@@ -233,13 +223,13 @@ def _matrix_values(value: Any, name: str) -> list[float]:
                 + _axis_values(value["scale"], name + ".scale", "xyz")
             )
         if all(key in value for key in axes):
-            return [_number(value[key], "%s.%s" % (name, key)) for key in axes]
+            return [as_number(value[key], "%s.%s" % (name, key)) for key in axes]
         raise ConfigError(
             "%s 需要 translation/rotation_xyz_deg/scale，或 %s"
             % (name, ", ".join(axes))
         )
     if isinstance(value, (list, tuple)) and len(value) == 9:
-        return [_number(item, "%s[%d]" % (name, i)) for i, item in enumerate(value)]
+        return [as_number(item, "%s[%d]" % (name, i)) for i, item in enumerate(value)]
     raise ConfigError("%s 需要 9 个分量（数组或按 tx..sz 的字典）" % name)
 
 
@@ -249,7 +239,7 @@ def _fixed_raw(param, value: Any) -> dict:
     kind = param.kind
 
     if kind == KIND_FLOAT:
-        return {param.key: _number(value, name)}
+        return {param.key: as_number(value, name)}
     if kind == KIND_INT:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ConfigError("%s 需要是整数，收到 %r" % (name, value))
@@ -304,10 +294,11 @@ def _validate_components(value: Any, identifier: str) -> dict:
         if ("min" in spec) != ("max" in spec):
             raise ConfigError("%s 需要同时给 min 和 max" % name)
         if "min" in spec:
-            low = _number(spec["min"], name + ".min")
-            high = _number(spec["max"], name + ".max")
-            if low >= high:
-                raise ConfigError("%s 的 min 必须小于 max" % name)
+            low = as_number(spec["min"], name + ".min")
+            high = as_number(spec["max"], name + ".max")
+            problems = bounds_errors(name, low, high)
+            if problems:
+                raise ConfigError(problems[0])
             item.update(min=low, max=high)
         if "log" in spec:
             item["log"] = bool(spec["log"])
@@ -321,14 +312,14 @@ def _validate_components(value: Any, identifier: str) -> dict:
 
 
 def prepare(config: dict, base_dir: str = ".") -> dict:
-    blend = _text(config.get("blend"))
+    blend = as_text(config.get("blend"))
     if not blend:
         raise ConfigError("缺少 blend")
     blend = os.path.abspath(os.path.join(base_dir, blend))
 
-    object_name = _text(config.get("object"))
-    modifier_name = _text(config.get("modifier"))
-    node_name = _text(config.get("node"))
+    object_name = as_text(config.get("object"))
+    modifier_name = as_text(config.get("modifier"))
+    node_name = as_text(config.get("node"))
     if not object_name:
         raise ConfigError("缺少 object")
     if not modifier_name:
@@ -338,7 +329,7 @@ def prepare(config: dict, base_dir: str = ".") -> dict:
 
     inputs = _validate_inputs(config.get("inputs"), node_name)
     fixed = _validate_fixed(config.get("fixed"), node_name, inputs)
-    study_name = _text(config.get("study_name")) or "fit"
+    study_name = as_text(config.get("study_name")) or "fit"
 
     frame = config.get("frame")
     if frame is not None:
@@ -351,7 +342,7 @@ def prepare(config: dict, base_dir: str = ".") -> dict:
     if run_dir_value not in (None, "", False):
         run_dir = os.path.abspath(os.path.join(base_dir, str(run_dir_value)))
 
-    report = _text(config.get("report"))
+    report = as_text(config.get("report"))
     if not report:
         report = os.path.join(run_dir, "best.json") if run_dir else "best.json"
 
@@ -370,10 +361,10 @@ def prepare(config: dict, base_dir: str = ".") -> dict:
         "study_name": study_name,
         "run_dir": run_dir,
         "report": report,
-        "startup_timeout": _number(
+        "startup_timeout": as_number(
             config.get("startup_timeout_s") or 180.0, "startup_timeout_s"
         ),
-        "eval_timeout": _number(
+        "eval_timeout": as_number(
             config.get("eval_timeout_s") or 300.0, "eval_timeout_s"
         ),
     }

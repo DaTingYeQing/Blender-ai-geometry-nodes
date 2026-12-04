@@ -1,0 +1,291 @@
+{
+  "idname": "GeometryNodeSwitch",
+  "identity": {
+    "category": "几何节点",
+    "description": "Switch between two inputs"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Switch",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "False",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "True",
+        "type": "NodeSocketGeometry"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Output",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "input_type": {
+      "type": "ENUM",
+      "default": "GEOMETRY",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": ""
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": ""
+        },
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": ""
+        },
+        {
+          "id": "VECTOR",
+          "name": "Vector",
+          "description": ""
+        },
+        {
+          "id": "ROTATION",
+          "name": "Rotation",
+          "description": ""
+        },
+        {
+          "id": "MATRIX",
+          "name": "Matrix",
+          "description": ""
+        },
+        {
+          "id": "STRING",
+          "name": "String",
+          "description": ""
+        },
+        {
+          "id": "MENU",
+          "name": "Menu",
+          "description": ""
+        },
+        {
+          "id": "RGBA",
+          "name": "Color",
+          "description": ""
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object",
+          "description": ""
+        },
+        {
+          "id": "IMAGE",
+          "name": "Image",
+          "description": ""
+        },
+        {
+          "id": "GEOMETRY",
+          "name": "Geometry",
+          "description": ""
+        },
+        {
+          "id": "COLLECTION",
+          "name": "Collection",
+          "description": ""
+        },
+        {
+          "id": "TEXTURE",
+          "name": "Texture",
+          "description": ""
+        },
+        {
+          "id": "MATERIAL",
+          "name": "Material",
+          "description": ""
+        },
+        {
+          "id": "BUNDLE",
+          "name": "Bundle",
+          "description": ""
+        },
+        {
+          "id": "CLOSURE",
+          "name": "Closure",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "input_type",
+      "variants": [
+        {
+          "value": "FLOAT",
+          "changed": {
+            "False": {
+              "type": "NodeSocketFloat",
+              "default": 0.0
+            },
+            "True": {
+              "type": "NodeSocketFloat",
+              "default": 0.0
+            }
+          }
+        },
+        {
+          "value": "INT",
+          "changed": {
+            "False": {
+              "type": "NodeSocketInt",
+              "default": 0
+            },
+            "True": {
+              "type": "NodeSocketInt",
+              "default": 0
+            }
+          }
+        },
+        {
+          "value": "BOOLEAN",
+          "changed": {
+            "False": {
+              "type": "NodeSocketBool",
+              "default": false
+            },
+            "True": {
+              "type": "NodeSocketBool",
+              "default": false
+            }
+          }
+        },
+        {
+          "value": "VECTOR",
+          "changed": {
+            "False": {
+              "type": "NodeSocketVector"
+            },
+            "True": {
+              "type": "NodeSocketVector"
+            }
+          }
+        },
+        {
+          "value": "ROTATION",
+          "changed": {
+            "False": {
+              "type": "NodeSocketRotation"
+            },
+            "True": {
+              "type": "NodeSocketRotation"
+            }
+          }
+        },
+        {
+          "value": "MATRIX",
+          "changed": {
+            "False": {
+              "type": "NodeSocketMatrix"
+            },
+            "True": {
+              "type": "NodeSocketMatrix"
+            }
+          }
+        },
+        {
+          "value": "STRING",
+          "changed": {
+            "False": {
+              "type": "NodeSocketString",
+              "default": ""
+            },
+            "True": {
+              "type": "NodeSocketString",
+              "default": ""
+            }
+          }
+        },
+        {
+          "value": "MENU",
+          "changed": {
+            "False": {
+              "type": "NodeSocketMenu",
+              "default": ""
+            },
+            "True": {
+              "type": "NodeSocketMenu",
+              "default": ""
+            }
+          }
+        },
+        {
+          "value": "RGBA",
+          "changed": {
+            "False": {
+              "type": "NodeSocketColor"
+            },
+            "True": {
+              "type": "NodeSocketColor"
+            }
+          }
+        },
+        {
+          "value": "OBJECT",
+          "changed": {
+            "False": {
+              "type": "NodeSocketObject"
+            },
+            "True": {
+              "type": "NodeSocketObject"
+            }
+          }
+        },
+        {
+          "value": "IMAGE",
+          "changed": {
+            "False": {
+              "type": "NodeSocketImage"
+            },
+            "True": {
+              "type": "NodeSocketImage"
+            }
+          }
+        },
+        {
+          "value": "COLLECTION",
+          "changed": {
+            "False": {
+              "type": "NodeSocketCollection"
+            },
+            "True": {
+              "type": "NodeSocketCollection"
+            }
+          }
+        },
+        {
+          "value": "MATERIAL",
+          "changed": {
+            "False": {
+              "type": "NodeSocketMaterial"
+            },
+            "True": {
+              "type": "NodeSocketMaterial"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

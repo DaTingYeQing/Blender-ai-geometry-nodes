@@ -1,0 +1,60 @@
+{
+  "idname": "GeometryNodeWarning",
+  "identity": {
+    "category": "几何节点",
+    "description": "Create custom warnings in node groups"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Show",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Message",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Show",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "warning_type": {
+      "type": "ENUM",
+      "default": "ERROR",
+      "enum_items": [
+        {
+          "id": "ERROR",
+          "name": "Error",
+          "description": ""
+        },
+        {
+          "id": "WARNING",
+          "name": "Warning",
+          "description": ""
+        },
+        {
+          "id": "INFO",
+          "name": "Info",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

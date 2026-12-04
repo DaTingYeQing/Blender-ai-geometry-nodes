@@ -1,0 +1,78 @@
+{
+  "idname": "ShaderNodeTexGradient",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate interpolated color and intensity values based on the input vector"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "gradient_type": {
+      "type": "ENUM",
+      "default": "LINEAR",
+      "enum_items": [
+        {
+          "id": "LINEAR",
+          "name": "Linear",
+          "description": "Create a linear progression"
+        },
+        {
+          "id": "QUADRATIC",
+          "name": "Quadratic",
+          "description": "Create a quadratic progression"
+        },
+        {
+          "id": "EASING",
+          "name": "Easing",
+          "description": "Create a progression easing from one step to the next"
+        },
+        {
+          "id": "DIAGONAL",
+          "name": "Diagonal",
+          "description": "Create a diagonal progression"
+        },
+        {
+          "id": "SPHERICAL",
+          "name": "Spherical",
+          "description": "Create a spherical progression"
+        },
+        {
+          "id": "QUADRATIC_SPHERE",
+          "name": "Quadratic Sphere",
+          "description": "Create a quadratic progression in the shape of a sphere"
+        },
+        {
+          "id": "RADIAL",
+          "name": "Radial",
+          "description": "Create a radial progression"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

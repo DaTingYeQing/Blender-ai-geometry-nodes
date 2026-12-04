@@ -1,0 +1,39 @@
+{
+  "idname": "GeometryNodeStringJoin",
+  "identity": {
+    "category": "几何节点",
+    "description": "Combine any number of input strings"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Delimiter",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Strings",
+        "type": "NodeSocketString",
+        "default": "",
+        "is_multi_input": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

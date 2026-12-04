@@ -1,0 +1,55 @@
+{
+  "idname": "ShaderNodeBsdfSheen",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Reflection for materials such as cloth.\\nTypically mixed with other shaders (such as a "
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Roughness",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.5
+      },
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Weight",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "BSDF",
+        "type": "NodeSocketShader"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "distribution": {
+      "type": "ENUM",
+      "default": "ASHIKHMIN",
+      "enum_items": [
+        {
+          "id": "ASHIKHMIN",
+          "name": "Ashikhmin",
+          "description": "Classic Ashikhmin velvet (legacy model)"
+        },
+        {
+          "id": "MICROFIBER",
+          "name": "Microfiber",
+          "description": "Microflake-based model of multiple scattering between normal-oriented fibers"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

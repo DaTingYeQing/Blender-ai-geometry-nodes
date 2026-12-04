@@ -1,0 +1,49 @@
+{
+  "idname": "GeometryNodeScaleInstances",
+  "identity": {
+    "category": "几何节点",
+    "description": "Scale geometry instances in local or global space"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVectorXYZ"
+      },
+      {
+        "identifier": "Center",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Local Space",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

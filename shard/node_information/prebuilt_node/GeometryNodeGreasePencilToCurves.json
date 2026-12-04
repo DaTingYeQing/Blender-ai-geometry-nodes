@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeGreasePencilToCurves",
+  "identity": {
+    "category": "几何节点",
+    "description": "Convert Grease Pencil layers into curve instances"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Layers as Instances",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curves",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "idname": "GeometryNodeIndexOfNearest",
+  "identity": {
+    "category": "几何节点",
+    "description": "Find the nearest element in a group. Similar to the \"Sample Nearest\" node"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Position",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Group ID",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Has Neighbor",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

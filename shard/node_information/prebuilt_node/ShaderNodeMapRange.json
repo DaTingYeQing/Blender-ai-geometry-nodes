@@ -1,0 +1,173 @@
+{
+  "idname": "ShaderNodeMapRange",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Remap a value from a range to a target range"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "From Min",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "From Max",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "To Min",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "To Max",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Steps",
+        "type": "NodeSocketFloat",
+        "default": 4.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector",
+        "enabled": false
+      },
+      {
+        "identifier": "From_Min_FLOAT3",
+        "type": "NodeSocketVector",
+        "name": "From Min",
+        "enabled": false
+      },
+      {
+        "identifier": "From_Max_FLOAT3",
+        "type": "NodeSocketVector",
+        "name": "From Max",
+        "enabled": false
+      },
+      {
+        "identifier": "To_Min_FLOAT3",
+        "type": "NodeSocketVector",
+        "name": "To Min",
+        "enabled": false
+      },
+      {
+        "identifier": "To_Max_FLOAT3",
+        "type": "NodeSocketVector",
+        "name": "To Max",
+        "enabled": false
+      },
+      {
+        "identifier": "Steps_FLOAT3",
+        "type": "NodeSocketVector",
+        "name": "Steps",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Result",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector",
+        "enabled": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "clamp": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "interpolation_type": {
+      "type": "ENUM",
+      "default": "LINEAR",
+      "enum_items": [
+        {
+          "id": "LINEAR",
+          "name": "Linear",
+          "description": "Linear interpolation between From Min and From Max values"
+        },
+        {
+          "id": "STEPPED",
+          "name": "Stepped Linear",
+          "description": "Stepped linear interpolation between From Min and From Max values"
+        },
+        {
+          "id": "SMOOTHSTEP",
+          "name": "Smooth Step",
+          "description": "Smooth Hermite edge interpolation between From Min and From Max values"
+        },
+        {
+          "id": "SMOOTHERSTEP",
+          "name": "Smoother Step",
+          "description": "Smoother Hermite edge interpolation between From Min and From Max values"
+        }
+      ]
+    },
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Floating-point value"
+        },
+        {
+          "id": "FLOAT_VECTOR",
+          "name": "Vector",
+          "description": "3D vector with floating-point values"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "interpolation_type",
+      "variants": [
+        {
+          "value": "STEPPED",
+          "disabled": [
+            "Vector",
+            "From_Min_FLOAT3",
+            "From_Max_FLOAT3",
+            "To_Min_FLOAT3",
+            "To_Max_FLOAT3",
+            "Steps_FLOAT3"
+          ]
+        }
+      ]
+    },
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "FLOAT_VECTOR",
+          "disabled": [
+            "Value",
+            "From Min",
+            "From Max",
+            "To Min",
+            "To Max",
+            "Steps",
+            "Steps_FLOAT3"
+          ]
+        }
+      ]
+    }
+  ]
+}

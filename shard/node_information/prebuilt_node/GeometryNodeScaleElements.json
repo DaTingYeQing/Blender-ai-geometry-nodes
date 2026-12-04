@@ -1,0 +1,87 @@
+{
+  "idname": "GeometryNodeScaleElements",
+  "identity": {
+    "category": "几何节点",
+    "description": "Scale groups of connected edges and faces"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Center",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Axis",
+        "type": "NodeSocketVector",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "domain": {
+      "type": "ENUM",
+      "default": "FACE",
+      "enum_items": [
+        {
+          "id": "FACE",
+          "name": "Face",
+          "description": "Scale individual faces or neighboring face islands"
+        },
+        {
+          "id": "EDGE",
+          "name": "Edge",
+          "description": "Scale individual edges or neighboring edge islands"
+        }
+      ]
+    },
+    "scale_mode": {
+      "type": "ENUM",
+      "default": "UNIFORM",
+      "enum_items": [
+        {
+          "id": "UNIFORM",
+          "name": "Uniform",
+          "description": "Scale elements by the same factor in every direction"
+        },
+        {
+          "id": "SINGLE_AXIS",
+          "name": "Single Axis",
+          "description": "Scale elements in a single direction"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "scale_mode",
+      "variants": [
+        {
+          "value": "SINGLE_AXIS"
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh"
+  ]
+}

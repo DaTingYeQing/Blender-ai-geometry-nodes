@@ -1,0 +1,59 @@
+{
+  "idname": "GeometryNodeSampleNearest",
+  "identity": {
+    "category": "几何节点",
+    "description": "Find the element of a geometry closest to a position. Similar to the \"Index of Nearest\" node"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Sample Position",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "domain": {
+      "type": "ENUM",
+      "default": "POINT",
+      "enum_items": [
+        {
+          "id": "POINT",
+          "name": "Point",
+          "description": "Attribute on point"
+        },
+        {
+          "id": "EDGE",
+          "name": "Edge",
+          "description": "Attribute on mesh edge"
+        },
+        {
+          "id": "FACE",
+          "name": "Face",
+          "description": "Attribute on mesh faces"
+        },
+        {
+          "id": "CORNER",
+          "name": "Face Corner",
+          "description": "Attribute on mesh face corner"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "PointCloud"
+  ]
+}

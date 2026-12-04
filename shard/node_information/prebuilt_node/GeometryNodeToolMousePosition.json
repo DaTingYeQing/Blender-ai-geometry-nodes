@@ -1,0 +1,42 @@
+{
+  "idname": "GeometryNodeToolMousePosition",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the position of the mouse cursor"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Mouse X",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Mouse Y",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Region Width",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Region Height",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

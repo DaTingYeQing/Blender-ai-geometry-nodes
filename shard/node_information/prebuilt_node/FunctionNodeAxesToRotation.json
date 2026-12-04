@@ -1,0 +1,70 @@
+{
+  "idname": "FunctionNodeAxesToRotation",
+  "identity": {
+    "category": "函数/数学节点",
+    "description": "Create a rotation from a primary and (ideally orthogonal) secondary axis"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Primary Axis",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Secondary Axis",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "primary_axis": {
+      "type": "ENUM",
+      "default": "X",
+      "enum_items": [
+        {
+          "id": "X",
+          "name": "X",
+          "description": ""
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": ""
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": ""
+        }
+      ]
+    },
+    "secondary_axis": {
+      "type": "ENUM",
+      "default": "X",
+      "enum_items": [
+        {
+          "id": "X",
+          "name": "X",
+          "description": ""
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": ""
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

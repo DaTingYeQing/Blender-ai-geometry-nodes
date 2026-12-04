@@ -1,15 +1,15 @@
 /**
  * 读后端的工作档状态（workflow_state.json）—— 前端唯一入口。
  *
- * 查找规则只在后端一份（blender_channel.find_state_file），这里不复制，
+ * 查找规则只在后端一份（gateway.state.find_state_file），这里不复制，
  * 而是调 state_cli.py 拿结果。谁要用当前组 / 工作档，调 readState / currentGroup 即可。
  */
 
 import * as path from "node:path";
-import { pythonOf, workspaceOf, SKILLS } from "./env.ts";
+import { HOME, pythonOf, workspaceOf } from "./env.ts";
 import { runPython } from "./run.ts";
 
-const STATE_CLI = path.join(SKILLS, "execution", "state_cli.py");
+const STATE_CLI = path.join(HOME, "gateway", "state_cli.py");
 
 export type WorkState = {
 	state_path: string;

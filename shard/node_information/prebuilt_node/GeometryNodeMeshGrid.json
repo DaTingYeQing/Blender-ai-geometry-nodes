@@ -1,0 +1,51 @@
+{
+  "idname": "GeometryNodeMeshGrid",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a planar mesh on the XY plane"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Size X",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      },
+      {
+        "identifier": "Size Y",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      },
+      {
+        "identifier": "Vertices X",
+        "type": "NodeSocketInt",
+        "default": 3
+      },
+      {
+        "identifier": "Vertices Y",
+        "type": "NodeSocketInt",
+        "default": 3
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "UV Map",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

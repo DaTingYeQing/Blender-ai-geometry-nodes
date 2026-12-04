@@ -1,0 +1,98 @@
+{
+  "idname": "FunctionNodeBitMath",
+  "identity": {
+    "category": "函数/数学节点",
+    "description": "Perform bitwise operations on 32-bit integers"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "A",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "B",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Shift",
+        "type": "NodeSocketInt",
+        "default": 0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "AND",
+      "enum_items": [
+        {
+          "id": "AND",
+          "name": "And",
+          "description": "Returns a value where the bits of A and B are both set"
+        },
+        {
+          "id": "OR",
+          "name": "Or",
+          "description": "Returns a value where the bits of either A or B are set"
+        },
+        {
+          "id": "XOR",
+          "name": "Exclusive Or",
+          "description": "Returns a value where only one bit from A and B is set"
+        },
+        {
+          "id": "NOT",
+          "name": "Not",
+          "description": "Returns the opposite bit value of A, in decimal it is equivalent of A = -A - 1"
+        },
+        {
+          "id": "SHIFT",
+          "name": "Shift",
+          "description": "Shifts the bit values of A by the specified Shift amount. Positive values shift left, negative values shift right."
+        },
+        {
+          "id": "ROTATE",
+          "name": "Rotate",
+          "description": "Rotates the bit values of A by the specified Shift amount. Positive values rotate left, negative values rotate right."
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "operation",
+      "variants": [
+        {
+          "value": "NOT",
+          "disabled": [
+            "B",
+            "Shift"
+          ]
+        },
+        {
+          "value": "SHIFT",
+          "disabled": [
+            "B"
+          ]
+        },
+        {
+          "value": "ROTATE",
+          "disabled": [
+            "B"
+          ]
+        }
+      ]
+    }
+  ]
+}

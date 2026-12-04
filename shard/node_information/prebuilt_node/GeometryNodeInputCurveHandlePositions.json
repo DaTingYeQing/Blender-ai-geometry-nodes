@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeInputCurveHandlePositions",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the position of each Bézier control point's handles"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Relative",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Left",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Right",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

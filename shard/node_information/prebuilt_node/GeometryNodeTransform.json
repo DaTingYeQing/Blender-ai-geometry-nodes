@@ -1,0 +1,79 @@
+{
+  "idname": "GeometryNodeTransform",
+  "identity": {
+    "category": "几何节点",
+    "description": "Translate, rotate or scale the geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Translation",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVectorXYZ"
+      },
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "COMPONENTS",
+      "enum_items": [
+        {
+          "id": "COMPONENTS",
+          "name": "Components",
+          "description": "Provide separate location, rotation and scale"
+        },
+        {
+          "id": "MATRIX",
+          "name": "Matrix",
+          "description": "Use a transformation matrix"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "MATRIX",
+          "disabled": [
+            "Translation",
+            "Rotation",
+            "Scale"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "idname": "FunctionNodeRotateEuler",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketVectorEuler"
+      },
+      {
+        "identifier": "Rotate By",
+        "type": "NodeSocketVectorEuler"
+      },
+      {
+        "identifier": "Axis",
+        "type": "NodeSocketVectorXYZ",
+        "enabled": false
+      },
+      {
+        "identifier": "Angle",
+        "type": "NodeSocketFloatAngle",
+        "default": 0.0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "rotation_type": {
+      "type": "ENUM",
+      "default": "EULER",
+      "enum_items": [
+        {
+          "id": "AXIS_ANGLE",
+          "name": "Axis Angle",
+          "description": "Rotate around an axis by an angle"
+        },
+        {
+          "id": "EULER",
+          "name": "Euler",
+          "description": "Rotate around the X, Y, and Z axes"
+        }
+      ]
+    },
+    "space": {
+      "type": "ENUM",
+      "default": "OBJECT",
+      "enum_items": [
+        {
+          "id": "OBJECT",
+          "name": "Object",
+          "description": "Rotate the input rotation in the local space of the object"
+        },
+        {
+          "id": "LOCAL",
+          "name": "Local",
+          "description": "Rotate the input rotation in its local space"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "rotation_type",
+      "variants": [
+        {
+          "value": "AXIS_ANGLE",
+          "disabled": [
+            "Rotate By"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "idname": "GeometryNodeSetCurveTilt",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set the tilt angle at each curve control point"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Tilt",
+        "type": "NodeSocketFloatAngle",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Curve",
+    "GreasePencil"
+  ]
+}

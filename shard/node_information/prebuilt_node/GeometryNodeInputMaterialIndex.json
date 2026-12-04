@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputMaterialIndex",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the index of the material used for each element in the geometry's list of materials"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Material Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

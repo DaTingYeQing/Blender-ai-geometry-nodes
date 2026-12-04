@@ -1,0 +1,26 @@
+{
+  "idname": "FunctionNodeRotateVector",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

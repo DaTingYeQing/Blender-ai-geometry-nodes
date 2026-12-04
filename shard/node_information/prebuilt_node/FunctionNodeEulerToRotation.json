@@ -1,0 +1,22 @@
+{
+  "idname": "FunctionNodeEulerToRotation",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Euler",
+        "type": "NodeSocketVectorEuler"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

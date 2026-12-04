@@ -1,0 +1,19 @@
+{
+  "idname": "ShaderNodeValue",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Input numerical values to other nodes in the tree"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

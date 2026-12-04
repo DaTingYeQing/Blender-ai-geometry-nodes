@@ -1,0 +1,86 @@
+{
+  "idname": "GeometryNodeTrimCurve",
+  "identity": {
+    "category": "几何节点",
+    "description": "Shorten curves by removing portions at the start or end"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Start",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.0
+      },
+      {
+        "identifier": "End",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      },
+      {
+        "identifier": "Start_001",
+        "type": "NodeSocketFloatDistance",
+        "name": "Start",
+        "default": 0.0,
+        "enabled": false
+      },
+      {
+        "identifier": "End_001",
+        "type": "NodeSocketFloatDistance",
+        "name": "End",
+        "default": 1.0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "FACTOR",
+      "enum_items": [
+        {
+          "id": "FACTOR",
+          "name": "Factor",
+          "description": "Find the endpoint positions using a factor of each spline's length"
+        },
+        {
+          "id": "LENGTH",
+          "name": "Length",
+          "description": "Find the endpoint positions using a length from the start of each spline"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "LENGTH",
+          "disabled": [
+            "Start",
+            "End"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Curve",
+    "GreasePencil"
+  ]
+}

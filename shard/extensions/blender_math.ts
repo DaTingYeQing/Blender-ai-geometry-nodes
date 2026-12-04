@@ -1,24 +1,25 @@
 /**
  * blender_math 扩展 —— 傻瓜式写数学表达式 → 自动建 Blender 数学节点组
  *
- * 薄前端：收参数 → payload 写工作区 → 起 skills/execution/math 的数学脚本 → 原样带回。
+ * 薄前端：收参数 → payload 写工作区 → 起 math/ 的数学脚本 → 原样带回。
  *   eval ：math_eval.py 纯 Python 试算（与 Blender 同一条语义路径），不碰 Blender；
- *   build：math_compile.py 一条龙——编译、生成建节点脚本、经上一级（execution 根）
- *          blender_channel 进 Blender 建组，并按 workflow_state.json 里的工作档自动读/存（Pi Flow 查 flow，终端查工作区）。
+ *   build：math_compile.py 一条龙——编译、生成建节点脚本、经 gateway
+ *          进 Blender 建组，并按 workflow_state.json 里的工作档自动读/存（Pi Flow 查 flow，终端查工作区）。
  *          本文件不碰 blender.exe，也不自己读工作档。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
+ * 安全边界：build 会把生成的脚本路径交给 gateway 在 Blender 里执行 —— 信任本地
+ * agent/用户，不是沙箱；不要把这个工具接到不可信输入上。
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { currentGroup } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
-
-const MATH_DIR = path.join(SKILLS, "execution", "math"); // 数学套件位置
 
 /**
  * eval 某一行的报错 → 人话。
@@ -50,7 +51,7 @@ function runMath(script: string, payload: Record<string, unknown>, timeout: numb
 	} catch (e) {
 		return { err: `写 payload 失败: ${String((e as Error).message)}` };
 	}
-	const res = runPython(env, [path.join(MATH_DIR, script), PAYLOAD], { cwd: WORK, timeout });
+	const res = runPython(env, [TOOLKIT.math(script), PAYLOAD], { cwd: WORK, timeout });
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
 	if (res.error) {
@@ -175,11 +176,7 @@ function handleMath(params: Record<string, unknown>, env: any) {
 
 // ============ 工具定义 ============
 const blenderMathTool = defineTool({
-	name: "blender_math",
-	label: "Blender Math",
-	description:
-		TOOL_DESCRIPTIONS.blender_math,
-	parameters: TOOL_PARAMS.blender_math,
+	...toolMeta("blender_math"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleMath(params, envFor(ctx.cwd));
 	},

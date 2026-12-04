@@ -1,0 +1,45 @@
+{
+  "idname": "ShaderNodeOutputLight",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Output light information to a light object"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Surface",
+        "type": "NodeSocketShader"
+      }
+    ],
+    "outputs": []
+  },
+  "runtime_properties": {
+    "is_active_output": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "target": {
+      "type": "ENUM",
+      "default": "ALL",
+      "enum_items": [
+        {
+          "id": "ALL",
+          "name": "All",
+          "description": "Use shaders for all renderers and viewports, unless there exists a more specific output"
+        },
+        {
+          "id": "EEVEE",
+          "name": "EEVEE",
+          "description": "Use shaders for EEVEE renderer"
+        },
+        {
+          "id": "CYCLES",
+          "name": "Cycles",
+          "description": "Use shaders for Cycles renderer"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

@@ -1,0 +1,215 @@
+{
+  "idname": "GeometryNodeViewer",
+  "identity": {
+    "category": "几何节点",
+    "description": "Display the input data in the Spreadsheet Editor"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": []
+  },
+  "runtime_properties": {
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Floating-point value"
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": "32-bit integer"
+        },
+        {
+          "id": "FLOAT_VECTOR",
+          "name": "Vector",
+          "description": "3D vector with floating-point values"
+        },
+        {
+          "id": "FLOAT_COLOR",
+          "name": "Color",
+          "description": "RGBA color with 32-bit floating-point values"
+        },
+        {
+          "id": "BYTE_COLOR",
+          "name": "Byte Color",
+          "description": "RGBA color with 8-bit positive integer values"
+        },
+        {
+          "id": "STRING",
+          "name": "String",
+          "description": "Text string"
+        },
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": "True or false"
+        },
+        {
+          "id": "FLOAT2",
+          "name": "2D Vector",
+          "description": "2D vector with floating-point values"
+        },
+        {
+          "id": "INT8",
+          "name": "8-Bit Integer",
+          "description": "Smaller integer with a range from -128 to 127"
+        },
+        {
+          "id": "INT16_2D",
+          "name": "2D 16-Bit Integer Vector",
+          "description": "16-bit signed integer vector"
+        },
+        {
+          "id": "INT32_2D",
+          "name": "2D Integer Vector",
+          "description": "32-bit signed integer vector"
+        },
+        {
+          "id": "QUATERNION",
+          "name": "Quaternion",
+          "description": "Floating point quaternion rotation"
+        },
+        {
+          "id": "FLOAT4X4",
+          "name": "4x4 Matrix",
+          "description": "Floating point matrix"
+        }
+      ]
+    },
+    "domain": {
+      "type": "ENUM",
+      "default": "POINT",
+      "enum_items": [
+        {
+          "id": "AUTO",
+          "name": "Auto",
+          "description": ""
+        },
+        {
+          "id": "POINT",
+          "name": "Point",
+          "description": "Attribute on point"
+        },
+        {
+          "id": "EDGE",
+          "name": "Edge",
+          "description": "Attribute on mesh edge"
+        },
+        {
+          "id": "FACE",
+          "name": "Face",
+          "description": "Attribute on mesh faces"
+        },
+        {
+          "id": "CORNER",
+          "name": "Face Corner",
+          "description": "Attribute on mesh face corner"
+        },
+        {
+          "id": "CURVE",
+          "name": "Spline",
+          "description": "Attribute on spline"
+        },
+        {
+          "id": "INSTANCE",
+          "name": "Instance",
+          "description": "Attribute on instance"
+        },
+        {
+          "id": "LAYER",
+          "name": "Layer",
+          "description": "Attribute on Grease Pencil layer"
+        }
+      ]
+    },
+    "ui_shortcut": {
+      "type": "INT",
+      "default": 0,
+      "default_array": null,
+      "step": 1,
+      "soft_min": -10000,
+      "soft_max": 10000
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "INT",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketInt"
+            }
+          }
+        },
+        {
+          "value": "FLOAT_VECTOR",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketVector",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "FLOAT_COLOR",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketColor",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "BOOLEAN",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketBool"
+            }
+          }
+        },
+        {
+          "value": "QUATERNION",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketRotation",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "FLOAT4X4",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketMatrix",
+              "default": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "idname": "GeometryNodeUVPackIslands",
+  "identity": {
+    "category": "几何节点",
+    "description": "Scale islands of a UV map and move them so they fill the UV space as much as possible"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "UV",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Margin",
+        "type": "NodeSocketFloat",
+        "default": 0.0010000000474974513
+      },
+      {
+        "identifier": "Rotate",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "UV",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

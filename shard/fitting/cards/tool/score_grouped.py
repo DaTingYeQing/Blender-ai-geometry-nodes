@@ -12,6 +12,7 @@ from typing import Any
 
 from ...core.cards import ScoreCard
 from ...core.flatten import flatten
+from ...contract import as_number, as_text
 from ...errors import ConfigError
 from ...translate import to_blender
 
@@ -225,19 +226,6 @@ def score_measures(measures: dict, plan: dict) -> dict:
 # ---------------------------------------------------------------- 配置校验
 
 
-def _text(value: Any) -> str:
-    return str(value).strip() if value is not None else ""
-
-
-def _number(value: Any, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ConfigError("%s 需要是数字，收到 %r" % (name, value))
-    number = float(value)
-    if not math.isfinite(number):
-        raise ConfigError("%s 需要是有限数字，收到 %r" % (name, value))
-    return number
-
-
 def _validate_skip(value: Any) -> list:
     """skip：不参与对比的字段，可写字段名或它的分量（extents 或 extents.0）。"""
     if value is None:
@@ -246,7 +234,7 @@ def _validate_skip(value: Any) -> list:
         raise ConfigError('skip 需要是字段名数组，如 ["center_mass"]')
     names = []
     for index, item in enumerate(value):
-        name = _text(item)
+        name = as_text(item)
         if not name:
             raise ConfigError("skip[%d] 需要是非空字段名" % index)
         if name not in names:
@@ -262,14 +250,14 @@ def _validate_weights(value: Any) -> dict:
         raise ConfigError('weights 需要是对象，如 {"shape": 3.0}')
     clean = {}
     for key, raw in value.items():
-        name = _text(key)
+        name = as_text(key)
         if not name:
             raise ConfigError("weights 里有空分组名")
         if name not in GROUPS:
             raise ConfigError(
                 "weights 里有未知分组 %r；可用：%s" % (name, sorted(GROUPS))
             )
-        weight = _number(raw, "weights.%s" % name)
+        weight = as_number(raw, "weights.%s" % name)
         if weight < 0:
             raise ConfigError("weights.%s 不能是负数" % name)
         clean[name] = weight
@@ -280,7 +268,7 @@ def _validate_min_diff(value: Any) -> float:
     """min_diff：只输出偏差大于它的字段，单位是百分比（5 = 5%）。"""
     if value is None:
         return 0.05
-    number = _number(value, "min_diff")
+    number = as_number(value, "min_diff")
     if number < 0 or number > 100:
         raise ConfigError("min_diff 需要在 0~100 之间（单位 %）")
     return number / 100.0

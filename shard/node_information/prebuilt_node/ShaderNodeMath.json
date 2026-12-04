@@ -1,0 +1,423 @@
+{
+  "idname": "ShaderNodeMath",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Perform math operations"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.5
+      },
+      {
+        "identifier": "Value_001",
+        "type": "NodeSocketFloat",
+        "name": "Value",
+        "default": 0.5
+      },
+      {
+        "identifier": "Value_002",
+        "type": "NodeSocketFloat",
+        "name": "Value",
+        "default": 0.5,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "ADD",
+      "enum_items": [
+        {
+          "id": "ADD",
+          "name": "Add",
+          "description": "A + B"
+        },
+        {
+          "id": "SUBTRACT",
+          "name": "Subtract",
+          "description": "A - B"
+        },
+        {
+          "id": "MULTIPLY",
+          "name": "Multiply",
+          "description": "A * B"
+        },
+        {
+          "id": "DIVIDE",
+          "name": "Divide",
+          "description": "A / B"
+        },
+        {
+          "id": "MULTIPLY_ADD",
+          "name": "Multiply Add",
+          "description": "A * B + C"
+        },
+        {
+          "id": "POWER",
+          "name": "Power",
+          "description": "A power B"
+        },
+        {
+          "id": "LOGARITHM",
+          "name": "Logarithm",
+          "description": "Logarithm A base B"
+        },
+        {
+          "id": "SQRT",
+          "name": "Square Root",
+          "description": "Square root of A"
+        },
+        {
+          "id": "INVERSE_SQRT",
+          "name": "Inverse Square Root",
+          "description": "1 / Square root of A"
+        },
+        {
+          "id": "ABSOLUTE",
+          "name": "Absolute",
+          "description": "Magnitude of A"
+        },
+        {
+          "id": "EXPONENT",
+          "name": "Exponent",
+          "description": "exp(A)"
+        },
+        {
+          "id": "MINIMUM",
+          "name": "Minimum",
+          "description": "The minimum from A and B"
+        },
+        {
+          "id": "MAXIMUM",
+          "name": "Maximum",
+          "description": "The maximum from A and B"
+        },
+        {
+          "id": "LESS_THAN",
+          "name": "Less Than",
+          "description": "1 if A < B else 0"
+        },
+        {
+          "id": "GREATER_THAN",
+          "name": "Greater Than",
+          "description": "1 if A > B else 0"
+        },
+        {
+          "id": "SIGN",
+          "name": "Sign",
+          "description": "Returns the sign of A"
+        },
+        {
+          "id": "COMPARE",
+          "name": "Compare",
+          "description": "1 if (A == B) within tolerance C else 0"
+        },
+        {
+          "id": "SMOOTH_MIN",
+          "name": "Smooth Minimum",
+          "description": "The minimum from A and B with smoothing C"
+        },
+        {
+          "id": "SMOOTH_MAX",
+          "name": "Smooth Maximum",
+          "description": "The maximum from A and B with smoothing C"
+        },
+        {
+          "id": "ROUND",
+          "name": "Round",
+          "description": "Round A to the nearest integer. Round upward if the fraction part is 0.5"
+        },
+        {
+          "id": "FLOOR",
+          "name": "Floor",
+          "description": "The largest integer smaller than or equal A"
+        },
+        {
+          "id": "CEIL",
+          "name": "Ceil",
+          "description": "The smallest integer greater than or equal A"
+        },
+        {
+          "id": "TRUNC",
+          "name": "Truncate",
+          "description": "The integer part of A, removing fractional digits"
+        },
+        {
+          "id": "FRACT",
+          "name": "Fraction",
+          "description": "The fraction part of A"
+        },
+        {
+          "id": "MODULO",
+          "name": "Truncated Modulo",
+          "description": "The remainder of truncated division using fmod(A,B)"
+        },
+        {
+          "id": "FLOORED_MODULO",
+          "name": "Floored Modulo",
+          "description": "The remainder of floored division"
+        },
+        {
+          "id": "WRAP",
+          "name": "Wrap",
+          "description": "Wrap value to range, wrap(A,B)"
+        },
+        {
+          "id": "SNAP",
+          "name": "Snap",
+          "description": "Snap to increment, snap(A,B)"
+        },
+        {
+          "id": "PINGPONG",
+          "name": "Ping-Pong",
+          "description": "Wraps a value and reverses every other cycle (A,B)"
+        },
+        {
+          "id": "SINE",
+          "name": "Sine",
+          "description": "sin(A)"
+        },
+        {
+          "id": "COSINE",
+          "name": "Cosine",
+          "description": "cos(A)"
+        },
+        {
+          "id": "TANGENT",
+          "name": "Tangent",
+          "description": "tan(A)"
+        },
+        {
+          "id": "ARCSINE",
+          "name": "Arcsine",
+          "description": "arcsin(A)"
+        },
+        {
+          "id": "ARCCOSINE",
+          "name": "Arccosine",
+          "description": "arccos(A)"
+        },
+        {
+          "id": "ARCTANGENT",
+          "name": "Arctangent",
+          "description": "arctan(A)"
+        },
+        {
+          "id": "ARCTAN2",
+          "name": "Arctan2",
+          "description": "The signed angle arctan(A / B)"
+        },
+        {
+          "id": "SINH",
+          "name": "Hyperbolic Sine",
+          "description": "sinh(A)"
+        },
+        {
+          "id": "COSH",
+          "name": "Hyperbolic Cosine",
+          "description": "cosh(A)"
+        },
+        {
+          "id": "TANH",
+          "name": "Hyperbolic Tangent",
+          "description": "tanh(A)"
+        },
+        {
+          "id": "RADIANS",
+          "name": "To Radians",
+          "description": "Convert from degrees to radians"
+        },
+        {
+          "id": "DEGREES",
+          "name": "To Degrees",
+          "description": "Convert from radians to degrees"
+        }
+      ]
+    },
+    "use_clamp": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [
+    {
+      "property": "operation",
+      "variants": [
+        {
+          "value": "MULTIPLY_ADD"
+        },
+        {
+          "value": "SQRT",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "INVERSE_SQRT",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "ABSOLUTE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "EXPONENT",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "SIGN",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "COMPARE"
+        },
+        {
+          "value": "SMOOTH_MIN"
+        },
+        {
+          "value": "SMOOTH_MAX"
+        },
+        {
+          "value": "ROUND",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "FLOOR",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "CEIL",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "TRUNC",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "FRACT",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "WRAP"
+        },
+        {
+          "value": "SINE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "COSINE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "TANGENT",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "ARCSINE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "ARCCOSINE",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "ARCTANGENT",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "SINH",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "COSH",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "TANH",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "RADIANS",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        },
+        {
+          "value": "DEGREES",
+          "disabled": [
+            "Value_001",
+            "Value_002"
+          ]
+        }
+      ]
+    }
+  ]
+}

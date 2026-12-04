@@ -1,0 +1,30 @@
+{
+  "idname": "GeometryNodeInputMaterial",
+  "identity": {
+    "category": "几何节点",
+    "description": "Output a single material"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Material",
+        "type": "NodeSocketMaterial"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "material": {
+      "type": "POINTER"
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "idname": "GeometryNodeInputCollection",
+  "identity": {
+    "category": "几何节点",
+    "description": "Output a single collection"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Collection",
+        "type": "NodeSocketCollection"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "collection": {
+      "type": "POINTER"
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}
