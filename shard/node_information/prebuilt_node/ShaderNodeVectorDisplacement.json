@@ -1,0 +1,55 @@
+{
+  "idname": "ShaderNodeVectorDisplacement",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Displace the surface along an arbitrary direction"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Midlevel",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 0.009999999776482582
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Displacement",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "space": {
+      "type": "ENUM",
+      "default": "TANGENT",
+      "enum_items": [
+        {
+          "id": "TANGENT",
+          "name": "Tangent Space",
+          "description": "Tangent space vector displacement mapping"
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object Space",
+          "description": "Object space vector displacement mapping"
+        },
+        {
+          "id": "WORLD",
+          "name": "World Space",
+          "description": "World space vector displacement mapping"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

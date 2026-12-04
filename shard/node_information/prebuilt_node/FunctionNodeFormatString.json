@@ -1,0 +1,34 @@
+{
+  "idname": "FunctionNodeFormatString",
+  "identity": {
+    "category": "函数/数学节点",
+    "description": "Insert values into a string using a Python and path template compatible formatting syntax"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Format",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {
+    "format_items": {
+      "type": "COLLECTION",
+      "readonly": true
+    }
+  },
+  "dynamic": []
+}

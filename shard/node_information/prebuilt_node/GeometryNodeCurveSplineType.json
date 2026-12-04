@@ -1,0 +1,58 @@
+{
+  "idname": "GeometryNodeCurveSplineType",
+  "identity": {
+    "category": "几何节点",
+    "description": "Change the type of curves"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "spline_type": {
+      "type": "ENUM",
+      "default": "POLY",
+      "enum_items": [
+        {
+          "id": "CATMULL_ROM",
+          "name": "Catmull Rom",
+          "description": ""
+        },
+        {
+          "id": "POLY",
+          "name": "Poly",
+          "description": ""
+        },
+        {
+          "id": "BEZIER",
+          "name": "Bézier",
+          "description": ""
+        },
+        {
+          "id": "NURBS",
+          "name": "NURBS",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Curve"
+  ]
+}

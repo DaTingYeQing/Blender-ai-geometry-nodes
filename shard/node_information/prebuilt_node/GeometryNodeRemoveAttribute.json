@@ -1,0 +1,53 @@
+{
+  "idname": "GeometryNodeRemoveAttribute",
+  "identity": {
+    "category": "几何节点",
+    "description": "Delete an attribute with a specified name from a geometry. Typically used to optimize performance"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Name",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "pattern_mode": {
+      "type": "ENUM",
+      "default": "EXACT",
+      "enum_items": [
+        {
+          "id": "EXACT",
+          "name": "Exact",
+          "description": "Remove the one attribute with the given name"
+        },
+        {
+          "id": "WILDCARD",
+          "name": "Wildcard",
+          "description": "Remove all attributes that match the pattern which is allowed to contain a single wildcard (*)"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

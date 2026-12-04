@@ -1,0 +1,38 @@
+{
+  "idname": "GeometryNodeCurveEndpointSelection",
+  "identity": {
+    "category": "几何节点",
+    "description": "Provide a selection for an arbitrary number of endpoints in each spline"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Start Size",
+        "type": "NodeSocketInt",
+        "default": 1
+      },
+      {
+        "identifier": "End Size",
+        "type": "NodeSocketInt",
+        "default": 1
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

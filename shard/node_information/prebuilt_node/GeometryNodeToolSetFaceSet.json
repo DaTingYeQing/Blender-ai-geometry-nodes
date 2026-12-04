@@ -1,0 +1,41 @@
+{
+  "idname": "GeometryNodeToolSetFaceSet",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set sculpt face set values for faces"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Face Set",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

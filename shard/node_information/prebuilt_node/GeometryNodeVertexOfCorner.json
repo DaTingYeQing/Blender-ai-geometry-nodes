@@ -1,0 +1,33 @@
+{
+  "idname": "GeometryNodeVertexOfCorner",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the vertex each face corner is attached to"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Corner Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vertex Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

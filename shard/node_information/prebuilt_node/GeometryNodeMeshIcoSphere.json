@@ -1,0 +1,41 @@
+{
+  "idname": "GeometryNodeMeshIcoSphere",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a spherical mesh that consists of equally sized triangles"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Radius",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      },
+      {
+        "identifier": "Subdivisions",
+        "type": "NodeSocketInt",
+        "default": 1
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "UV Map",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

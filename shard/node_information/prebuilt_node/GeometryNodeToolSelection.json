@@ -1,0 +1,33 @@
+{
+  "idname": "GeometryNodeToolSelection",
+  "identity": {
+    "category": "几何节点",
+    "description": "User selection of the edited geometry, for tool execution"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "name": "Boolean",
+        "default": false
+      },
+      {
+        "identifier": "Float",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

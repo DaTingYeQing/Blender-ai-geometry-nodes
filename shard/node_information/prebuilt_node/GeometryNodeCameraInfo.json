@@ -1,0 +1,69 @@
+{
+  "idname": "GeometryNodeCameraInfo",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve information from a camera object"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Camera",
+        "type": "NodeSocketObject"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Projection Matrix",
+        "type": "NodeSocketMatrix"
+      },
+      {
+        "identifier": "Focal Length",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Sensor",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Shift",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Clip Start",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Clip End",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Focus Distance",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Is Orthographic",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Orthographic Scale",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

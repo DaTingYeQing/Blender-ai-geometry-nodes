@@ -12,13 +12,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { HOME, envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 import { readState, type WorkState } from "../lib/state.ts";
 
-const SHARD = path.join(SKILLS, ".."); // python -m fitting.engine 的工作目录
+const SHARD = HOME; // python -m fitting.engine 的工作目录
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -193,7 +194,7 @@ function handleFit(params: Record<string, unknown>, env: any, cwd: string) {
 		? Math.ceil(budgetSeconds * 1000) + 300_000
 		: 2_100_000;
 
-	const args = ["-m", "fitting.engine", configPath];
+	const args = ["-m", TOOLKIT.fittingEngine, configPath];
 	const blenderExe = resolveEnvPath(env?.blender?.exe, env?.__envDir);
 	if (blenderExe && fs.existsSync(blenderExe)) args.push("--blender-exe", blenderExe);
 
@@ -273,11 +274,7 @@ function handleFit(params: Record<string, unknown>, env: any, cwd: string) {
 
 // ============ 工具定义 ============
 const blenderFitTool = defineTool({
-	name: "blender_fit",
-	label: "Blender Fit",
-	description:
-		TOOL_DESCRIPTIONS.blender_fit,
-	parameters: TOOL_PARAMS.blender_fit,
+	...toolMeta("blender_fit"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleFit(params, envFor(ctx.cwd), ctx.cwd);
 	},

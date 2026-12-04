@@ -1,0 +1,32 @@
+{
+  "idname": "GeometryNodeInputMeshEdgeAngle",
+  "identity": {
+    "category": "几何节点",
+    "description": "The angle between the normals of connected manifold faces"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Unsigned Angle",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Signed Angle",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

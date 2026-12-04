@@ -1,0 +1,144 @@
+{
+  "idname": "GeometryNodeGridInfo",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve information about a volume grid"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grid",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      },
+      {
+        "identifier": "Background Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": ""
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": ""
+        },
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": ""
+        },
+        {
+          "id": "VECTOR",
+          "name": "Vector",
+          "description": ""
+        },
+        {
+          "id": "ROTATION",
+          "name": "Rotation",
+          "description": ""
+        },
+        {
+          "id": "MATRIX",
+          "name": "Matrix",
+          "description": ""
+        },
+        {
+          "id": "STRING",
+          "name": "String",
+          "description": ""
+        },
+        {
+          "id": "MENU",
+          "name": "Menu",
+          "description": ""
+        },
+        {
+          "id": "RGBA",
+          "name": "Color",
+          "description": ""
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object",
+          "description": ""
+        },
+        {
+          "id": "IMAGE",
+          "name": "Image",
+          "description": ""
+        },
+        {
+          "id": "GEOMETRY",
+          "name": "Geometry",
+          "description": ""
+        },
+        {
+          "id": "COLLECTION",
+          "name": "Collection",
+          "description": ""
+        },
+        {
+          "id": "TEXTURE",
+          "name": "Texture",
+          "description": ""
+        },
+        {
+          "id": "MATERIAL",
+          "name": "Material",
+          "description": ""
+        },
+        {
+          "id": "BUNDLE",
+          "name": "Bundle",
+          "description": ""
+        },
+        {
+          "id": "CLOSURE",
+          "name": "Closure",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "VECTOR",
+          "changed": {
+            "Grid": {
+              "type": "NodeSocketVector",
+              "default": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

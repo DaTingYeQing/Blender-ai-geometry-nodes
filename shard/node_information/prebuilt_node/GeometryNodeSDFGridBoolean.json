@@ -1,0 +1,79 @@
+{
+  "idname": "GeometryNodeSDFGridBoolean",
+  "identity": {
+    "category": "几何节点",
+    "description": "Cut, subtract, or join multiple SDF volume grid inputs"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grid 1",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Grid 2",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "is_multi_input": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Grid",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "DIFFERENCE",
+      "enum_items": [
+        {
+          "id": "INTERSECT",
+          "name": "Intersect",
+          "description": "Keep the part of the grids that is common between all operands"
+        },
+        {
+          "id": "UNION",
+          "name": "Union",
+          "description": "Combine grids in an additive way"
+        },
+        {
+          "id": "DIFFERENCE",
+          "name": "Difference",
+          "description": "Combine grids in a subtractive way"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "operation",
+      "variants": [
+        {
+          "value": "INTERSECT",
+          "disabled": [
+            "Grid 1"
+          ]
+        },
+        {
+          "value": "UNION",
+          "disabled": [
+            "Grid 1"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

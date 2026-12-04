@@ -1,0 +1,32 @@
+{
+  "idname": "GeometryNodeInputMeshVertexNeighbors",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve topology information relating to each vertex of a mesh"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Vertex Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Face Count",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

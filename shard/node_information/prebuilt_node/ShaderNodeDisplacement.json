@@ -1,0 +1,55 @@
+{
+  "idname": "ShaderNodeDisplacement",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Displace the surface along the surface normal"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Height",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Midlevel",
+        "type": "NodeSocketFloat",
+        "default": 0.5
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 0.009999999776482582
+      },
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Displacement",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "space": {
+      "type": "ENUM",
+      "default": "OBJECT",
+      "enum_items": [
+        {
+          "id": "OBJECT",
+          "name": "Object Space",
+          "description": "Displacement is in object space, affected by object scale"
+        },
+        {
+          "id": "WORLD",
+          "name": "World Space",
+          "description": "Displacement is in world space, not affected by object scale"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

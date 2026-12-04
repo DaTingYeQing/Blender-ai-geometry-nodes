@@ -1,0 +1,64 @@
+{
+  "idname": "GeometryNodeUVUnwrap",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a UV map based on seam edges"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Seam",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Margin",
+        "type": "NodeSocketFloat",
+        "default": 0.0010000000474974513
+      },
+      {
+        "identifier": "Fill Holes",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "UV",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "method": {
+      "type": "ENUM",
+      "default": "ANGLE_BASED",
+      "enum_items": [
+        {
+          "id": "ANGLE_BASED",
+          "name": "Angle Based",
+          "description": "This method gives a good 2D representation of a mesh"
+        },
+        {
+          "id": "CONFORMAL",
+          "name": "Conformal",
+          "description": "Uses LSCM (Least Squares Conformal Mapping). This usually gives a less accurate UV mapping than Angle Based, but works better for simpler objects"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

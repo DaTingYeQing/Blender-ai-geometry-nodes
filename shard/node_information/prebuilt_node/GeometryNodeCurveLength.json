@@ -1,0 +1,28 @@
+{
+  "idname": "GeometryNodeCurveLength",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the length of all splines added together"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Length",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Curve",
+    "GreasePencil"
+  ]
+}

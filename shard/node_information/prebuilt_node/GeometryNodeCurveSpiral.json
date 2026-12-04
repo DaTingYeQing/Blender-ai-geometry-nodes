@@ -1,0 +1,57 @@
+{
+  "idname": "GeometryNodeCurveSpiral",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a poly spline in a spiral shape"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Resolution",
+        "type": "NodeSocketIntUnsigned",
+        "default": 32
+      },
+      {
+        "identifier": "Rotations",
+        "type": "NodeSocketFloat",
+        "default": 2.0
+      },
+      {
+        "identifier": "Start Radius",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      },
+      {
+        "identifier": "End Radius",
+        "type": "NodeSocketFloatDistance",
+        "default": 2.0
+      },
+      {
+        "identifier": "Height",
+        "type": "NodeSocketFloatDistance",
+        "default": 2.0
+      },
+      {
+        "identifier": "Reverse",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

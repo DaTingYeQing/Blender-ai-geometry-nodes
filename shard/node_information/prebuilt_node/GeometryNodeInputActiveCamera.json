@@ -1,0 +1,26 @@
+{
+  "idname": "GeometryNodeInputActiveCamera",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the scene's active camera"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Active Camera",
+        "type": "NodeSocketObject"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

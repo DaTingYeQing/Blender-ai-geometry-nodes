@@ -1,0 +1,43 @@
+{
+  "idname": "FunctionNodeRotateRotation",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      },
+      {
+        "identifier": "Rotate By",
+        "type": "NodeSocketRotation"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "rotation_space": {
+      "type": "ENUM",
+      "default": "GLOBAL",
+      "enum_items": [
+        {
+          "id": "GLOBAL",
+          "name": "Global",
+          "description": "Rotate the input rotation in global space"
+        },
+        {
+          "id": "LOCAL",
+          "name": "Local",
+          "description": "Rotate the input rotation in its local space"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

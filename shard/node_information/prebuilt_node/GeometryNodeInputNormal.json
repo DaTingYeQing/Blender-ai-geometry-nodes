@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeInputNormal",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve a unit length vector indicating the direction pointing away from the geometry at each element"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "True Normal",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "legacy_corner_normals": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

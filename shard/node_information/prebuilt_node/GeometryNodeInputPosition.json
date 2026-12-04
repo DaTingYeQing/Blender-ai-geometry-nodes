@@ -1,0 +1,26 @@
+{
+  "idname": "GeometryNodeInputPosition",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve a vector indicating the location of each element"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Position",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

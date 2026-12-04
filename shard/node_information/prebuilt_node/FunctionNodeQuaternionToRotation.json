@@ -1,0 +1,38 @@
+{
+  "idname": "FunctionNodeQuaternionToRotation",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "W",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "X",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Y",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Z",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

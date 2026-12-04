@@ -1,0 +1,27 @@
+{
+  "idname": "FunctionNodeInputInt",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Integer",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "integer": {
+      "type": "INT",
+      "default": 1,
+      "default_array": null,
+      "step": 1,
+      "soft_min": -10000,
+      "soft_max": 10000
+    }
+  },
+  "dynamic": []
+}

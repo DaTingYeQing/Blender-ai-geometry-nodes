@@ -1,0 +1,91 @@
+{
+  "idname": "GeometryNodeCurveToPoints",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a point cloud by sampling positions along curves"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Count",
+        "type": "NodeSocketInt",
+        "default": 10
+      },
+      {
+        "identifier": "Length",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.10000000149011612,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Tangent",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "COUNT",
+      "enum_items": [
+        {
+          "id": "EVALUATED",
+          "name": "Evaluated",
+          "description": "Create points from the curve's evaluated points, based on the resolution attribute for NURBS and Bézier splines"
+        },
+        {
+          "id": "COUNT",
+          "name": "Count",
+          "description": "Sample each spline by evenly distributing the specified number of points"
+        },
+        {
+          "id": "LENGTH",
+          "name": "Length",
+          "description": "Sample each spline by splitting it into segments with the specified length"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "EVALUATED",
+          "disabled": [
+            "Count",
+            "Length"
+          ]
+        },
+        {
+          "value": "LENGTH",
+          "disabled": [
+            "Count"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Curve",
+    "GreasePencil"
+  ]
+}

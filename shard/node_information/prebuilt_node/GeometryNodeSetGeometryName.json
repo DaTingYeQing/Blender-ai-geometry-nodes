@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeSetGeometryName",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set the name of a geometry for easier debugging"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Name",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

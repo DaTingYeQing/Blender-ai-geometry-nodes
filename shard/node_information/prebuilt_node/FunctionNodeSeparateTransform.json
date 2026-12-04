@@ -1,0 +1,30 @@
+{
+  "idname": "FunctionNodeSeparateTransform",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Translation",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVectorXYZ"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

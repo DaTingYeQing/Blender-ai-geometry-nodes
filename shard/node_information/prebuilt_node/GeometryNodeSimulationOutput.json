@@ -1,0 +1,51 @@
+{
+  "idname": "GeometryNodeSimulationOutput",
+  "identity": {
+    "category": "几何节点",
+    "description": "Output data from the simulation zone"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Skip",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Item_0",
+        "type": "NodeSocketGeometry",
+        "name": "Geometry"
+      },
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Item_0",
+        "type": "NodeSocketGeometry",
+        "name": "Geometry"
+      },
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "state_items": {
+      "type": "COLLECTION",
+      "readonly": true
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

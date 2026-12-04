@@ -1,0 +1,41 @@
+{
+  "idname": "GeometryNodeCurvesToGreasePencil",
+  "identity": {
+    "category": "几何节点",
+    "description": "Convert the curves in each top-level instance into Grease Pencil layer"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curves",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Instances as Layers",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

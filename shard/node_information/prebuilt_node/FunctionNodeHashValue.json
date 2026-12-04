@@ -1,0 +1,180 @@
+{
+  "idname": "FunctionNodeHashValue",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Seed",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Hash",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "data_type": {
+      "type": "ENUM",
+      "default": "INT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": ""
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": ""
+        },
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": ""
+        },
+        {
+          "id": "VECTOR",
+          "name": "Vector",
+          "description": ""
+        },
+        {
+          "id": "ROTATION",
+          "name": "Rotation",
+          "description": ""
+        },
+        {
+          "id": "MATRIX",
+          "name": "Matrix",
+          "description": ""
+        },
+        {
+          "id": "STRING",
+          "name": "String",
+          "description": ""
+        },
+        {
+          "id": "MENU",
+          "name": "Menu",
+          "description": ""
+        },
+        {
+          "id": "RGBA",
+          "name": "Color",
+          "description": ""
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object",
+          "description": ""
+        },
+        {
+          "id": "IMAGE",
+          "name": "Image",
+          "description": ""
+        },
+        {
+          "id": "GEOMETRY",
+          "name": "Geometry",
+          "description": ""
+        },
+        {
+          "id": "COLLECTION",
+          "name": "Collection",
+          "description": ""
+        },
+        {
+          "id": "TEXTURE",
+          "name": "Texture",
+          "description": ""
+        },
+        {
+          "id": "MATERIAL",
+          "name": "Material",
+          "description": ""
+        },
+        {
+          "id": "BUNDLE",
+          "name": "Bundle",
+          "description": ""
+        },
+        {
+          "id": "CLOSURE",
+          "name": "Closure",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "FLOAT",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketFloat"
+            }
+          }
+        },
+        {
+          "value": "VECTOR",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketVector",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "ROTATION",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketRotation",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "MATRIX",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketMatrix",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "STRING",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketString",
+              "default": ""
+            }
+          }
+        },
+        {
+          "value": "RGBA",
+          "changed": {
+            "Value": {
+              "type": "NodeSocketColor",
+              "default": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputSplineCyclic",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve whether each spline endpoint connects to the beginning"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Cyclic",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputRadius",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the radius at each point on curve or point cloud geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Radius",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

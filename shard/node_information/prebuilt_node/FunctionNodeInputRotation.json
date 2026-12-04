@@ -1,0 +1,27 @@
+{
+  "idname": "FunctionNodeInputRotation",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "rotation_euler": {
+      "type": "FLOAT",
+      "default": 0.0,
+      "default_array": null,
+      "step": 10.0,
+      "subtype": "EULER",
+      "soft_min": -10000.0,
+      "soft_max": 10000.0
+    }
+  },
+  "dynamic": []
+}

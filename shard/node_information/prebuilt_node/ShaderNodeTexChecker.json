@@ -1,0 +1,50 @@
+{
+  "idname": "ShaderNodeTexChecker",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate a checkerboard texture"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Color1",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Color2",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 5.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    }
+  },
+  "dynamic": []
+}

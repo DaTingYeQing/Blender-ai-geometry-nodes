@@ -92,6 +92,7 @@ def main() -> None:
     for item in info["skipped"]:
         print(f"警告: 检测到{item}分量，暂不支持导出，已跳过")
     print("RESULT " + json.dumps({
+        "ok": True,
         "mode": "export",
         "components": info["components"],
         "files": info["files"],

@@ -1,0 +1,56 @@
+{
+  "idname": "GeometryNodeSetCurveHandlePositions",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set the positions for the handles of Bézier curves"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Position",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketVectorTranslation"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "LEFT",
+      "enum_items": [
+        {
+          "id": "LEFT",
+          "name": "Left",
+          "description": "Use the left handles"
+        },
+        {
+          "id": "RIGHT",
+          "name": "Right",
+          "description": "Use the right handles"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Curve"
+  ]
+}

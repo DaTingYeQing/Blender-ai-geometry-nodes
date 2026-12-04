@@ -1,8 +1,8 @@
 /**
  * blender_build 扩展 —— 建/删/设/连/断节点 + 组边界接口
  *
- * 薄前端：收参数 → payload 写工作区 → 起 skills/execution/build/node_build.py → 原样带回。
- * 拼批次、定落盘、找工作档、经 blender_channel 进 Blender、读回业务结果、拼摘要，
+ * 薄前端：收参数 → payload 写工作区 → 起 build/node_build.py → 原样带回。
+ * 拼批次、定落盘、找工作档、经 gateway 进 Blender、读回业务结果、拼摘要，
  * 全在后端 node_build.py 里；本文件不碰 blender.exe，也不自己读工作档。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
@@ -10,13 +10,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { currentGroup } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
-const NODE_BUILD = path.join(SKILLS, "execution", "build", "node_build.py");
+const NODE_BUILD = TOOLKIT.nodeBuild;
 
 /**
  * 写 payload 到工作区并跑 node_build.py。脚本只 print 一个 JSON：
@@ -228,11 +229,7 @@ function handleBuild(params: Record<string, unknown>, env: any) {
 
 // ============ 工具定义 ============
 const blenderBuildTool = defineTool({
-	name: "blender_build",
-	label: "Blender Build",
-	description:
-		TOOL_DESCRIPTIONS.blender_build,
-	parameters: TOOL_PARAMS.blender_build,
+	...toolMeta("blender_build"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleBuild(params, envFor(ctx.cwd));
 	},

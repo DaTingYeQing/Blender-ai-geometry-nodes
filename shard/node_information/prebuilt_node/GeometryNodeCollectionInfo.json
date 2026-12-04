@@ -1,0 +1,58 @@
+{
+  "idname": "GeometryNodeCollectionInfo",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve geometry instances from a collection"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Collection",
+        "type": "NodeSocketCollection"
+      },
+      {
+        "identifier": "Separate Children",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Reset Children",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "transform_space": {
+      "type": "ENUM",
+      "default": "ORIGINAL",
+      "enum_items": [
+        {
+          "id": "ORIGINAL",
+          "name": "Original",
+          "description": "Output the geometry relative to the collection offset"
+        },
+        {
+          "id": "RELATIVE",
+          "name": "Relative",
+          "description": "Bring the input collection geometry into the modified object, maintaining the relative position between the objects in the scene"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

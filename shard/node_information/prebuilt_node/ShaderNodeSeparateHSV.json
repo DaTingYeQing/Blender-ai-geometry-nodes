@@ -1,0 +1,34 @@
+{
+  "idname": "ShaderNodeSeparateHSV",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Deprecated"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "H",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "S",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "V",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

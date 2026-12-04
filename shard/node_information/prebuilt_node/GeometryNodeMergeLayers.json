@@ -1,0 +1,63 @@
+{
+  "idname": "GeometryNodeMergeLayers",
+  "identity": {
+    "category": "几何节点",
+    "description": "Join groups of Grease Pencil layers into one"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Group ID",
+        "type": "NodeSocketInt",
+        "default": 0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "MERGE_BY_NAME",
+      "enum_items": [
+        {
+          "id": "MERGE_BY_NAME",
+          "name": "By Name",
+          "description": "Combine all layers which have the same name"
+        },
+        {
+          "id": "MERGE_BY_ID",
+          "name": "By Group ID",
+          "description": "Provide a custom group ID for each layer and all layers with the same ID will be merged into one"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "MERGE_BY_ID"
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "GreasePencil"
+  ]
+}

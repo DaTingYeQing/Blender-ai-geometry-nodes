@@ -1,0 +1,52 @@
+{
+  "idname": "ShaderNodeClamp",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Clamp a value between a minimum and a maximum"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Min",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Max",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Result",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "clamp_type": {
+      "type": "ENUM",
+      "default": "MINMAX",
+      "enum_items": [
+        {
+          "id": "MINMAX",
+          "name": "Min Max",
+          "description": "Constrain value between min and max"
+        },
+        {
+          "id": "RANGE",
+          "name": "Range",
+          "description": "Constrain value between min and max, swapping arguments when min > max"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

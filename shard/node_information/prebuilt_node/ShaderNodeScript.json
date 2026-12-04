@@ -1,0 +1,51 @@
+{
+  "idname": "ShaderNodeScript",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate an OSL shader from a file or text data-block.\\nNote: OSL shaders are not "
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": []
+  },
+  "runtime_properties": {
+    "script": {
+      "type": "POINTER"
+    },
+    "filepath": {
+      "type": "STRING",
+      "default": "",
+      "subtype": "FILE_PATH"
+    },
+    "mode": {
+      "type": "ENUM",
+      "default": "INTERNAL",
+      "enum_items": [
+        {
+          "id": "INTERNAL",
+          "name": "Internal",
+          "description": "Use internal text data-block"
+        },
+        {
+          "id": "EXTERNAL",
+          "name": "External",
+          "description": "Use external .osl or .oso file"
+        }
+      ]
+    },
+    "use_auto_update": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    },
+    "bytecode": {
+      "type": "STRING",
+      "default": ""
+    },
+    "bytecode_hash": {
+      "type": "STRING",
+      "default": ""
+    }
+  },
+  "dynamic": []
+}

@@ -1,0 +1,40 @@
+{
+  "idname": "GeometryNodeInputMeshEdgeVertices",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve topology information relating to each edge of a mesh"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Vertex Index 1",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Vertex Index 2",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Position 1",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Position 2",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

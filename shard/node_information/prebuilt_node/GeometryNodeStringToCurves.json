@@ -1,0 +1,218 @@
+{
+  "idname": "GeometryNodeStringToCurves",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a paragraph of text with a specific font, using a curve instance to store each character"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Size",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      },
+      {
+        "identifier": "Character Spacing",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Word Spacing",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Line Spacing",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Text Box Width",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.0
+      },
+      {
+        "identifier": "Text Box Height",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve Instances",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Remainder",
+        "type": "NodeSocketString",
+        "default": "",
+        "enabled": false
+      },
+      {
+        "identifier": "Line",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Pivot Point",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "font": {
+      "type": "POINTER"
+    },
+    "overflow": {
+      "type": "ENUM",
+      "default": "OVERFLOW",
+      "enum_items": [
+        {
+          "id": "OVERFLOW",
+          "name": "Overflow",
+          "description": "Let the text use more space than the specified height"
+        },
+        {
+          "id": "SCALE_TO_FIT",
+          "name": "Scale To Fit",
+          "description": "Scale the text size to fit inside the width and height"
+        },
+        {
+          "id": "TRUNCATE",
+          "name": "Truncate",
+          "description": "Only output curves that fit within the width and height. Output the remainder to the \"Remainder\" output."
+        }
+      ]
+    },
+    "align_x": {
+      "type": "ENUM",
+      "default": "LEFT",
+      "enum_items": [
+        {
+          "id": "LEFT",
+          "name": "Left",
+          "description": "Align text to the left"
+        },
+        {
+          "id": "CENTER",
+          "name": "Center",
+          "description": "Align text to the center"
+        },
+        {
+          "id": "RIGHT",
+          "name": "Right",
+          "description": "Align text to the right"
+        },
+        {
+          "id": "JUSTIFY",
+          "name": "Justify",
+          "description": "Align text to the left and the right"
+        },
+        {
+          "id": "FLUSH",
+          "name": "Flush",
+          "description": "Align text to the left and the right, with equal character spacing"
+        }
+      ]
+    },
+    "align_y": {
+      "type": "ENUM",
+      "default": "TOP_BASELINE",
+      "enum_items": [
+        {
+          "id": "TOP",
+          "name": "Top",
+          "description": "Align text to the top"
+        },
+        {
+          "id": "TOP_BASELINE",
+          "name": "Top Baseline",
+          "description": "Align text to the top line's baseline"
+        },
+        {
+          "id": "MIDDLE",
+          "name": "Middle",
+          "description": "Align text to the middle"
+        },
+        {
+          "id": "BOTTOM_BASELINE",
+          "name": "Bottom Baseline",
+          "description": "Align text to the bottom line's baseline"
+        },
+        {
+          "id": "BOTTOM",
+          "name": "Bottom",
+          "description": "Align text to the bottom"
+        }
+      ]
+    },
+    "pivot_mode": {
+      "type": "ENUM",
+      "default": "BOTTOM_LEFT",
+      "enum_items": [
+        {
+          "id": "MIDPOINT",
+          "name": "Midpoint",
+          "description": "Midpoint"
+        },
+        {
+          "id": "TOP_LEFT",
+          "name": "Top Left",
+          "description": "Top Left"
+        },
+        {
+          "id": "TOP_CENTER",
+          "name": "Top Center",
+          "description": "Top Center"
+        },
+        {
+          "id": "TOP_RIGHT",
+          "name": "Top Right",
+          "description": "Top Right"
+        },
+        {
+          "id": "BOTTOM_LEFT",
+          "name": "Bottom Left",
+          "description": "Bottom Left"
+        },
+        {
+          "id": "BOTTOM_CENTER",
+          "name": "Bottom Center",
+          "description": "Bottom Center"
+        },
+        {
+          "id": "BOTTOM_RIGHT",
+          "name": "Bottom Right",
+          "description": "Bottom Right"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "overflow",
+      "variants": [
+        {
+          "value": "SCALE_TO_FIT"
+        },
+        {
+          "value": "TRUNCATE"
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

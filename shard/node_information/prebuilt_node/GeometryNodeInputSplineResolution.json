@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputSplineResolution",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the number of evaluated points that will be generated for every control point on curves"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Resolution",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

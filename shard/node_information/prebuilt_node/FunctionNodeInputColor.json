@@ -1,0 +1,27 @@
+{
+  "idname": "FunctionNodeInputColor",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "value": {
+      "type": "FLOAT",
+      "default": 0.0,
+      "default_array": null,
+      "step": 10.0,
+      "subtype": "COLOR",
+      "soft_min": 0.0,
+      "soft_max": 1.0
+    }
+  },
+  "dynamic": []
+}

@@ -1,0 +1,83 @@
+{
+  "idname": "GeometryNodeDistributePointsInGrid",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate points inside a volume grid"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grid",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Density",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Seed",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Spacing",
+        "type": "NodeSocketVectorXYZ",
+        "enabled": false
+      },
+      {
+        "identifier": "Threshold",
+        "type": "NodeSocketFloat",
+        "default": 0.10000000149011612,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "DENSITY_RANDOM",
+      "enum_items": [
+        {
+          "id": "DENSITY_RANDOM",
+          "name": "Random",
+          "description": "Distribute points randomly inside of the volume"
+        },
+        {
+          "id": "DENSITY_GRID",
+          "name": "Grid",
+          "description": "Distribute the points in a grid pattern inside of the volume"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "DENSITY_GRID",
+          "disabled": [
+            "Density",
+            "Seed"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

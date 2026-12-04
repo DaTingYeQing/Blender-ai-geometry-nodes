@@ -1,0 +1,34 @@
+{
+  "idname": "ShaderNodeCombineXYZ",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Create a vector from X, Y, and Z components"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "X",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Y",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Z",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

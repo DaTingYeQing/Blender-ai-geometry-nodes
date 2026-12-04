@@ -1,0 +1,101 @@
+{
+  "idname": "GeometryNodeDistributePointsOnFaces",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate points spread out on the surface of a mesh"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Distance Min",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Density Max",
+        "type": "NodeSocketFloat",
+        "default": 10.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Density",
+        "type": "NodeSocketFloat",
+        "default": 10.0
+      },
+      {
+        "identifier": "Density Factor",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Seed",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "distribute_method": {
+      "type": "ENUM",
+      "default": "RANDOM",
+      "enum_items": [
+        {
+          "id": "RANDOM",
+          "name": "Random",
+          "description": "Distribute points randomly on the surface"
+        },
+        {
+          "id": "POISSON",
+          "name": "Poisson Disk",
+          "description": "Distribute the points randomly on the surface while taking a minimum distance between points into account"
+        }
+      ]
+    },
+    "use_legacy_normal": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [
+    {
+      "property": "distribute_method",
+      "variants": [
+        {
+          "value": "POISSON",
+          "disabled": [
+            "Density"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "idname": "FunctionNodeFloatToInt",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Float",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Integer",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "rounding_mode": {
+      "type": "ENUM",
+      "default": "ROUND",
+      "enum_items": [
+        {
+          "id": "ROUND",
+          "name": "Round",
+          "description": "Round the float up or down to the nearest integer"
+        },
+        {
+          "id": "FLOOR",
+          "name": "Floor",
+          "description": "Round the float down to the next smallest integer"
+        },
+        {
+          "id": "CEILING",
+          "name": "Ceiling",
+          "description": "Round the float up to the next largest integer"
+        },
+        {
+          "id": "TRUNCATE",
+          "name": "Truncate",
+          "description": "Round the float to the closest integer in the direction of zero (floor if positive; ceiling if negative)"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

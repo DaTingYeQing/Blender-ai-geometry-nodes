@@ -1,0 +1,58 @@
+{
+  "idname": "GeometryNodeInstanceOnPoints",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a reference to geometry at each of the input points, without duplicating its underlying data"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Instance",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Pick Instance",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Instance Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketRotation"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketVectorXYZ"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

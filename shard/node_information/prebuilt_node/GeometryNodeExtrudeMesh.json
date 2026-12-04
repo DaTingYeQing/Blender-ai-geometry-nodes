@@ -1,0 +1,95 @@
+{
+  "idname": "GeometryNodeExtrudeMesh",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate new vertices, edges, or faces from selected elements and move them based on an offset while keeping them connected by their boundary"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Offset Scale",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      },
+      {
+        "identifier": "Individual",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Top",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Side",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "FACES",
+      "enum_items": [
+        {
+          "id": "VERTICES",
+          "name": "Vertices",
+          "description": ""
+        },
+        {
+          "id": "EDGES",
+          "name": "Edges",
+          "description": ""
+        },
+        {
+          "id": "FACES",
+          "name": "Faces",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "VERTICES",
+          "disabled": [
+            "Individual"
+          ]
+        },
+        {
+          "value": "EDGES",
+          "disabled": [
+            "Individual"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh"
+  ]
+}

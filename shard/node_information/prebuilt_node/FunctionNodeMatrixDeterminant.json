@@ -1,0 +1,23 @@
+{
+  "idname": "FunctionNodeMatrixDeterminant",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Matrix",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Determinant",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

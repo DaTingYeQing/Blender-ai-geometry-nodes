@@ -1,0 +1,34 @@
+{
+  "idname": "ShaderNodeCombineRGB",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Deprecated"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "R",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "G",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "B",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Image",
+        "type": "NodeSocketColor"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

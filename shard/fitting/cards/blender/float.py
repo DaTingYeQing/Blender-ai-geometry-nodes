@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """float 卡片：单个标量搜索维度。"""
 
-from ...contract import DIST_CATEGORICAL, DIST_FLOAT, Component
+from ...contract import DIST_CATEGORICAL, DIST_FLOAT, Component, bounds_errors
 from ...errors import ConfigError
 from ._common import pack, param_with
 
@@ -26,12 +26,9 @@ def build(param, spec):
     low, high = float(spec["min"]), float(spec["max"])
     step = spec.get("step")
     log = bool(spec.get("log")) if spec.get("log") is not None else False
-    if low >= high:
-        raise ConfigError("%s 的 min 必须小于 max" % param.identifier)
-    if log and low <= 0:
-        raise ConfigError("%s 开了 log，min 必须大于 0" % param.identifier)
-    if log and step is not None:
-        raise ConfigError("%s 不能同时开 log 和给 step" % param.identifier)
+    problems = bounds_errors(param.identifier, low, high, log=log, step=step)
+    if problems:
+        raise ConfigError(problems[0])
     component = Component(
         key=param.key, type=DIST_FLOAT, low=low, high=high, step=step, log=log
     )

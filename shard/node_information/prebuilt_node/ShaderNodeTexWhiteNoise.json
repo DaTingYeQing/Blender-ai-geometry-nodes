@@ -1,0 +1,76 @@
+{
+  "idname": "ShaderNodeTexWhiteNoise",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Return a random value or color based on an input seed"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "W",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "noise_dimensions": {
+      "type": "ENUM",
+      "default": "1D",
+      "enum_items": [
+        {
+          "id": "1D",
+          "name": "1D",
+          "description": "Use the scalar value W as input"
+        },
+        {
+          "id": "2D",
+          "name": "2D",
+          "description": "Use the 2D vector (X, Y) as input. The Z component is ignored."
+        },
+        {
+          "id": "3D",
+          "name": "3D",
+          "description": "Use the 3D vector (X, Y, Z) as input"
+        },
+        {
+          "id": "4D",
+          "name": "4D",
+          "description": "Use the 4D vector (X, Y, Z, W) as input"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "noise_dimensions",
+      "variants": [
+        {
+          "value": "1D",
+          "disabled": [
+            "Vector"
+          ]
+        },
+        {
+          "value": "4D"
+        }
+      ]
+    }
+  ]
+}

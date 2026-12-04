@@ -1,0 +1,68 @@
+{
+  "idname": "GeometryNodeSetCurveNormal",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set the evaluation mode for curve normals"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Normal",
+        "type": "NodeSocketVectorXYZ",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "MINIMUM_TWIST",
+      "enum_items": [
+        {
+          "id": "MINIMUM_TWIST",
+          "name": "Minimum Twist",
+          "description": "Calculate normals with the smallest twist around the curve tangent across the whole curve"
+        },
+        {
+          "id": "Z_UP",
+          "name": "Z Up",
+          "description": "Calculate normals perpendicular to the Z axis and the curve tangent. If a series of points is vertical, the X axis is used."
+        },
+        {
+          "id": "FREE",
+          "name": "Free",
+          "description": "Use the stored custom normal attribute as the final normals"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "FREE"
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Curve",
+    "GreasePencil"
+  ]
+}

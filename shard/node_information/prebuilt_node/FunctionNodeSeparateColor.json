@@ -1,0 +1,60 @@
+{
+  "idname": "FunctionNodeSeparateColor",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Red",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Green",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Blue",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Alpha",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "RGB",
+      "enum_items": [
+        {
+          "id": "RGB",
+          "name": "RGB",
+          "description": "Use RGB (Red, Green, Blue) color processing"
+        },
+        {
+          "id": "HSV",
+          "name": "HSV",
+          "description": "Use HSV (Hue, Saturation, Value) color processing"
+        },
+        {
+          "id": "HSL",
+          "name": "HSL",
+          "description": "Use HSL (Hue, Saturation, Lightness) color processing"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

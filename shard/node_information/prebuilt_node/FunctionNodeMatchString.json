@@ -1,0 +1,51 @@
+{
+  "idname": "FunctionNodeMatchString",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Key",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Result",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "STARTS_WITH",
+      "enum_items": [
+        {
+          "id": "STARTS_WITH",
+          "name": "Starts With",
+          "description": "True when the first input starts with the second"
+        },
+        {
+          "id": "ENDS_WITH",
+          "name": "Ends With",
+          "description": "True when the first input ends with the second"
+        },
+        {
+          "id": "CONTAINS",
+          "name": "Contains",
+          "description": "True when the first input contains the second as a substring"
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

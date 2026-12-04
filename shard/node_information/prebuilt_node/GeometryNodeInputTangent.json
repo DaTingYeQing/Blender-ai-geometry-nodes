@@ -1,0 +1,26 @@
+{
+  "idname": "GeometryNodeInputTangent",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the direction of curves at each control point"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Tangent",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

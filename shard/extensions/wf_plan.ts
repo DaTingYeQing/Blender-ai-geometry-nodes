@@ -12,11 +12,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { HOME, envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { runPython } from "../lib/run.ts";
-
-const CHANNEL = path.join(SKILLS, "execution", "blender_channel.py");
 
 /** 建组代码：组不存在则新建，已存在则复用；顺带补齐 Group Input / Group Output 两个边界节点 */
 function buildGroupCode(group: string): string {
@@ -28,6 +27,8 @@ function buildGroupCode(group: string): string {
 		'    _ng=bpy.data.node_groups.new(_n,"GeometryNodeTree")',
 		'elif _ng.bl_idname!="GeometryNodeTree":',
 		'    raise RuntimeError("同名数据块已存在但不是几何节点组: "+_n)',
+		// 组还没挂到任何修改器时 user 数为 0，Blender 存盘会把它当孤儿清掉
+		"_ng.use_fake_user=True",
 		'if not any(x.bl_idname=="NodeGroupInput" for x in _ng.nodes):',
 		'    _ng.nodes.new("NodeGroupInput")',
 		'if not any(x.bl_idname=="NodeGroupOutput" for x in _ng.nodes):',
@@ -48,15 +49,16 @@ function buildObjectCode(objectName: string, code: string): string {
 	return lines.join("\n");
 }
 
-/** 在本次 run 的 output 里创建空档 <项目名>.blend（经 blender_channel 开空场景并存盘），返回绝对路径 */
+/** 在本次 run 的 output 里创建空档 <项目名>.blend（经 gateway 开空场景并存盘），返回绝对路径 */
 function createWorkBlend(project: string, env: any, outDir: string, code: string): { path: string; err?: string } {
 	const PY = pythonOf(env);
 	const blend = path.join(outDir, project + ".blend");
-	// 超时略高于 channel 内部默认 120s，让它的文案先说话
-	const res = runPython(env, [CHANNEL, "-e", code, "--read=new", `--save=${blend}`], {
-		cwd: outDir,
-		timeout: 150_000,
-	});
+	// 超时略高于 gateway 内部默认 120s，让它的文案先说话
+	const res = runPython(
+		env,
+		["-m", TOOLKIT.gatewayCli, "-e", code, "--read=new", `--save=${blend}`, `--cwd=${outDir}`],
+		{ cwd: HOME, timeout: 150_000 },
+	);
 	const stdout = (res.stdout ?? "").trim();
 	const stderr = (res.stderr ?? "").trim();
 	if (res.error) {
@@ -72,11 +74,7 @@ function createWorkBlend(project: string, env: any, outDir: string, code: string
 }
 
 const wfPlanTool = defineTool({
-	name: "wf_plan",
-	label: "Workflow Plan",
-	description:
-		TOOL_DESCRIPTIONS.wf_plan,
-	parameters: TOOL_PARAMS.wf_plan,
+	...toolMeta("wf_plan"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
 		const OUT = String(process.env.PI_FLOW_OUTPUT_DIR || "").trim() || workspaceOf(env);

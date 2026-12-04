@@ -19,7 +19,7 @@
   },
 
   "workspace": {
-    "_role": "工作区：.blend / 批次文件 / payload / 生成脚本等运行产物的落盘处（Python 侧经 envcard.WORKSPACE 取；TS 侧直接读本文件）",
+    "_role": "工作区：.blend / 批次文件 / payload / 生成脚本等运行产物的落盘处（Python 侧经 gateway.config.workspace 取；TS 侧直接读本文件）",
     "root": "../workspace"
   },
 

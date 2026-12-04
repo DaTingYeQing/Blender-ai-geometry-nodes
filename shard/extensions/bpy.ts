@@ -10,12 +10,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { HOME, envFor, pythonOf, workspaceOf } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { currentBlend, currentGroup, currentObject } from "../lib/state.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
-const SERVICE_MODULE = "meshkit.service";
+const SERVICE_MODULE = TOOLKIT.meshkitService;
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -213,11 +214,7 @@ function handleProbe(params: Record<string, unknown>, env: any, cwd: string) {
 
 // ============ 工具定义 ============
 const bpyTool = defineTool({
-	name: "bpy",
-	label: "Bpy",
-	description:
-		TOOL_DESCRIPTIONS.bpy,
-	parameters: TOOL_PARAMS.bpy,
+	...toolMeta("bpy"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleProbe(params, envFor(ctx.cwd), ctx.cwd);
 	},

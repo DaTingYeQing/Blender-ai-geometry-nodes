@@ -1,0 +1,23 @@
+{
+  "idname": "FunctionNodeInputString",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "String",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {
+    "string": {
+      "type": "STRING",
+      "default": ""
+    }
+  },
+  "dynamic": []
+}

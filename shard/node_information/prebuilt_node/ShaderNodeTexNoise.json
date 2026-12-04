@@ -1,0 +1,187 @@
+{
+  "idname": "ShaderNodeTexNoise",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate fractal Perlin noise"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "W",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 5.0
+      },
+      {
+        "identifier": "Detail",
+        "type": "NodeSocketFloat",
+        "default": 2.0
+      },
+      {
+        "identifier": "Roughness",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.5
+      },
+      {
+        "identifier": "Lacunarity",
+        "type": "NodeSocketFloat",
+        "default": 2.0
+      },
+      {
+        "identifier": "Offset",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Gain",
+        "type": "NodeSocketFloat",
+        "default": 1.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Distortion",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "noise_dimensions": {
+      "type": "ENUM",
+      "default": "1D",
+      "enum_items": [
+        {
+          "id": "1D",
+          "name": "1D",
+          "description": "Use the scalar value W as input"
+        },
+        {
+          "id": "2D",
+          "name": "2D",
+          "description": "Use the 2D vector (X, Y) as input. The Z component is ignored."
+        },
+        {
+          "id": "3D",
+          "name": "3D",
+          "description": "Use the 3D vector (X, Y, Z) as input"
+        },
+        {
+          "id": "4D",
+          "name": "4D",
+          "description": "Use the 4D vector (X, Y, Z, W) as input"
+        }
+      ]
+    },
+    "noise_type": {
+      "type": "ENUM",
+      "default": "MULTIFRACTAL",
+      "enum_items": [
+        {
+          "id": "MULTIFRACTAL",
+          "name": "Multifractal",
+          "description": "More uneven result (varies with location), more similar to a real terrain"
+        },
+        {
+          "id": "RIDGED_MULTIFRACTAL",
+          "name": "Ridged Multifractal",
+          "description": "Create sharp peaks"
+        },
+        {
+          "id": "HYBRID_MULTIFRACTAL",
+          "name": "Hybrid Multifractal",
+          "description": "Create peaks and valleys with different roughness values"
+        },
+        {
+          "id": "FBM",
+          "name": "fBM",
+          "description": "The standard fractal Perlin noise"
+        },
+        {
+          "id": "HETERO_TERRAIN",
+          "name": "Hetero Terrain",
+          "description": "Similar to Hybrid Multifractal creates a heterogeneous terrain, but with the likeness of river channels"
+        }
+      ]
+    },
+    "normalize": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [
+    {
+      "property": "noise_dimensions",
+      "variants": [
+        {
+          "value": "1D",
+          "disabled": [
+            "Vector",
+            "Offset",
+            "Gain"
+          ]
+        },
+        {
+          "value": "4D",
+          "disabled": [
+            "Offset",
+            "Gain"
+          ]
+        }
+      ]
+    },
+    {
+      "property": "noise_type",
+      "variants": [
+        {
+          "value": "RIDGED_MULTIFRACTAL",
+          "disabled": [
+            "Vector"
+          ]
+        },
+        {
+          "value": "HYBRID_MULTIFRACTAL",
+          "disabled": [
+            "Vector"
+          ]
+        },
+        {
+          "value": "HETERO_TERRAIN",
+          "disabled": [
+            "Vector",
+            "Gain"
+          ]
+        }
+      ]
+    }
+  ]
+}

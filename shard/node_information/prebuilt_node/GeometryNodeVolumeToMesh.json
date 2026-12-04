@@ -1,0 +1,88 @@
+{
+  "idname": "GeometryNodeVolumeToMesh",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a mesh on the \"surface\" of a volume"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Volume",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Voxel Size",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.30000001192092896,
+        "enabled": false
+      },
+      {
+        "identifier": "Voxel Amount",
+        "type": "NodeSocketFloat",
+        "default": 64.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Threshold",
+        "type": "NodeSocketFloat",
+        "default": 0.10000000149011612
+      },
+      {
+        "identifier": "Adaptivity",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "resolution_mode": {
+      "type": "ENUM",
+      "default": "GRID",
+      "enum_items": [
+        {
+          "id": "GRID",
+          "name": "Grid",
+          "description": "Use resolution of the volume grid"
+        },
+        {
+          "id": "VOXEL_AMOUNT",
+          "name": "Amount",
+          "description": "Desired number of voxels along one axis"
+        },
+        {
+          "id": "VOXEL_SIZE",
+          "name": "Size",
+          "description": "Desired voxel side length"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "resolution_mode",
+      "variants": [
+        {
+          "value": "VOXEL_AMOUNT",
+          "disabled": [
+            "Voxel Size"
+          ]
+        },
+        {
+          "value": "VOXEL_SIZE",
+          "disabled": [
+            "Voxel Amount"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Volume"
+  ]
+}

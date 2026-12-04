@@ -1,0 +1,70 @@
+{
+  "idname": "GeometryNodeCurveHandleTypeSelection",
+  "identity": {
+    "category": "几何节点",
+    "description": "Provide a selection based on the handle types of Bézier control points"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "handle_type": {
+      "type": "ENUM",
+      "default": "FREE",
+      "enum_items": [
+        {
+          "id": "FREE",
+          "name": "Free",
+          "description": "The handle can be moved anywhere, and doesn't influence the point's other handle"
+        },
+        {
+          "id": "AUTO",
+          "name": "Auto",
+          "description": "The location is automatically calculated to be smooth"
+        },
+        {
+          "id": "VECTOR",
+          "name": "Vector",
+          "description": "The location is calculated to point to the next/previous control point"
+        },
+        {
+          "id": "ALIGN",
+          "name": "Align",
+          "description": "The location is constrained to point in the opposite direction as the other handle"
+        }
+      ]
+    },
+    "mode": {
+      "type": "ENUM",
+      "default": "",
+      "enum_items": [
+        {
+          "id": "LEFT",
+          "name": "Left",
+          "description": "Use the left handles"
+        },
+        {
+          "id": "RIGHT",
+          "name": "Right",
+          "description": "Use the right handles"
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

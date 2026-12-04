@@ -1,0 +1,27 @@
+{
+  "idname": "GeometryNodeInputCurveTilt",
+  "identity": {
+    "category": "几何节点",
+    "description": "Retrieve the angle at each control point used to twist the curve's normal around its tangent"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Tilt",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

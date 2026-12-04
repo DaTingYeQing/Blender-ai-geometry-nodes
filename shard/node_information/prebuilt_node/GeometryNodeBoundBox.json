@@ -1,0 +1,44 @@
+{
+  "idname": "GeometryNodeBoundBox",
+  "identity": {
+    "category": "几何节点",
+    "description": "Calculate the limits of a geometry's positions and generate a box mesh with those dimensions"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Use Radius",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Bounding Box",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Min",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Max",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

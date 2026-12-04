@@ -1,0 +1,26 @@
+{
+  "idname": "FunctionNodeTransformDirection",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Direction",
+        "type": "NodeSocketVectorXYZ"
+      },
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Direction",
+        "type": "NodeSocketVectorXYZ"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

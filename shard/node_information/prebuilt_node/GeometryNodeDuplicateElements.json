@@ -1,0 +1,83 @@
+{
+  "idname": "GeometryNodeDuplicateElements",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate an arbitrary number copies of each selected input element"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Amount",
+        "type": "NodeSocketInt",
+        "default": 1
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Duplicate Index",
+        "type": "NodeSocketInt",
+        "default": 0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "domain": {
+      "type": "ENUM",
+      "default": "POINT",
+      "enum_items": [
+        {
+          "id": "POINT",
+          "name": "Point",
+          "description": ""
+        },
+        {
+          "id": "EDGE",
+          "name": "Edge",
+          "description": ""
+        },
+        {
+          "id": "FACE",
+          "name": "Face",
+          "description": ""
+        },
+        {
+          "id": "SPLINE",
+          "name": "Spline",
+          "description": ""
+        },
+        {
+          "id": "LAYER",
+          "name": "Layer",
+          "description": ""
+        },
+        {
+          "id": "INSTANCE",
+          "name": "Instance",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

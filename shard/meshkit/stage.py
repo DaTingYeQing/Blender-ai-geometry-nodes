@@ -149,20 +149,25 @@ def _piece_row(index: int, piece: trimesh.Trimesh) -> dict:
     }
 
 
-def _summarize(value) -> dict:
+def classify(value):
+    """把阶段输出归一成 (kind, payload)，校验与报错只此一份（viewer 也走它）。
+
+    kind："pointcloud"（payload 是 Nx3 ndarray）/ "mesh"（Trimesh）/
+    "mesh_list"（list[Trimesh]）。
+    """
     if isinstance(value, np.ndarray):
         points = np.asarray(value, dtype=float)
         if points.ndim != 2 or points.shape[1] != 3:
             raise ProbeError(f"ndarray 必须是 (N,3)，实际 {points.shape}")
         if len(points) == 0:
             raise ProbeError("阶段输出是空点云")
-        return {
-            "kind": "pointcloud",
-            "summary": pointcloud_summary(trimesh.PointCloud(points)),
-        }
+        return "pointcloud", points
 
     if isinstance(value, trimesh.PointCloud):
-        return {"kind": "pointcloud", "summary": pointcloud_summary(value)}
+        points = np.asarray(value.vertices, dtype=float)
+        if len(points) == 0:
+            raise ProbeError("阶段输出是空点云")
+        return "pointcloud", points
 
     if isinstance(value, (list, tuple)):
         items = list(value)
@@ -175,21 +180,39 @@ def _summarize(value) -> dict:
                 raise ProbeError(
                     f"列表第 {index} 项是 {type(item).__name__}，不是 Trimesh/PolyData"
                 )
+            if mesh.is_empty:
+                raise ProbeError(f"列表第 {index} 项是空网格")
             meshes.append(mesh)
-        merged = trimesh.util.concatenate(meshes)
-        summary = mesh_summary(merged)
-        summary["n_pieces"] = len(meshes)
-        return {
-            "kind": "mesh_list",
-            "summary": summary,
-            "pieces": [_piece_row(i, mesh) for i, mesh in enumerate(meshes)],
-        }
+        return "mesh_list", meshes
 
     mesh = _to_mesh(value)
     if mesh is not None:
-        return {"kind": "mesh", "summary": mesh_summary(mesh)}
+        if mesh.is_empty:
+            raise ProbeError("阶段输出是空网格")
+        return "mesh", mesh
 
     raise ProbeError(f"不认识的阶段输出类型 {type(value).__name__}；只支持 {_KINDS}")
+
+
+def _summarize(value) -> dict:
+    kind, payload = classify(value)
+    if kind == "pointcloud":
+        return {
+            "kind": "pointcloud",
+            "summary": pointcloud_summary(trimesh.PointCloud(payload)),
+        }
+
+    if kind == "mesh_list":
+        merged = trimesh.util.concatenate(payload)
+        summary = mesh_summary(merged)
+        summary["n_pieces"] = len(payload)
+        return {
+            "kind": "mesh_list",
+            "summary": summary,
+            "pieces": [_piece_row(i, mesh) for i, mesh in enumerate(payload)],
+        }
+
+    return {"kind": "mesh", "summary": mesh_summary(payload)}
 
 
 def _preview(kind: str, summary: dict) -> dict:

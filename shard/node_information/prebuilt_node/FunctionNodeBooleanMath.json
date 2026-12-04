@@ -1,0 +1,94 @@
+{
+  "idname": "FunctionNodeBooleanMath",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Boolean",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Boolean_001",
+        "type": "NodeSocketBool",
+        "name": "Boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Boolean",
+        "type": "NodeSocketBool",
+        "default": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "operation": {
+      "type": "ENUM",
+      "default": "AND",
+      "enum_items": [
+        {
+          "id": "AND",
+          "name": "And",
+          "description": "True when both inputs are true"
+        },
+        {
+          "id": "OR",
+          "name": "Or",
+          "description": "True when at least one input is true"
+        },
+        {
+          "id": "NOT",
+          "name": "Not",
+          "description": "Opposite of the input"
+        },
+        {
+          "id": "NAND",
+          "name": "Not And",
+          "description": "True when at least one input is false"
+        },
+        {
+          "id": "NOR",
+          "name": "Nor",
+          "description": "True when both inputs are false"
+        },
+        {
+          "id": "XNOR",
+          "name": "Equal",
+          "description": "True when both inputs are equal (exclusive nor)"
+        },
+        {
+          "id": "XOR",
+          "name": "Not Equal",
+          "description": "True when both inputs are different (exclusive or)"
+        },
+        {
+          "id": "IMPLY",
+          "name": "Imply",
+          "description": "True unless the first input is true and the second is false"
+        },
+        {
+          "id": "NIMPLY",
+          "name": "Subtract",
+          "description": "True when the first input is true and the second is false (not imply)"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "operation",
+      "variants": [
+        {
+          "value": "NOT",
+          "disabled": [
+            "Boolean_001"
+          ]
+        }
+      ]
+    }
+  ]
+}

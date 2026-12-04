@@ -1,0 +1,98 @@
+{
+  "idname": "ShaderNodeTexGabor",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate Gabor noise"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 5.0
+      },
+      {
+        "identifier": "Frequency",
+        "type": "NodeSocketFloat",
+        "default": 2.0
+      },
+      {
+        "identifier": "Anisotropy",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      },
+      {
+        "identifier": "Orientation 2D",
+        "type": "NodeSocketFloatAngle",
+        "name": "Orientation",
+        "default": 0.7853981852531433
+      },
+      {
+        "identifier": "Orientation 3D",
+        "type": "NodeSocketVectorDirection",
+        "name": "Orientation",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Phase",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Intensity",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "gabor_type": {
+      "type": "ENUM",
+      "default": "2D",
+      "enum_items": [
+        {
+          "id": "2D",
+          "name": "2D",
+          "description": "Use the 2D vector (X, Y) as input. The Z component is ignored."
+        },
+        {
+          "id": "3D",
+          "name": "3D",
+          "description": "Use the 3D vector (X, Y, Z) as input"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "gabor_type",
+      "variants": [
+        {
+          "value": "3D",
+          "disabled": [
+            "Orientation 2D"
+          ]
+        }
+      ]
+    }
+  ]
+}

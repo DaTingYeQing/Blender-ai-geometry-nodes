@@ -1,0 +1,23 @@
+{
+  "idname": "ShaderNodeUVAlongStroke",
+  "identity": {
+    "category": "着色器节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "UV",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "use_tips": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": []
+}

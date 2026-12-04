@@ -1,0 +1,83 @@
+{
+  "idname": "GeometryNodeGizmoDial",
+  "identity": {
+    "category": "几何节点",
+    "description": "Show a dial gizmo in the viewport for a value"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Value",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "is_multi_input": true
+      },
+      {
+        "identifier": "Position",
+        "type": "NodeSocketVectorTranslation"
+      },
+      {
+        "identifier": "Up",
+        "type": "NodeSocketVectorXYZ"
+      },
+      {
+        "identifier": "Screen Space",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Radius",
+        "type": "NodeSocketFloat",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "color_id": {
+      "type": "ENUM",
+      "default": "PRIMARY",
+      "enum_items": [
+        {
+          "id": "PRIMARY",
+          "name": "Primary",
+          "description": ""
+        },
+        {
+          "id": "SECONDARY",
+          "name": "Secondary",
+          "description": ""
+        },
+        {
+          "id": "X",
+          "name": "X",
+          "description": ""
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "description": ""
+        },
+        {
+          "id": "Z",
+          "name": "Z",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

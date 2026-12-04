@@ -1,0 +1,31 @@
+{
+  "idname": "GeometryNodeFlipFaces",
+  "identity": {
+    "category": "几何节点",
+    "description": "Reverse the order of the vertices and edges of selected faces, flipping their normal direction"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Mesh",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh"
+  ]
+}

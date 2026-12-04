@@ -1,0 +1,26 @@
+{
+  "idname": "GeometryNodeDeformCurvesOnSurface",
+  "identity": {
+    "category": "几何节点",
+    "description": "Translate and rotate curves based on changes between the object's original and evaluated surface mesh"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Curves",
+        "type": "NodeSocketGeometry"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curves",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Curve"
+  ]
+}

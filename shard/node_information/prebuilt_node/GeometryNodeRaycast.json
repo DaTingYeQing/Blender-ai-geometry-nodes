@@ -1,0 +1,209 @@
+{
+  "idname": "GeometryNodeRaycast",
+  "identity": {
+    "category": "几何节点",
+    "description": "Cast rays from the context geometry onto a target geometry, and retrieve information from each hit point"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Target Geometry",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Attribute",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Source Position",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Ray Direction",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Ray Length",
+        "type": "NodeSocketFloatDistance",
+        "default": 100.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Is Hit",
+        "type": "NodeSocketBool",
+        "default": false
+      },
+      {
+        "identifier": "Hit Position",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Hit Normal",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Hit Distance",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Attribute",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mapping": {
+      "type": "ENUM",
+      "default": "INTERPOLATED",
+      "enum_items": [
+        {
+          "id": "INTERPOLATED",
+          "name": "Interpolated",
+          "description": "Interpolate the attribute from the corners of the hit face"
+        },
+        {
+          "id": "NEAREST",
+          "name": "Nearest",
+          "description": "Use the attribute value of the closest mesh element"
+        }
+      ]
+    },
+    "data_type": {
+      "type": "ENUM",
+      "default": "FLOAT",
+      "enum_items": [
+        {
+          "id": "FLOAT",
+          "name": "Float",
+          "description": "Floating-point value"
+        },
+        {
+          "id": "INT",
+          "name": "Integer",
+          "description": "32-bit integer"
+        },
+        {
+          "id": "FLOAT_VECTOR",
+          "name": "Vector",
+          "description": "3D vector with floating-point values"
+        },
+        {
+          "id": "FLOAT_COLOR",
+          "name": "Color",
+          "description": "RGBA color with 32-bit floating-point values"
+        },
+        {
+          "id": "BYTE_COLOR",
+          "name": "Byte Color",
+          "description": "RGBA color with 8-bit positive integer values"
+        },
+        {
+          "id": "STRING",
+          "name": "String",
+          "description": "Text string"
+        },
+        {
+          "id": "BOOLEAN",
+          "name": "Boolean",
+          "description": "True or false"
+        },
+        {
+          "id": "FLOAT2",
+          "name": "2D Vector",
+          "description": "2D vector with floating-point values"
+        },
+        {
+          "id": "INT8",
+          "name": "8-Bit Integer",
+          "description": "Smaller integer with a range from -128 to 127"
+        },
+        {
+          "id": "INT16_2D",
+          "name": "2D 16-Bit Integer Vector",
+          "description": "16-bit signed integer vector"
+        },
+        {
+          "id": "INT32_2D",
+          "name": "2D Integer Vector",
+          "description": "32-bit signed integer vector"
+        },
+        {
+          "id": "QUATERNION",
+          "name": "Quaternion",
+          "description": "Floating point quaternion rotation"
+        },
+        {
+          "id": "FLOAT4X4",
+          "name": "4x4 Matrix",
+          "description": "Floating point matrix"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "data_type",
+      "variants": [
+        {
+          "value": "INT",
+          "changed": {
+            "Attribute": {
+              "type": "NodeSocketInt"
+            }
+          }
+        },
+        {
+          "value": "FLOAT_VECTOR",
+          "changed": {
+            "Attribute": {
+              "type": "NodeSocketVector",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "FLOAT_COLOR",
+          "changed": {
+            "Attribute": {
+              "type": "NodeSocketColor",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "BOOLEAN",
+          "changed": {
+            "Attribute": {
+              "type": "NodeSocketBool"
+            }
+          }
+        },
+        {
+          "value": "QUATERNION",
+          "changed": {
+            "Attribute": {
+              "type": "NodeSocketRotation",
+              "default": null
+            }
+          }
+        },
+        {
+          "value": "FLOAT4X4",
+          "changed": {
+            "Attribute": {
+              "type": "NodeSocketMatrix",
+              "default": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh"
+  ]
+}

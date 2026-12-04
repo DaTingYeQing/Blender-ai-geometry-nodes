@@ -1,0 +1,111 @@
+{
+  "idname": "ShaderNodeTexBrick",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate a procedural texture producing bricks"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Color1",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Color2",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Mortar",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 5.0
+      },
+      {
+        "identifier": "Mortar Size",
+        "type": "NodeSocketFloat",
+        "default": 0.019999999552965164
+      },
+      {
+        "identifier": "Mortar Smooth",
+        "type": "NodeSocketFloat",
+        "default": 0.10000000149011612
+      },
+      {
+        "identifier": "Bias",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Brick Width",
+        "type": "NodeSocketFloat",
+        "default": 0.5
+      },
+      {
+        "identifier": "Row Height",
+        "type": "NodeSocketFloat",
+        "default": 0.25
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Fac",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "offset_frequency": {
+      "type": "INT",
+      "default": 2,
+      "default_array": null,
+      "step": 1,
+      "soft_min": 1,
+      "soft_max": 99
+    },
+    "squash_frequency": {
+      "type": "INT",
+      "default": 2,
+      "default_array": null,
+      "step": 1,
+      "soft_min": 1,
+      "soft_max": 99
+    },
+    "offset": {
+      "type": "FLOAT",
+      "default": 0.5,
+      "default_array": null,
+      "step": 10.0,
+      "soft_min": 0.0,
+      "soft_max": 1.0
+    },
+    "squash": {
+      "type": "FLOAT",
+      "default": 1.0,
+      "default_array": null,
+      "step": 10.0,
+      "soft_min": 0.0,
+      "soft_max": 99.0
+    }
+  },
+  "dynamic": []
+}

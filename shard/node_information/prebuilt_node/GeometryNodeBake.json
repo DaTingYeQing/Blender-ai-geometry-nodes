@@ -1,0 +1,46 @@
+{
+  "idname": "GeometryNodeBake",
+  "identity": {
+    "category": "几何节点",
+    "description": "Cache the incoming data so that it can be used without recomputation"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Item_0",
+        "type": "NodeSocketGeometry",
+        "name": "Geometry"
+      },
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Item_0",
+        "type": "NodeSocketGeometry",
+        "name": "Geometry"
+      },
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "bake_items": {
+      "type": "COLLECTION",
+      "readonly": true
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

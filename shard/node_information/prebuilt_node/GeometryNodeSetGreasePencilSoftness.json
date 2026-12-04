@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeSetGreasePencilSoftness",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set softness attribute on Grease Pencil geometry"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Softness",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Grease Pencil",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "GreasePencil"
+  ]
+}

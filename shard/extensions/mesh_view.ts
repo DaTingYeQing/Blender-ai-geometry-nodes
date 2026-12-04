@@ -13,10 +13,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { HOME, envFor, pyEnv, pythonOf, workspaceOf } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
-const SERVICE_MODULE = "meshkit.viewer";
+const SERVICE_MODULE = TOOLKIT.meshkitViewer;
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -123,11 +124,7 @@ async function handleView(params: Record<string, unknown>, env: any, cwd: string
 
 // ============ 工具定义 ============
 const meshViewTool = defineTool({
-	name: "mesh_view",
-	label: "Mesh View",
-	description:
-		TOOL_DESCRIPTIONS.mesh_view,
-	parameters: TOOL_PARAMS.mesh_view,
+	...toolMeta("mesh_view"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleView(params, envFor(ctx.cwd), ctx.cwd);
 	},

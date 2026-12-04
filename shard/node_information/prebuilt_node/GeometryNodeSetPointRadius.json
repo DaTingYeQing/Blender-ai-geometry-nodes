@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeSetPointRadius",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set the display size of point cloud points"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Radius",
+        "type": "NodeSocketFloatDistance",
+        "default": 0.05000000074505806
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Points",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "PointCloud"
+  ]
+}

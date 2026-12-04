@@ -1,0 +1,150 @@
+{
+  "idname": "ShaderNodeTexPointDensity",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate a volumetric point for each particle or vertex of another object"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Density",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      }
+    ]
+  },
+  "runtime_properties": {
+    "object": {
+      "type": "POINTER"
+    },
+    "point_source": {
+      "type": "ENUM",
+      "default": "PARTICLE_SYSTEM",
+      "enum_items": [
+        {
+          "id": "PARTICLE_SYSTEM",
+          "name": "Particle System",
+          "description": "Generate point density from a particle system"
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object Vertices",
+          "description": "Generate point density from an object's vertices"
+        }
+      ]
+    },
+    "particle_system": {
+      "type": "POINTER"
+    },
+    "resolution": {
+      "type": "INT",
+      "default": 0,
+      "default_array": null,
+      "step": 1,
+      "soft_min": 1,
+      "soft_max": 32768
+    },
+    "radius": {
+      "type": "FLOAT",
+      "default": 0.0,
+      "default_array": null,
+      "step": 10.0,
+      "soft_min": 0.0010000000474974513,
+      "soft_max": 3.4028234663852886e+38
+    },
+    "space": {
+      "type": "ENUM",
+      "default": "OBJECT",
+      "enum_items": [
+        {
+          "id": "OBJECT",
+          "name": "Object Space",
+          "description": ""
+        },
+        {
+          "id": "WORLD",
+          "name": "World Space",
+          "description": ""
+        }
+      ]
+    },
+    "interpolation": {
+      "type": "ENUM",
+      "default": "Linear",
+      "enum_items": [
+        {
+          "id": "Closest",
+          "name": "Closest",
+          "description": "No interpolation (sample closest texel)"
+        },
+        {
+          "id": "Linear",
+          "name": "Linear",
+          "description": "Linear interpolation"
+        },
+        {
+          "id": "Cubic",
+          "name": "Cubic",
+          "description": "Cubic interpolation"
+        }
+      ]
+    },
+    "particle_color_source": {
+      "type": "ENUM",
+      "default": "PARTICLE_AGE",
+      "enum_items": [
+        {
+          "id": "PARTICLE_AGE",
+          "name": "Particle Age",
+          "description": "Lifetime mapped as 0.0 to 1.0 intensity"
+        },
+        {
+          "id": "PARTICLE_SPEED",
+          "name": "Particle Speed",
+          "description": "Particle speed (absolute magnitude of velocity) mapped as 0.0 to 1.0 intensity"
+        },
+        {
+          "id": "PARTICLE_VELOCITY",
+          "name": "Particle Velocity",
+          "description": "XYZ velocity mapped to RGB colors"
+        }
+      ]
+    },
+    "vertex_color_source": {
+      "type": "ENUM",
+      "default": "VERTEX_COLOR",
+      "enum_items": [
+        {
+          "id": "VERTEX_COLOR",
+          "name": "Vertex Color",
+          "description": "Vertex color layer"
+        },
+        {
+          "id": "VERTEX_WEIGHT",
+          "name": "Vertex Weight",
+          "description": "Vertex group weight"
+        },
+        {
+          "id": "VERTEX_NORMAL",
+          "name": "Vertex Normal",
+          "description": "XYZ normal vector mapped to RGB colors"
+        }
+      ]
+    },
+    "vertex_attribute_name": {
+      "type": "STRING",
+      "default": ""
+    }
+  },
+  "dynamic": []
+}

@@ -1,0 +1,34 @@
+{
+  "idname": "ShaderNodeCombineHSV",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Deprecated"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "H",
+        "type": "NodeSocketFloatUnsigned",
+        "default": 0.0
+      },
+      {
+        "identifier": "S",
+        "type": "NodeSocketFloatUnsigned",
+        "default": 0.0
+      },
+      {
+        "identifier": "V",
+        "type": "NodeSocketFloatUnsigned",
+        "default": 0.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

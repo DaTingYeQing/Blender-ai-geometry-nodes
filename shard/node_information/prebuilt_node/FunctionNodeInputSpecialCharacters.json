@@ -1,0 +1,23 @@
+{
+  "idname": "FunctionNodeInputSpecialCharacters",
+  "identity": {
+    "category": "函数/数学节点"
+  },
+  "runtime_sockets": {
+    "inputs": [],
+    "outputs": [
+      {
+        "identifier": "Line Break",
+        "type": "NodeSocketString",
+        "default": ""
+      },
+      {
+        "identifier": "Tab",
+        "type": "NodeSocketString",
+        "default": ""
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": []
+}

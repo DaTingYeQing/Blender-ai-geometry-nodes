@@ -1,0 +1,36 @@
+{
+  "idname": "GeometryNodeSeparateBundle",
+  "identity": {
+    "category": "几何节点",
+    "description": "Split a bundle into multiple sockets."
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Bundle",
+        "type": "NodeSocketBundle"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "__extend__",
+        "type": "NodeSocketVirtual"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "bundle_items": {
+      "type": "COLLECTION",
+      "readonly": true
+    }
+  },
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

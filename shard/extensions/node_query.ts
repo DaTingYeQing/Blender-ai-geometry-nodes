@@ -7,12 +7,13 @@
 
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { envFor, pythonOf, workspaceOf, SKILLS } from "../lib/env.ts";
-import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOLKIT } from "../lib/toolkit.ts";
+import { toolMeta } from "../lib/schema/fields.ts";
 import { runPython } from "../lib/run.ts";
 import { errRes, okRes } from "../lib/result.ts";
 
-const QRY = path.join(SKILLS, "node_information");
+const QRY = TOOLKIT.nodeInfo;
 
 // 统一校验：只排除控制字符
 const ARG_RE = /^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{1,200}$/;
@@ -37,11 +38,7 @@ function runQuery(script: string, arg: string, env: any) {
 
 // 不知道节点叫什么名 → 用词找它的 idname
 const nodeFindTool = defineTool({
-	name: "node_find",
-	label: "Node Find",
-	description:
-		TOOL_DESCRIPTIONS.node_find,
-	parameters: TOOL_PARAMS.node_find,
+	...toolMeta("node_find"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return runQuery("node_id_search.py", ((params.keyword ?? "") as string).trim(), envFor(ctx.cwd));
 	},
@@ -49,11 +46,7 @@ const nodeFindTool = defineTool({
 
 // 拿到 idname → 直接返回这个节点的预生成精简 JSON
 const nodeFullTool = defineTool({
-	name: "node_full",
-	label: "Node Full",
-	description:
-		TOOL_DESCRIPTIONS.node_full,
-	parameters: TOOL_PARAMS.node_full,
+	...toolMeta("node_full"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return runQuery("node_full_export.py", ((params.idname ?? "") as string).trim(), envFor(ctx.cwd));
 	},

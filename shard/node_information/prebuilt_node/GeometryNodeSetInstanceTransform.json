@@ -1,0 +1,40 @@
+{
+  "idname": "GeometryNodeSetInstanceTransform",
+  "identity": {
+    "category": "几何节点",
+    "description": "Set the transformation matrix of every instance"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Selection",
+        "type": "NodeSocketBool",
+        "default": true
+      },
+      {
+        "identifier": "Transform",
+        "type": "NodeSocketMatrix"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Instances",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

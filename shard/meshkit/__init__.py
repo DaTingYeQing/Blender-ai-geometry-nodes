@@ -3,7 +3,6 @@
 
 - stats.py            纯字段计算（trimesh / pyvista / manifold3d），不碰 bpy
 - blender_export.py   Blender 内的几何导出（改接组输出 / Realize / 恢复）
-- env.py              blender.exe 的唯一定位入口
 - export_by_name.py   Blender 侧的一次性导出脚本
 
 对外 API 保持不变：
@@ -14,25 +13,11 @@
 import json
 import os
 import re
-import subprocess
 import tempfile
 
-from .env import blender_exe
+import gateway
+
 from .stats import SUPPORTED, load_mesh, mesh_summary, pointcloud_summary  # noqa: F401
-
-BLENDER_EXE = blender_exe()
-_OWN_DIR = os.path.dirname(os.path.abspath(__file__))
-EXPORT_SCRIPT = os.path.join(_OWN_DIR, "export_by_name.py")
-
-
-def _require_blender_exe() -> str:
-    exe = (BLENDER_EXE or "").strip() or blender_exe()
-    if exe and os.path.isfile(exe):
-        return exe
-    raise RuntimeError(
-        "找不到 blender.exe 的路径。\n"
-        "请检查环境变量 BLENDER_EXE，或 shard/py_environment.json 里的 blender.exe。"
-    )
 
 
 RESULT_PREFIX = "RESULT "
@@ -78,35 +63,37 @@ def export_from_blender(
         # 每次调用独占一个临时目录，避免同名物体并发互相覆盖。
         out_path = os.path.join(tempfile.mkdtemp(prefix="meshkit_"), "mesh.ply")
 
-    cmd = [
-        _require_blender_exe(), "--background", "--python", EXPORT_SCRIPT, "--",
-        blend_path, object_name, modifier_name, node_name, out_path,
-    ]
-    if frame is not None:
-        cmd.append(str(int(frame)))
-    try:
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=300,
-            encoding="utf-8", errors="replace",
-        )
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(
-            f"Blender 导出超时（300 秒），可能场景过大或 Blender 卡住: {blend_path}"
-        )
-
-    combined = (result.stdout or "") + (result.stderr or "")
-    if result.returncode != 0 or "Traceback (most recent call last)" in combined:
+    # 经总端进 Blender：脚本自己 open_mainfile，所以总端开空场景、不存盘，
+    # blend 等作为业务字段交给 op=export（op→钩子脚本的映射在 gateway.catalog）。
+    channel = gateway.call(
+        "export",
+        {
+            "blend": blend_path,
+            "object": object_name,
+            "modifier": modifier_name,
+            "node": node_name,
+            "out": out_path,
+            "frame": frame,
+        },
+        blend="new",
+        save=False,
+        timeout=300,
+    )
+    if not channel.get("ok"):
+        combined = ((channel.get("stdout") or "") + (channel.get("stderr") or "")).strip()
         raise RuntimeError(
             f"Blender 导出失败: {blend_path} / '{object_name}'\n"
-            f"（Blender 退出码 {result.returncode}，但它脚本异常时也可能返回 0，看 traceback 才准）\n"
-            f"{result.stdout}\n{result.stderr}"
+            f"（通道退出码 {channel.get('exit_code')}）\n"
+            f"{combined or channel.get('error') or '(无输出)'}"
         )
 
-    payload = _parse_result(result.stdout)
+    payload = channel.get("result")
+    if not isinstance(payload, dict):
+        payload = _parse_result(channel.get("stdout") or "")
     if payload is None:
         raise RuntimeError(
             "Blender 没有返回结果行（RESULT ...），无法判断导出结果。\n"
-            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+            f"stdout:\n{channel.get('stdout')}\nstderr:\n{channel.get('stderr')}"
         )
 
     files = {

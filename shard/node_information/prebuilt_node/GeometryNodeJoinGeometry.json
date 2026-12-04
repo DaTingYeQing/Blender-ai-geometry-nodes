@@ -1,0 +1,32 @@
+{
+  "idname": "GeometryNodeJoinGeometry",
+  "identity": {
+    "category": "几何节点",
+    "description": "Merge separately generated geometries into a single one"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry",
+        "is_multi_input": true
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

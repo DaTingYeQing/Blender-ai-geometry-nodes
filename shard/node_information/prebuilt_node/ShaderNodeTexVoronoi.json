@@ -1,0 +1,236 @@
+{
+  "idname": "ShaderNodeTexVoronoi",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Generate Worley noise based on the distance to random points. Typically used to generate "
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "W",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Scale",
+        "type": "NodeSocketFloat",
+        "default": 5.0
+      },
+      {
+        "identifier": "Detail",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Roughness",
+        "type": "NodeSocketFloatFactor",
+        "default": 0.5
+      },
+      {
+        "identifier": "Lacunarity",
+        "type": "NodeSocketFloat",
+        "default": 2.0
+      },
+      {
+        "identifier": "Smoothness",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Exponent",
+        "type": "NodeSocketFloat",
+        "default": 0.5,
+        "enabled": false
+      },
+      {
+        "identifier": "Randomness",
+        "type": "NodeSocketFloatFactor",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Distance",
+        "type": "NodeSocketFloat",
+        "default": 0.0
+      },
+      {
+        "identifier": "Color",
+        "type": "NodeSocketColor"
+      },
+      {
+        "identifier": "Position",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "W",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      },
+      {
+        "identifier": "Radius",
+        "type": "NodeSocketFloat",
+        "default": 0.0,
+        "enabled": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "texture_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "color_mapping": {
+      "type": "POINTER",
+      "readonly": true
+    },
+    "voronoi_dimensions": {
+      "type": "ENUM",
+      "default": "1D",
+      "enum_items": [
+        {
+          "id": "1D",
+          "name": "1D",
+          "description": "Use the scalar value W as input"
+        },
+        {
+          "id": "2D",
+          "name": "2D",
+          "description": "Use the 2D vector (X, Y) as input. The Z component is ignored."
+        },
+        {
+          "id": "3D",
+          "name": "3D",
+          "description": "Use the 3D vector (X, Y, Z) as input"
+        },
+        {
+          "id": "4D",
+          "name": "4D",
+          "description": "Use the 4D vector (X, Y, Z, W) as input"
+        }
+      ]
+    },
+    "distance": {
+      "type": "ENUM",
+      "default": "EUCLIDEAN",
+      "enum_items": [
+        {
+          "id": "EUCLIDEAN",
+          "name": "Euclidean",
+          "description": "Euclidean distance"
+        },
+        {
+          "id": "MANHATTAN",
+          "name": "Manhattan",
+          "description": "Manhattan distance"
+        },
+        {
+          "id": "CHEBYCHEV",
+          "name": "Chebychev",
+          "description": "Chebychev distance"
+        },
+        {
+          "id": "MINKOWSKI",
+          "name": "Minkowski",
+          "description": "Minkowski distance"
+        }
+      ]
+    },
+    "feature": {
+      "type": "ENUM",
+      "default": "F1",
+      "enum_items": [
+        {
+          "id": "F1",
+          "name": "F1",
+          "description": "Computes the distance to the closest point as well as its position and color"
+        },
+        {
+          "id": "F2",
+          "name": "F2",
+          "description": "Computes the distance to the second closest point as well as its position and color"
+        },
+        {
+          "id": "SMOOTH_F1",
+          "name": "Smooth F1",
+          "description": "Smoothed version of F1. Weighted sum of neighbor voronoi cells."
+        },
+        {
+          "id": "DISTANCE_TO_EDGE",
+          "name": "Distance to Edge",
+          "description": "Computes the distance to the edge of the voronoi cell"
+        },
+        {
+          "id": "N_SPHERE_RADIUS",
+          "name": "N-Sphere Radius",
+          "description": "Computes the radius of the n-sphere inscribed in the voronoi cell"
+        }
+      ]
+    },
+    "normalize": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [
+    {
+      "property": "voronoi_dimensions",
+      "variants": [
+        {
+          "value": "1D",
+          "disabled": [
+            "Vector",
+            "Smoothness",
+            "Exponent"
+          ]
+        },
+        {
+          "value": "4D",
+          "disabled": [
+            "Smoothness",
+            "Exponent"
+          ]
+        }
+      ]
+    },
+    {
+      "property": "feature",
+      "variants": [
+        {
+          "value": "SMOOTH_F1",
+          "disabled": [
+            "Vector",
+            "Exponent"
+          ]
+        },
+        {
+          "value": "DISTANCE_TO_EDGE",
+          "disabled": [
+            "Vector",
+            "Smoothness",
+            "Exponent"
+          ]
+        },
+        {
+          "value": "N_SPHERE_RADIUS",
+          "disabled": [
+            "Vector",
+            "Detail",
+            "Roughness",
+            "Lacunarity",
+            "Smoothness",
+            "Exponent"
+          ]
+        }
+      ]
+    }
+  ]
+}

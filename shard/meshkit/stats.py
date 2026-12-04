@@ -13,44 +13,6 @@ import trimesh
 # 支持的格式（交换格式固定 GLB）
 SUPPORTED = (".obj", ".stl", ".ply", ".gltf", ".glb")
 
-# ── 拟合开关 ────────────────────────────────────────────────────────────
-# 与参考模型对比时只比扁平数值字段；布尔、字符串、数组、嵌套结构不参与。
-# 这里是唯一的开关，fitting 侧不要再散写排除逻辑。
-FIT_SKIP = {
-    "mesh": frozenset({
-        "is_watertight",
-        "is_winding_consistent",
-        "is_volume",
-        "manifold_status",
-        "units",
-        "metadata",
-        # 派生字段：报告里给外部工具用，拟合时由 bounds / extents 代算，不重复参与
-        "bbox_center",
-        "bbox_diagonal",
-    }),
-    "pointcloud": frozenset({
-        "pca_eigenvalues",
-        "axis_percentiles",
-        "scale",
-    }),
-}
-
-
-def fit_fields(summary: dict, kind: str = "mesh") -> list:
-    """返回参与参考模型拟合的字段名（扁平数值，不含布尔与 None）。
-
-    字段集合随数据变化（None 值不参与），调用方应在 target 与 trial 间取交集。
-    """
-    skip = FIT_SKIP.get(kind, frozenset())
-    names = []
-    for name, value in summary.items():
-        if name in skip or isinstance(value, bool):
-            continue
-        if isinstance(value, (int, float)):
-            names.append(name)
-    return names
-
-
 def _ratio(numerator, denominator):
     """比值字段：分母为 0 或缺失时给 None，不抛异常、不出 inf。"""
     try:
@@ -153,6 +115,20 @@ def _sanitize(value):
     return value
 
 
+def _want(keys, names) -> bool:
+    """按请求字段判断是否需要计算某一段昂贵统计。
+
+    keys 为 None/空（全量，与 _pick 的语义一致）或与 names 有交集时返回 True。
+    背景：mesh_summary 原来无论请求几个字段都先跑全套凸包/OBB/惯性/manifold3d/
+    pyvista，大网格上白烧数秒；把过滤前置到这里，只算请求到的段。
+    """
+    if not keys:
+        return True
+    if isinstance(keys, str):
+        keys = keys.replace(",", " ").split()
+    return bool(set(keys) & set(names))
+
+
 def _pick(out: dict, keys, kind: str) -> dict:
     """按 keys 从摘要里挑项；未知项名直接报错并列出全部可用项。"""
     if keys is None:
@@ -170,12 +146,19 @@ def _pick(out: dict, keys, kind: str) -> dict:
     return {k: _sanitize(out[k]) for k in keys}
 
 
-def _to_pyvista(mesh) -> "pv.PolyData":
-    """trimesh → pyvista 转换（faces 需加 3 前缀）。"""
+def mesh_to_polydata(mesh) -> "pv.PolyData":
+    """trimesh.Trimesh → pyvista.PolyData（faces 需加 3 前缀）。
+
+    stats 的 n_open_edges 与 viewer 的预览共用这一份，别各写一套。
+    """
     import numpy as np
     import pyvista as pv
 
-    faces = np.hstack([np.full((len(mesh.faces), 1), 3), mesh.faces]).astype(np.int64)
+    faces = np.asarray(mesh.faces, dtype=np.int64)
+    if len(faces):
+        faces = np.hstack(
+            [np.full((len(faces), 1), 3, dtype=np.int64), faces]
+        ).ravel()
     return pv.PolyData(np.asarray(mesh.vertices, dtype=float), faces)
 
 
@@ -187,7 +170,6 @@ def mesh_summary(mesh, keys=None, counts=None) -> dict:
     也是下游实际渲染/导出的量。
     """
     import numpy as np
-    import manifold3d as m3d
 
     out = {}
 
@@ -200,7 +182,7 @@ def mesh_summary(mesh, keys=None, counts=None) -> dict:
     # ── 几何度量 ──
     out["bounds"] = mesh.bounds.tolist()
     out["extents"] = mesh.extents.tolist()
-    # 包围盒派生量：其他工具直接消费，拟合时不用（见 FIT_SKIP）
+    # 包围盒派生量：其他工具直接消费，拟合打分不参与
     out["bbox_center"] = (
         (np.asarray(mesh.bounds[0]) + np.asarray(mesh.bounds[1])) / 2.0
     ).tolist()
@@ -208,11 +190,12 @@ def mesh_summary(mesh, keys=None, counts=None) -> dict:
     out["volume"] = float(mesh.volume)
     out["area"] = float(mesh.area)
     out["center_mass"] = mesh.center_mass.tolist()
-    try:
-        out["principal_inertia_components"] = mesh.principal_inertia_components.tolist()
-    except Exception:
-        # 退化网格算不出惯性张量（NaN / 特征值不收敛），留空即可，别让整份报告崩掉
-        out["principal_inertia_components"] = None
+    if _want(keys, ("principal_inertia_components",)):
+        try:
+            out["principal_inertia_components"] = mesh.principal_inertia_components.tolist()
+        except Exception:
+            # 退化网格算不出惯性张量（NaN / 特征值不收敛），留空即可，别让整份报告崩掉
+            out["principal_inertia_components"] = None
 
     # ── 面质量（几何节点容易产出退化面 / 瘦长三角形）──
     face_areas = np.asarray(mesh.area_faces, dtype=float)
@@ -240,43 +223,48 @@ def mesh_summary(mesh, keys=None, counts=None) -> dict:
     out["is_volume"] = bool(mesh.is_volume)
     out["body_count"] = int(mesh.body_count)
 
-    # ── 凸包 ──
+    # ── 凸包（按需：大网格的凸包是秒级开销；solidity 也依赖 hull_volume）──
     hull_volume = None
-    try:
-        hull = mesh.convex_hull
-        hull_volume = float(hull.volume)
-        out["hull_volume"] = hull_volume
-        out["hull_area"] = float(hull.area)
-        out["hull_n_vertices"] = int(len(hull.vertices))
-    except Exception:
-        out["hull_volume"] = None
-        out["hull_area"] = None
-        out["hull_n_vertices"] = None
+    if _want(keys, ("hull_volume", "hull_area", "hull_n_vertices", "solidity")):
+        try:
+            hull = mesh.convex_hull
+            hull_volume = float(hull.volume)
+            out["hull_volume"] = hull_volume
+            out["hull_area"] = float(hull.area)
+            out["hull_n_vertices"] = int(len(hull.vertices))
+        except Exception:
+            out["hull_volume"] = None
+            out["hull_area"] = None
+            out["hull_n_vertices"] = None
 
-    # ── 包围体（退化网格上会算不出来，各自降级为 None）──
-    try:
-        out["obb_extents"] = mesh.bounding_box_oriented.extents.tolist()
-    except Exception:
-        out["obb_extents"] = None
-    try:
-        out["bounding_sphere_radius"] = float(mesh.bounding_sphere.primitive.radius)
-    except Exception:
-        out["bounding_sphere_radius"] = None
-    try:
-        out["bounding_cylinder_radius"] = float(
-            mesh.bounding_cylinder.primitive.radius
-        )
-        out["bounding_cylinder_height"] = float(
-            mesh.bounding_cylinder.primitive.height
-        )
-    except Exception:
-        out["bounding_cylinder_radius"] = None
-        out["bounding_cylinder_height"] = None
+    # ── 包围体（按需；退化网格上会算不出来，各自降级为 None）──
+    if _want(keys, ("obb_extents", "fill_ratio", "elongation", "flatness")):
+        try:
+            out["obb_extents"] = mesh.bounding_box_oriented.extents.tolist()
+        except Exception:
+            out["obb_extents"] = None
+    if _want(keys, ("bounding_sphere_radius",)):
+        try:
+            out["bounding_sphere_radius"] = float(mesh.bounding_sphere.primitive.radius)
+        except Exception:
+            out["bounding_sphere_radius"] = None
+    if _want(keys, ("bounding_cylinder_radius", "bounding_cylinder_height")):
+        try:
+            out["bounding_cylinder_radius"] = float(
+                mesh.bounding_cylinder.primitive.radius
+            )
+            out["bounding_cylinder_height"] = float(
+                mesh.bounding_cylinder.primitive.height
+            )
+        except Exception:
+            out["bounding_cylinder_radius"] = None
+            out["bounding_cylinder_height"] = None
 
-    # ── 形状描述符（无量纲比值，便于判断形状像不像）──
+    # ── 形状描述符（无量纲比值，便于判断形状像不像；依赖上面已算的量，本身廉价）──
+    obb_extents = out.get("obb_extents")
     obb = (
-        np.asarray(out["obb_extents"], dtype=float)
-        if out["obb_extents"]
+        np.asarray(obb_extents, dtype=float)
+        if obb_extents
         else np.zeros(3)
     )
     out["fill_ratio"] = _ratio(out["volume"], float(np.prod(obb)))
@@ -291,23 +279,27 @@ def mesh_summary(mesh, keys=None, counts=None) -> dict:
         str(k): _plain(v) for k, v in mesh.metadata.items() if k != "_ply_raw"
     }
 
-    # ── pyvista 补充（退化网格可能算不出来，整段降级）──
-    try:
-        out["n_open_edges"] = int(_to_pyvista(mesh).n_open_edges)
-    except Exception:
-        out["n_open_edges"] = None
+    # ── pyvista 补充（按需，退化网格可能算不出来，整段降级）──
+    if _want(keys, ("n_open_edges",)):
+        try:
+            out["n_open_edges"] = int(mesh_to_polydata(mesh).n_open_edges)
+        except Exception:
+            out["n_open_edges"] = None
 
-    # ── manifold3d 体检 ──
-    try:
-        mm = m3d.Manifold(m3d.Mesh(
-            vert_properties=np.asarray(mesh.vertices, np.float32),
-            tri_verts=np.asarray(mesh.faces, np.uint32),
-        ))
-        out["manifold_status"] = str(mm.status())
-        out["genus"] = int(mm.genus())
-    except Exception:
-        out["manifold_status"] = "构造失败"
-        out["genus"] = None
+    # ── manifold3d 体检（按需：构造 Manifold 对大网格不便宜）──
+    if _want(keys, ("manifold_status", "genus")):
+        try:
+            import manifold3d as m3d
+
+            mm = m3d.Manifold(m3d.Mesh(
+                vert_properties=np.asarray(mesh.vertices, np.float32),
+                tri_verts=np.asarray(mesh.faces, np.uint32),
+            ))
+            out["manifold_status"] = str(mm.status())
+            out["genus"] = int(mm.genus())
+        except Exception:
+            out["manifold_status"] = "构造失败"
+            out["genus"] = None
 
     return _pick(out, keys, "mesh")
 
@@ -334,46 +326,50 @@ def pointcloud_summary(pc, keys=None) -> dict:
         "scale": float(np.max(extents)),
     }
 
-    try:
-        hull = pc.convex_hull
-        out["hull_volume"] = float(hull.volume)
-        out["hull_area"] = float(hull.area)
-        out["hull_n_vertices"] = int(len(hull.vertices))
-    except Exception:
-        out["hull_volume"] = None
-        out["hull_area"] = None
-        out["hull_n_vertices"] = None
+    if _want(keys, ("hull_volume", "hull_area", "hull_n_vertices")):
+        try:
+            hull = pc.convex_hull
+            out["hull_volume"] = float(hull.volume)
+            out["hull_area"] = float(hull.area)
+            out["hull_n_vertices"] = int(len(hull.vertices))
+        except Exception:
+            out["hull_volume"] = None
+            out["hull_area"] = None
+            out["hull_n_vertices"] = None
 
-    try:
-        out["obb_extents"] = pc.bounding_box_oriented.extents.tolist()
-    except Exception:
-        out["obb_extents"] = None
-    try:
-        out["bounding_sphere_radius"] = float(pc.bounding_sphere.primitive.radius)
-    except Exception:
-        out["bounding_sphere_radius"] = None
+    if _want(keys, ("obb_extents",)):
+        try:
+            out["obb_extents"] = pc.bounding_box_oriented.extents.tolist()
+        except Exception:
+            out["obb_extents"] = None
+    if _want(keys, ("bounding_sphere_radius",)):
+        try:
+            out["bounding_sphere_radius"] = float(pc.bounding_sphere.primitive.radius)
+        except Exception:
+            out["bounding_sphere_radius"] = None
 
-    # ── 空间结构（PCA）：判断点云是线状 / 面状 / 体状 ──
-    centered = pts - pts.mean(axis=0)
-    eigenvalues = None
-    if len(pts) >= 2:
-        cov = np.cov(centered, rowvar=False)
-        if np.all(np.isfinite(cov)):
-            try:
-                eigenvalues = np.sort(np.linalg.eigvalsh(cov))[::-1]
-            except np.linalg.LinAlgError:
-                eigenvalues = None
-    if eigenvalues is None:
-        out["pca_eigenvalues"] = None
-        out["linearity"] = None
-        out["planarity"] = None
-        out["scattering"] = None
-    else:
-        l1, l2, l3 = (float(v) for v in eigenvalues)
-        out["pca_eigenvalues"] = [l1, l2, l3]
-        out["linearity"] = _ratio(l1 - l2, l1)
-        out["planarity"] = _ratio(l2 - l3, l1)
-        out["scattering"] = _ratio(l3, l1)
+    # ── 空间结构（PCA，按需）：判断点云是线状 / 面状 / 体状 ──
+    if _want(keys, ("pca_eigenvalues", "linearity", "planarity", "scattering")):
+        centered = pts - pts.mean(axis=0)
+        eigenvalues = None
+        if len(pts) >= 2:
+            cov = np.cov(centered, rowvar=False)
+            if np.all(np.isfinite(cov)):
+                try:
+                    eigenvalues = np.sort(np.linalg.eigvalsh(cov))[::-1]
+                except np.linalg.LinAlgError:
+                    eigenvalues = None
+        if eigenvalues is None:
+            out["pca_eigenvalues"] = None
+            out["linearity"] = None
+            out["planarity"] = None
+            out["scattering"] = None
+        else:
+            l1, l2, l3 = (float(v) for v in eigenvalues)
+            out["pca_eigenvalues"] = [l1, l2, l3]
+            out["linearity"] = _ratio(l1 - l2, l1)
+            out["planarity"] = _ratio(l2 - l3, l1)
+            out["scattering"] = _ratio(l3, l1)
 
     # ── 各轴分位数：比 mean/std 更能反映分布 ──
     out["axis_percentiles"] = {
@@ -381,26 +377,28 @@ def pointcloud_summary(pc, keys=None) -> dict:
         for i, axis in enumerate("xyz")
     }
 
-    # ── 采样密度：最近邻间距（scipy 缺失时降级为 None）──
-    try:
-        from scipy.spatial import cKDTree
+    # ── 采样密度（按需）：最近邻间距（scipy 缺失时降级为 None）──
+    if _want(keys, ("mean_nn_distance", "median_nn_distance")):
+        try:
+            from scipy.spatial import cKDTree
 
-        distances, _ = cKDTree(pts).query(pts, k=2)
-        nearest = np.asarray(distances[:, 1], dtype=float)
-        nearest = nearest[np.isfinite(nearest)]
-        out["mean_nn_distance"] = float(nearest.mean()) if nearest.size else None
-        out["median_nn_distance"] = float(np.median(nearest)) if nearest.size else None
-    except Exception:
-        out["mean_nn_distance"] = None
-        out["median_nn_distance"] = None
+            distances, _ = cKDTree(pts).query(pts, k=2)
+            nearest = np.asarray(distances[:, 1], dtype=float)
+            nearest = nearest[np.isfinite(nearest)]
+            out["mean_nn_distance"] = float(nearest.mean()) if nearest.size else None
+            out["median_nn_distance"] = float(np.median(nearest)) if nearest.size else None
+        except Exception:
+            out["mean_nn_distance"] = None
+            out["median_nn_distance"] = None
 
-    # ── 体素占用：32³ 网格里被点占到的比例，反映填充程度 ──
-    resolution = 32
-    cell = np.maximum(extents, 1e-12) / float(resolution)
-    indices = np.floor((pts - bounds[0]) / cell).astype(np.int64)
-    indices = np.clip(indices, 0, resolution - 1)
-    occupied = int(len(np.unique(indices, axis=0)))
-    out["voxel_occupied"] = occupied
-    out["voxel_occupancy"] = float(occupied) / float(resolution ** 3)
+    # ── 体素占用（按需）：32³ 网格里被点占到的比例，反映填充程度 ──
+    if _want(keys, ("voxel_occupied", "voxel_occupancy")):
+        resolution = 32
+        cell = np.maximum(extents, 1e-12) / float(resolution)
+        indices = np.floor((pts - bounds[0]) / cell).astype(np.int64)
+        indices = np.clip(indices, 0, resolution - 1)
+        occupied = int(len(np.unique(indices, axis=0)))
+        out["voxel_occupied"] = occupied
+        out["voxel_occupancy"] = float(occupied) / float(resolution ** 3)
 
     return _pick(out, keys, "pointcloud")

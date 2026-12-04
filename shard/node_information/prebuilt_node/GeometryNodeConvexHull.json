@@ -1,0 +1,31 @@
+{
+  "idname": "GeometryNodeConvexHull",
+  "identity": {
+    "category": "几何节点",
+    "description": "Create a mesh that encloses all points in the input geometry with the smallest number of points"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Geometry",
+        "type": "NodeSocketGeometry"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Convex Hull",
+        "type": "NodeSocketGeometry"
+      }
+    ]
+  },
+  "runtime_properties": {},
+  "dynamic": [],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}

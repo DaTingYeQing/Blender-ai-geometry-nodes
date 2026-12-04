@@ -1,0 +1,112 @@
+{
+  "idname": "ShaderNodeVectorRotate",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Rotate a vector around a pivot point (center)"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Center",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Axis",
+        "type": "NodeSocketVector"
+      },
+      {
+        "identifier": "Angle",
+        "type": "NodeSocketFloatAngle",
+        "default": 0.0
+      },
+      {
+        "identifier": "Rotation",
+        "type": "NodeSocketVectorEuler",
+        "enabled": false
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "rotation_type": {
+      "type": "ENUM",
+      "default": "AXIS_ANGLE",
+      "enum_items": [
+        {
+          "id": "AXIS_ANGLE",
+          "name": "Axis Angle",
+          "description": "Rotate a point using axis angle"
+        },
+        {
+          "id": "X_AXIS",
+          "name": "X Axis",
+          "description": "Rotate a point using X axis"
+        },
+        {
+          "id": "Y_AXIS",
+          "name": "Y Axis",
+          "description": "Rotate a point using Y axis"
+        },
+        {
+          "id": "Z_AXIS",
+          "name": "Z Axis",
+          "description": "Rotate a point using Z axis"
+        },
+        {
+          "id": "EULER_XYZ",
+          "name": "Euler",
+          "description": "Rotate a point using XYZ order"
+        }
+      ]
+    },
+    "invert": {
+      "type": "BOOLEAN",
+      "default": false,
+      "default_array": null
+    }
+  },
+  "dynamic": [
+    {
+      "property": "rotation_type",
+      "variants": [
+        {
+          "value": "X_AXIS",
+          "disabled": [
+            "Axis",
+            "Rotation"
+          ]
+        },
+        {
+          "value": "Y_AXIS",
+          "disabled": [
+            "Axis",
+            "Rotation"
+          ]
+        },
+        {
+          "value": "Z_AXIS",
+          "disabled": [
+            "Axis",
+            "Rotation"
+          ]
+        },
+        {
+          "value": "EULER_XYZ",
+          "disabled": [
+            "Axis",
+            "Angle"
+          ]
+        }
+      ]
+    }
+  ]
+}

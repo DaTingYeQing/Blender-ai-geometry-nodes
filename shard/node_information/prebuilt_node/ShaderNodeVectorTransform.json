@@ -1,0 +1,87 @@
+{
+  "idname": "ShaderNodeVectorTransform",
+  "identity": {
+    "category": "着色器节点",
+    "description": "Convert a vector, point, or normal between world, camera, and object coordinate space"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Vector",
+        "type": "NodeSocketVector"
+      }
+    ]
+  },
+  "runtime_properties": {
+    "vector_type": {
+      "type": "ENUM",
+      "default": "VECTOR",
+      "enum_items": [
+        {
+          "id": "POINT",
+          "name": "Point",
+          "description": "Transform a point"
+        },
+        {
+          "id": "VECTOR",
+          "name": "Vector",
+          "description": "Transform a direction vector"
+        },
+        {
+          "id": "NORMAL",
+          "name": "Normal",
+          "description": "Transform a normal vector with unit length"
+        }
+      ]
+    },
+    "convert_from": {
+      "type": "ENUM",
+      "default": "WORLD",
+      "enum_items": [
+        {
+          "id": "WORLD",
+          "name": "World",
+          "description": ""
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object",
+          "description": ""
+        },
+        {
+          "id": "CAMERA",
+          "name": "Camera",
+          "description": ""
+        }
+      ]
+    },
+    "convert_to": {
+      "type": "ENUM",
+      "default": "WORLD",
+      "enum_items": [
+        {
+          "id": "WORLD",
+          "name": "World",
+          "description": ""
+        },
+        {
+          "id": "OBJECT",
+          "name": "Object",
+          "description": ""
+        },
+        {
+          "id": "CAMERA",
+          "name": "Camera",
+          "description": ""
+        }
+      ]
+    }
+  },
+  "dynamic": []
+}

@@ -1,0 +1,86 @@
+{
+  "idname": "GeometryNodeCurvePrimitiveCircle",
+  "identity": {
+    "category": "几何节点",
+    "description": "Generate a poly spline circle"
+  },
+  "runtime_sockets": {
+    "inputs": [
+      {
+        "identifier": "Resolution",
+        "type": "NodeSocketInt",
+        "default": 32
+      },
+      {
+        "identifier": "Point 1",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      },
+      {
+        "identifier": "Point 2",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      },
+      {
+        "identifier": "Point 3",
+        "type": "NodeSocketVectorTranslation",
+        "enabled": false
+      },
+      {
+        "identifier": "Radius",
+        "type": "NodeSocketFloatDistance",
+        "default": 1.0
+      }
+    ],
+    "outputs": [
+      {
+        "identifier": "Curve",
+        "type": "NodeSocketGeometry"
+      },
+      {
+        "identifier": "Center",
+        "type": "NodeSocketVector",
+        "enabled": false
+      }
+    ]
+  },
+  "runtime_properties": {
+    "mode": {
+      "type": "ENUM",
+      "default": "RADIUS",
+      "enum_items": [
+        {
+          "id": "POINTS",
+          "name": "Points",
+          "description": "Define the radius and location with three points"
+        },
+        {
+          "id": "RADIUS",
+          "name": "Radius",
+          "description": "Define the radius with a float"
+        }
+      ]
+    }
+  },
+  "dynamic": [
+    {
+      "property": "mode",
+      "variants": [
+        {
+          "value": "POINTS",
+          "disabled": [
+            "Radius"
+          ]
+        }
+      ]
+    }
+  ],
+  "supports": [
+    "Mesh",
+    "Curve",
+    "PointCloud",
+    "Volume",
+    "Instances",
+    "GreasePencil"
+  ]
+}
