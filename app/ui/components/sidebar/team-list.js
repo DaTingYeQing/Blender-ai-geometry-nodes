@@ -49,6 +49,10 @@ const DEFAULT_LABELS = {
   toolRunning: '运行中',
   toolFailed: '失败',
   toolDone: '完成',
+  thinking: '思考过程',
+  process: '执行过程',
+  processThinking: '思考',
+  processTool: '工具',
 };
 
 let dropdownSeq = 0;
@@ -429,7 +433,17 @@ export function createTeamList({ document }) {
       });
       refs.session.addEventListener('click', () => {
         const on = refs.session.classList.contains('on');
-        emit(EVENTS.NODE_SESSION_CHANGED, { nodeId, sessionMode: on ? 'new' : 'reuse' });
+        if (on) {
+          emit(EVENTS.NODE_SESSION_CHANGED, { nodeId, sessionMode: 'new' });
+          return;
+        }
+        /* 切到复用时把界面上正在显示的那段对话一起带上。只发模式的话，
+         * 状态里的 sessionId 可能还是空的，后端就会当成“新建会话”。 */
+        emit(EVENTS.NODE_SESSION_CHANGED, {
+          nodeId,
+          sessionMode: 'reuse',
+          sessionId: refs.reuseTarget || refs.reuseSelect.value || '',
+        });
       });
       refs.reuseSelect.addEventListener('change', () => {
         emit(EVENTS.NODE_SESSION_CHANGED, {
@@ -458,7 +472,7 @@ export function createTeamList({ document }) {
       refs.task.value = String(node.task || '');
     }
 
-    /* 产物屏：这条线起点节点最近一次运行收集到的文件（单选），
+    /* 产物屏：这条线起点节点最近一次运行收集到的文件（可多选），
      * 加一个给下游节点的任务框和“确认并退出”。
      * 选中只是本屏的临时态，点确认才发事件（和旧逻辑一致）。 */
     function buildProductsBody(card, team, node) {
@@ -496,8 +510,10 @@ export function createTeamList({ document }) {
       refs.confirm.addEventListener('click', () => {
         if (refs.confirm.getAttribute('aria-disabled') === 'true') return;
         const edge = props.activeEdge;
-        const chosen = refs.options.find((option) => option.classList.contains('active'));
-        if (!edge || !chosen) return;
+        const chosen = refs.options
+          .filter((option) => option.classList.contains('active'))
+          .map((option) => option.dataset.name);
+        if (!edge || !chosen.length) return;
         /* 与旧顺序一致：先收起（同一个入口再点一次），再写下游任务，最后记文件。 */
         emit(EVENTS.TEAM_FOCUS_CHANGED, {
           teamId: team.id,
@@ -506,7 +522,7 @@ export function createTeamList({ document }) {
           pane: 'products',
         });
         emit(EVENTS.NODE_TASK_CHANGED, { nodeId: edge.to, task: refs.downstream.value });
-        emit(EVENTS.EDGE_FILES_CHANGED, { edgeId: edge.id, files: [chosen.dataset.name] });
+        emit(EVENTS.EDGE_FILES_CHANGED, { edgeId: edge.id, files: chosen });
       });
 
       card.root.appendChild(body);
@@ -648,11 +664,17 @@ export function createTeamList({ document }) {
       refs.session.setAttribute('aria-checked', String(reuse));
       refs.sessionOpts.forEach((opt, index) => opt.classList.toggle('active', (index === 1) === reuse));
 
+      /* 下拉里显示的“将要复用”的那一段：显式选过的优先，否则退回本节点
+       * 上次的会话、再退回最新一段。开关切到复用时也用它填 sessionId，
+       * 保证看到的是哪段、运行的也是哪段。 */
+      const reuseTarget = session?.id || '';
+      refs.reuseTarget = reuseTarget;
+
       refs.reuseWrap.hidden = !reuse;
       syncOptions(
         refs.reuseDd,
         sessions.map((item) => ({ value: item.id, text: sessionTitle(item, t) })),
-        node.sessionId || '',
+        reuse ? reuseTarget : (node.sessionId || ''),
         t.noSession,
       );
       refs.stop.setAttribute('aria-disabled', String(!node.running));
@@ -691,10 +713,11 @@ export function createTeamList({ document }) {
           });
           option.classList.toggle('active', selected.has(file.name));
           option.addEventListener('click', () => {
-            for (const item of refs.options) item.classList.toggle('active', item === option);
+            /* 多选：再点一次取消选中。 */
+            option.classList.toggle('active');
             syncConfirm(refs);
-            /* 与旧行为一致：点产物既选中（给确认按钮用），也打开右侧查看器。
-             * 没有 path 的条目只选中，不发打开事件。 */
+            /* 与旧行为一致：点产物既切换选中（给确认按钮用），也打开右侧查看器。
+             * 没有 path 的条目只切换，不发打开事件。 */
             const path = file.path || '';
             if (path) {
               emit(EVENTS.ARTIFACT_OPEN_CLICKED, {
@@ -834,22 +857,85 @@ export function createTeamList({ document }) {
       }
 
       const format = (value) => (typeof value === 'string' ? value : JSON.stringify(value ?? ''));
-      refs.out.replaceChildren(...entries.map((entry) => {
+      function renderEntry(entry) {
+        /* 工具调用同样默认折叠：参数和输出都能很长，收起后只剩一行标题。 */
         if (entry?.kind === 'tool') {
-          return el('div', {
-            className: 'ti-entry tool',
-            text: `${t.toolPrefix} ${entry.name || ''} ${format(entry.args)}`.trim()
-              + (entry.output ? `\n${entry.output}` : ''),
-          });
+          const status = entry.state === 'running'
+            ? t.toolRunning
+            : entry.state === 'error' ? t.toolFailed : t.toolDone;
+          const summary = `${t.toolPrefix} ${entry.name || ''}`.trim() + ` · ${status}`;
+          const body = el('div', { className: 'ti-tool-body' });
+          if (entry.args) {
+            body.appendChild(el('div', {
+              className: 'ti-tool-args',
+              text: format(entry.args),
+            }));
+          }
+          if (entry.output) {
+            body.appendChild(el('div', {
+              className: 'ti-tool-output',
+              text: String(entry.output),
+            }));
+          }
+          return el('details', { className: 'ti-entry tool' }, [
+            el('summary', { className: 'ti-tool-summary', text: summary }),
+            body,
+          ]);
         }
         /* 正文优先用 HTML 片段（后端预渲染或 renderMarkdown 的输出），
          * 交给白名单解析器换成节点；没有片段就退回纯文本。 */
-        const box = el('div', { className: `ti-entry ${entry?.kind || ''}`.trim() });
         const html = typeof entry?.html === 'string' ? entry.html : '';
+        /* 思考过程在完成后默认折叠：一段对话里思考往往占大半篇幅，
+         * 全部铺开就没法快速翻到正文了。 */
+        if (entry?.kind === 'thinking') {
+          const body = el('div', { className: 'ti-thinking-body' });
+          if (html) body.replaceChildren(...rich.toNodes(html));
+          else body.textContent = String(entry?.text || '');
+          return el('details', { className: 'ti-entry thinking' }, [
+            el('summary', { className: 'ti-thinking-summary', text: t.thinking }),
+            body,
+          ]);
+        }
+        const box = el('div', { className: `ti-entry ${entry?.kind || ''}`.trim() });
         if (html) box.replaceChildren(...rich.toNodes(html));
         else box.textContent = String(entry?.text || '');
         return box;
-      }));
+      }
+
+      /* 连续的执行步骤（思考 + 工具）先包成一个大折叠：点开看到每个步骤
+       * 自己的折叠标题，再点开才是具体内容。只有一步时不包，省一层套娃。 */
+      const nodes = [];
+      let group = [];
+      const flushGroup = () => {
+        if (!group.length) return;
+        if (group.length === 1) {
+          nodes.push(renderEntry(group[0]));
+        } else {
+          const thinking = group.filter((item) => item?.kind === 'thinking').length;
+          const tools = group.length - thinking;
+          const counts = [];
+          if (thinking) counts.push(`${t.processThinking} ${thinking}`);
+          if (tools) counts.push(`${t.processTool} ${tools}`);
+          nodes.push(el('details', { className: 'ti-process' }, [
+            el('summary', {
+              className: 'ti-process-summary',
+              text: `${t.process} · ${counts.join(' · ')}`,
+            }),
+            el('div', { className: 'ti-process-body' }, group.map(renderEntry)),
+          ]));
+        }
+        group = [];
+      };
+      for (const entry of entries) {
+        if (entry?.kind === 'thinking' || entry?.kind === 'tool') {
+          group.push(entry);
+        } else {
+          flushGroup();
+          nodes.push(renderEntry(entry));
+        }
+      }
+      flushGroup();
+      refs.out.replaceChildren(...nodes);
       refs.scroll.scrollTop = 0;
     }
 

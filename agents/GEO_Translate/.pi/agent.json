@@ -6,9 +6,6 @@
   "profile": "translate",
   "isolate": true,
   "tools": [
-    "node_query",
-    "blender",
-    "blender_fit",
     "mesh_view",
     "py"
   ],

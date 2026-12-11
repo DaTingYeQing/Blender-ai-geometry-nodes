@@ -152,6 +152,48 @@ export function mountRunController({
     return artifacts;
   }
 
+  /** 拉某个节点所属 Agent 的会话列表（读模型缓存，不触发请求）。 */
+  function sessionsOfAgent(agentId) {
+    if (!agentId || typeof agentReadModel.peekAgents !== 'function') return [];
+    const agent = agentReadModel.peekAgents().find((item) => item.id === agentId);
+    return Array.isArray(agent?.sessions) ? agent.sessions : [];
+  }
+
+  /* 后端在启动运行时会把上游选中的文件搬进本节点工作区（moveInputs）。
+   * 来源节点缓存里的这些文件已经不在了：立刻摘掉并标记待重读，否则产物列表
+   * 还会一直显示已经被搬走的文件。 */
+  function invalidateMovedSources(nodeId, inputFiles) {
+    const names = new Set(
+      (Array.isArray(inputFiles) ? inputFiles : [])
+        .map((file) => file?.name)
+        .filter(Boolean),
+    );
+    if (!names.size) return;
+
+    const sourceIds = new Set();
+    for (const edge of edgesOf(uiState())) {
+      if (edge.to !== nodeId) continue;
+      if (!Array.isArray(edge.files) || !edge.files.some((name) => names.has(name))) continue;
+      sourceIds.add(edge.from);
+    }
+    if (!sourceIds.size) return;
+
+    const next = nodesOf(uiState()).map((node) => {
+      if (!sourceIds.has(node.id)) return node;
+      const artifacts = Array.isArray(node.artifacts) ? node.artifacts : [];
+      return {
+        ...node,
+        artifacts: artifacts.filter((file) => !names.has(file?.name)),
+        artifactsLoaded: false,
+      };
+    });
+    void kernel.dispatch({
+      type: EVENTS.CANVAS_PATCHED,
+      kind: 'mutate',
+      payload: { nodes: next },
+    });
+  }
+
   /** 启动前把上游节点的工作区文件列表补齐：连线选文件需要它。 */
   async function loadUpstreamArtifacts(nodeId) {
     const state = uiState();
@@ -173,6 +215,18 @@ export function mountRunController({
 
     await loadUpstreamArtifacts(id);
 
+    /* 选了复用但目标会话不在列表里（没选 / 已被删）：直接按新建处理，
+     * 不猜别的会话，免得续到一段不相关的上下文。 */
+    const fresh = nodeOf(uiState(), id) || current;
+    if (fresh.sessionMode === 'reuse') {
+      const sessions = sessionsOfAgent(fresh.agentId);
+      if (sessions.length) {
+        const alive = Boolean(fresh.sessionId)
+          && sessions.some((item) => item.id === fresh.sessionId);
+        if (!alive) patchNode(id, { sessionMode: 'new', sessionId: null });
+      }
+    }
+
     const state = uiState();
     const { agentId, request } = buildRunRequest({
       nodes: nodesOf(state),
@@ -183,6 +237,8 @@ export function mountRunController({
     seq += 1;
     const result = await effects.startNode({ nodeId: id, agentId, request, requestId: seq });
     if (!result.ok) throw result.error;
+    /* data 为空表示这条运行已经在跑：这次没有搬文件，不用动上游列表。 */
+    if (result.data) invalidateMovedSources(id, request.inputFiles);
     return { ok: true, data: result.data };
   }
 

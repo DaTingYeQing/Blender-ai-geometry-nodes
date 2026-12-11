@@ -53,8 +53,17 @@ class Viewer:
         self.pl.set_background("#1f1f1f")
         self.pl.add_axes()
 
+        # 主题里的 modern 滑块太胖（tube 占对角线 4%，像素上是 60px 高的粗条），
+        # 多个控件叠下来会互相压住。全局限一次瘦，控件才能一行一个。
+        slim = pv.global_theme.slider_styles.modern
+        slim.tube_width = 0.005
+        slim.slider_width = 0.015
+        slim.slider_length = 0.015
+
         self._actors = []
-        self._next_y = 0.92
+        # 一行 = 标题文字 + 滑条 ≈ 0.06；控件多时把行距收窄，保证不挤出屏幕
+        self._step = min(0.085, 0.78 / (len(schema) + 1))
+        self._next_y = 0.855
 
     # ---------- 文字 ----------
     def _title(self) -> str:
@@ -62,14 +71,16 @@ class Viewer:
         pairs = "  ".join(f"{key}={_fmt(self.params[key])}" for key in self.schema)
         return f"{os.path.basename(self.script)} · {kind}\n{pairs}"
 
-    def _label(self, key: str, y: float) -> None:
-        self.pl.add_text(f"{key}", position=(0.02, y), font_size=10, color="#dddddd")
-
     # ---------- 布局 ----------
     def _next_pos(self):
         y = self._next_y
-        self._next_y -= 0.07
+        self._next_y -= self._step
         return y
+
+    def _rows(self):
+        """一行控件：左边一个标签坑，右边一条 0.05~0.35 的滑条"""
+        y = self._next_pos()
+        return dict(pointa=(0.05, y), pointb=(0.35, y), style="modern")
 
     def _add_stage_widget(self) -> None:
         names = ["完整链", *self.stages]
@@ -77,16 +88,18 @@ class Viewer:
         def callback(value):
             index = int(round(value))
             index = max(0, min(index, len(names) - 1))
-            self.stage = None if index == 0 else self.stages[index - 1]
+            stage = None if index == 0 else self.stages[index - 1]
+            if stage == self.stage:
+                return                       # 建控件时的首次回调，不是用户拖动
+            self.stage = stage
             self._rebuild(reset_camera=False)
 
         y = self._next_pos()
-        self._label("stage", y + 0.03)
         self.pl.add_slider_widget(
             callback,
             rng=(0, len(names) - 1),
             value=0 if self.stage is None else self.stages.index(self.stage) + 1,
-            title=" / ".join(names),
+            title="stage: " + " / ".join(names),
             pointa=(0.05, y),
             pointb=(0.35, y),
             style="modern",
@@ -120,16 +133,18 @@ class Viewer:
             lo, hi = lo - 1.0, hi + 1.0
 
         def callback(value):
-            self.params[key] = int(round(value)) if kind == "int" else float(value)
+            new = int(round(value)) if kind == "int" else float(value)
+            if new == self.params.get(key):
+                return                       # 建控件时的首次回调，不是用户拖动
+            self.params[key] = new
             self._rebuild(reset_camera=False)
 
         y = self._next_pos()
-        self._label(key, y + 0.03)
         self.pl.add_slider_widget(
             callback,
             rng=(lo, hi),
             value=float(default),
-            title=f"{key} = {_fmt(default)}",
+            title=key,
             pointa=(0.05, y),
             pointb=(0.35, y),
             style="modern",
@@ -137,16 +152,18 @@ class Viewer:
 
     def _add_bool(self, key: str, default: bool) -> None:
         def callback(value):
-            self.params[key] = bool(round(value))
+            new = bool(round(value))
+            if new == self.params.get(key):
+                return
+            self.params[key] = new
             self._rebuild(reset_camera=False)
 
         y = self._next_pos()
-        self._label(f"{key}（0 / 1）", y + 0.03)
         self.pl.add_slider_widget(
             callback,
             rng=(0, 1),
             value=1.0 if default else 0.0,
-            title=f"{key} = {'是' if default else '否'}",
+            title=key,
             pointa=(0.05, y),
             pointb=(0.35, y),
             style="modern",
@@ -159,22 +176,27 @@ class Viewer:
         if default not in options:
             raise ProbeError(f"SCHEMA[{key!r}].default 必须是 choices 之一")
 
-        def callback(text):
-            if text in options:
-                self.params[key] = text
-                self._rebuild(reset_camera=False)
+        # 滑条标题直接从 options 里取，所以把 key 写进每个选项：拖动时标题自动变成「key = 选项」
+        labels = [f"{key} = {option}" for option in options]
 
-        y = self._next_pos()
-        self._label(key, y + 0.03)
-        self.pl.add_text_slider_widget(
-            callback,
-            options,
-            value=options.index(default),
-            title=key,
-            pointa=(0.05, y),
-            pointb=(0.35, y),
-            style="modern",
-        )
+        def callback(text):
+            if text not in labels:
+                return
+            new = options[labels.index(text)]
+            if new == self.params.get(key):
+                return                       # 建控件时的首次回调，不是用户拖动
+            self.params[key] = new
+            self._rebuild(reset_camera=False)
+
+        row = self._rows()
+        try:
+            self.pl.add_text_slider_widget(
+                callback, labels, value=options.index(default), title=key, **row
+            )
+        except TypeError:                       # pyvista ≥0.45 去掉了 title 参数
+            self.pl.add_text_slider_widget(
+                callback, labels, value=options.index(default), **row
+            )
 
     # ---------- 几何 ----------
     def _put_text(self, name: str, text: str, position: str, color: str) -> None:

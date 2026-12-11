@@ -7,6 +7,7 @@
   终端模式（无 PI_FLOW_*）：显式 state_path → cwd → 工作区。
 
 blend / save 的默认值也在这里算，保证“用哪个档、存不存”只有一套规矩。
+读取时还会顺手修 blend 路径（工作区被搬走 / 拷贝后绝对路径会失效）。
 """
 
 import json
@@ -17,6 +18,85 @@ from . import config
 STATE_NAME = "workflow_state.json"
 
 NO_BLEND_MESSAGE = "还没建档。请先 wf_plan 建档（会创建并锁定唯一工作档 .blend），再 run。"
+
+
+def _read_state(path):
+    """读 state 文件；读不出来返回 None，非对象包成 {"value": ...}。"""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else {"value": data}
+
+
+def _write_state(path, data):
+    """原地重写 state；先写临时文件再替换，避免并发读到半截。"""
+    tmp = str(path) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def heal_state(state_path):
+    """把 state 里的 blend 修到当前工作区里真实存在的那份，并写回。
+
+    工作区整体搬走 / 拷贝 / 改名后，记录里的绝对路径会失效。规则（只在能
+    确定唯一目标时改写，避免误伤）：
+      1. state 同目录有 <project>.blend → 用它（wf_plan 的默认布局）；
+      2. 否则记录值存在（相对路径按 state 目录解析）→ 规范成绝对路径；
+      3. 否则同目录只有一份 .blend → 用它；
+      4. 都确定不了 → 原样返回，让工具自己报错。
+    写回失败不影响本次使用；返回 dict，读不出来返回 None。
+    """
+    data = _read_state(state_path)
+    if data is None:
+        return None
+
+    base = os.path.dirname(os.path.abspath(state_path)) or os.getcwd()
+    raw = data.get("blend")
+    recorded = raw.strip() if isinstance(raw, str) else ""
+    recorded_abs = ""
+    if recorded:
+        recorded_abs = (
+            recorded if os.path.isabs(recorded)
+            else os.path.abspath(os.path.join(base, recorded))
+        )
+
+    project = str(data.get("project") or "").strip()
+    local = os.path.abspath(os.path.join(base, project + ".blend")) if project else ""
+
+    target = ""
+    if local and os.path.isfile(local):
+        target = local
+    elif recorded_abs and os.path.isfile(recorded_abs):
+        target = os.path.abspath(recorded_abs)
+    else:
+        try:
+            blends = [
+                name for name in os.listdir(base)
+                if name.lower().endswith(".blend")
+                and os.path.isfile(os.path.join(base, name))
+            ]
+        except OSError:
+            blends = []
+        if len(blends) == 1:
+            target = os.path.abspath(os.path.join(base, blends[0]))
+
+    if target:
+        data["blend"] = target
+        needs_write = True
+        if recorded == target:
+            needs_write = False
+        elif recorded and os.path.isabs(recorded) and os.path.normcase(recorded) == os.path.normcase(target):
+            needs_write = False
+        if needs_write:
+            try:
+                _write_state(state_path, data)
+            except OSError:
+                pass
+    return data
 
 
 def _flow_state_dirs():
@@ -104,14 +184,11 @@ def resolve_blend(blend, cwd, state_path):
 
     sp = find_state_file(state_path, cwd)
     if sp:
-        try:
-            with open(sp, "r", encoding="utf-8") as f:
-                data = json.load(f)
+        data = heal_state(sp)
+        if isinstance(data, dict):
             val = data.get("blend")
             if isinstance(val, str) and val.strip():
                 return val.strip()
-        except Exception:
-            pass
     return None
 
 

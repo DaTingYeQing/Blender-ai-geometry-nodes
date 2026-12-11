@@ -15,7 +15,6 @@ export type WorkState = {
 	state_path: string;
 	project?: string;
 	blend?: string;
-	flowId?: string | null;
 	group?: string;
 	object?: string;
 	[key: string]: unknown;

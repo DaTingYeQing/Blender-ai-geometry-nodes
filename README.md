@@ -44,6 +44,13 @@ Then point the runtime at your own Blender install. Copy `shard/py_environment.j
 - `python.exe` → `<Blender>/4.5/python/bin/python.exe`
 - `blender.exe` → `<Blender>/blender.exe`
 
+Alternatively, download this portable Blender 4.5.0 build from the [Blender-ai-geometry-nodes-trace repository](https://github.com/DaTingYeQing/Blender-ai-geometry-nodes-trace) (see its Releases page). Extract it anywhere and point `py_environment.json` at it, as above:
+
+- `python.exe` → `<extracted>/bin/4.5/python/bin/python.exe`
+- `blender.exe` → `<extracted>/bin/blender.exe`
+
+No system environment variables are involved — the JSON address book is the only place runtime paths are configured.
+
 Start the desktop app with `npm start`. `npm run dev` starts only the HTTP API server. The setup/update code under `lifecycle/` and `npm run pack` still exist if you want to build a private package yourself, but nothing is published.
 
 > The Python packages the skills depend on (numpy / scipy / trimesh / pyvista / manifold3d ...) live in Blender's bundled interpreter — see [Python environment](#python-environment).
@@ -140,9 +147,6 @@ Start the desktop app with `npm start`. `npm run dev` starts only the HTTP API s
 
 - A fixed channel for sending scripts into Blender. When the tools above cannot help the AI, it will write code directly and send it to Blender to get what it wants.
 
-### hook\_skill.ts
-
-- Updated the skill prompts and added a new hook skill that automatically tells the AI which skills to load during wf\_plan.
 
 ### py.ts
 

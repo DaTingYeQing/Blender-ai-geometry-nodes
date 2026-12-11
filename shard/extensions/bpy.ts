@@ -99,6 +99,24 @@ function handleProbe(params: Record<string, unknown>, env: any, cwd: string) {
 		request.node = node;
 		request.kind = kind;
 
+		// fields：只算/只返回关心的字段；不填 = 全部。字段名由 stats 校验，
+		// 写错时 stats 会报错并列出这一类可用的字段。
+		const rawFields = params.fields;
+		if (rawFields !== undefined && rawFields !== null && rawFields !== "") {
+			if (script) {
+				return errRes("ERROR: 对比验收模式不支持 fields；要过滤字段请去掉 script");
+			}
+			if (typeof rawFields !== "string" && !Array.isArray(rawFields)) {
+				return errRes('ERROR: fields 需要字符串或字符串数组，如 ["volume","n_open_edges"]');
+			}
+			if (typeof rawFields === "string") {
+				if (rawFields.trim()) request.fields = rawFields.trim();
+			} else {
+				const fields = (rawFields as unknown[]).map(String).map((item) => item.trim()).filter(Boolean);
+				if (fields.length) request.fields = fields;
+			}
+		}
+
 		if (script) {
 			if (!scriptStage) {
 				return errRes("ERROR: 这是对比验收模式：给了 script 就必须同时填 script_stage（脚本 STAGES 里的段名，如 seeds / cells / parts）");

@@ -12,11 +12,9 @@
     "../../../shard/extensions/py.ts",
     "../../../shard/extensions/blender.ts",
     "../../../shard/extensions/blender_build.ts",
-    "../../../shard/extensions/blender_fit.ts",
     "../../../shard/extensions/blender_math.ts",
     "../../../shard/extensions/blender_screen.ts",
     "../../../shard/extensions/node_query.ts",
-    "../../../shard/extensions/wf_plan.ts",
-    "../../../shard/extensions/hook_skill.ts"
+    "../../../shard/extensions/wf_plan.ts"
   ]
 }

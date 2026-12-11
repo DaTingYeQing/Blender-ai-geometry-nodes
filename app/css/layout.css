@@ -406,6 +406,18 @@ body.dragging-node .trash-zone.burst {
 }
 .ti-entry.user,
 .ti-entry.assistant { color: var(--text); }
+/* 用户发言靠右、套一个气泡：多轮对话里一眼能看出每一轮从哪里开始。
+ * 底色用当前卡片的团队/节点色，和右侧的助手正文区分开。 */
+.ti-entry.user {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--team, var(--orange)) 45%, var(--border));
+  border-radius: 12px 12px 3px 12px;
+  background: color-mix(in srgb, var(--team, var(--orange)) 16%, transparent);
+  white-space: normal;   /* 气泡里不沿用 .ti-out 的 pre-wrap，免得标签间空白撑开行距 */
+  word-break: break-word;
+}
 /* 工具调用用等宽字 + 单独一个框：参数和输出都不能被渲染成 Markdown */
 .ti-entry.tool {
   padding: 6px 8px;
@@ -441,7 +453,9 @@ body.dragging-node .trash-zone.burst {
 .ti-entry pre {
   margin: 0 0 6px;
   padding: 6px 8px;
-  overflow-x: auto;
+  /* 长行直接折行：窄侧栏里横向滚动条是刺眼的白色原生条，还会挡内容 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: rgba(0,0,0,0.25);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -451,6 +465,71 @@ body.dragging-node .trash-zone.burst {
 .ti-entry th, .ti-entry td { border: 1px solid var(--border); padding: 2px 4px; text-align: left; }
 .ti-entry hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0; }
 .ti-entry.thinking { font-style: italic; opacity: 0.75; }
+/* 历史会话：任务跑完后思考过程默认折叠，标题一行，点开才看正文。
+ * 实时转录里的思考仍是展开的（上面那条规则），跑完切到历史才收起。 */
+details.ti-entry.thinking {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(255,255,255,0.03);
+  opacity: 1;
+}
+details.ti-entry.thinking > summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-style: italic;
+  list-style-position: inside;
+  user-select: none;
+}
+details.ti-entry.thinking > summary:hover { color: var(--text); }
+details.ti-entry.thinking > .ti-thinking-body {
+  margin-top: 6px;
+  white-space: normal;
+  font-style: normal;
+  opacity: 0.85;
+}
+/* 历史会话：工具调用也只留一行标题，展开再看参数和输出 */
+details.ti-entry.tool > summary {
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  list-style-position: inside;
+  user-select: none;
+}
+details.ti-entry.tool > summary:hover { color: #fff; }
+details.ti-entry.tool > .ti-tool-body { margin-top: 6px; }
+details.ti-entry.tool .ti-tool-output {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  opacity: 0.85;
+}
+/* 历史会话：连续的执行步骤（思考 + 工具）外面再套一层总折叠。
+ * 第一层点开看到各个步骤的折叠标题，第二层点开才是具体内容。 */
+details.ti-process {
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.02);
+}
+details.ti-process > summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  list-style-position: inside;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+details.ti-process > summary:hover { color: var(--text); }
+details.ti-process > .ti-process-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
 
 /* ---- 产物视图 ---- */
 .ti-title {
@@ -1017,7 +1096,9 @@ body.ap-dragging * { cursor: col-resize !important; }
 .ap-content pre {
   margin: 0 0 8px;
   padding: 8px 10px;
-  overflow-x: auto;
+  /* 同上：长行折行，不出现原生横向滚动条 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: rgba(0,0,0,0.28);
   border: 1px solid var(--border);
   border-radius: 6px;
