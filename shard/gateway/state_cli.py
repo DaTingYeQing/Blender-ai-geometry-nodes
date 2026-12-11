@@ -18,7 +18,7 @@ _SHARD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _SHARD not in sys.path:
     sys.path.insert(0, _SHARD)
 
-from gateway.state import find_state_file  # noqa: E402
+from gateway.state import find_state_file, heal_state  # noqa: E402
 
 
 def main(argv):
@@ -34,14 +34,11 @@ def main(argv):
     if not sp:
         print("没找到 workflow_state.json（先 wf_plan 建档）", file=sys.stderr)
         return 1
-    try:
-        with open(sp, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except Exception as e:
-        print("读不了 %s（%s: %s）" % (sp, type(e).__name__, e), file=sys.stderr)
+    # 统一走 heal_state：顺手把失效的 blend 路径修回当前工作区
+    data = heal_state(sp)
+    if data is None:
+        print("读不了 %s（JSON 解析失败）" % sp, file=sys.stderr)
         return 1
-    if not isinstance(data, dict):
-        data = {"value": data}
     out = {"state_path": sp}
     out.update(data)
     print(json.dumps(out, ensure_ascii=False, indent=2))

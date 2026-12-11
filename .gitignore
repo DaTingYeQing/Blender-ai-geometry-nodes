@@ -25,3 +25,9 @@ default.profraw
 lifecycle/README.md
 lifecycle/contract.md
 lifecycle/publish.md
+agents/GEO_Translate/
+agents/GEO_Single/
+agents/GEO_Scout/
+agents/Geo_Modeling/
+agents/GEO_Execute/
+agents/GEO_Covtrace/

@@ -370,7 +370,7 @@
     "bpy": {
       "file": "bpy.ts",
       "label": "Bpy",
-      "description": "Blender 几何探针：按「当前物体 + 当前修改器 + 节点」取网格/点云摘要或导出网格。export：可直接喂给 blender_fit 的 target。\n对比验收：额外给 script 时对比 blend 节点输出与程序化脚本的指定段，逐字段给差异；",
+      "description": "Blender 几何探针：按「当前物体 + 当前修改器 + 节点」取网格/点云摘要或导出网格。export：可直接喂给 blender_fit 的 target。\nfrom_blend 可用 fields 只取关心的字段（如 volume、is_watertight、n_open_edges），不填=全部；名字写错会报错并列出可用字段。\n对比验收：额外给 script 时对比 blend 节点输出与程序化脚本的指定段，逐字段给差异；",
       "parameters": {
         "type": "object",
         "properties": {
@@ -379,7 +379,7 @@
               "from_blend",
               "export"
             ],
-            "description": "from_blend=导出指定节点的几何并算 meshkit 全部字段；export=导出 PLY"
+            "description": "from_blend=导出指定节点的几何并按 fields 算摘要；export=导出 PLY"
           },
           "output_node": {
             "type": "string",
@@ -391,6 +391,13 @@
               "pointcloud"
             ],
             "description": "mode=from_blend 必填：要 mesh 或 pointcloud"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选：只算/只返回这些字段；不填=全部。可用字段——\nmesh: n_vertices, n_faces, n_edges, n_triangles, bounds (aabb min/max), extents, bbox_center, bbox_diagonal, volume, area, center_mass, principal_inertia_components, degenerate_faces, face_area_min, face_area_mean, face_area_max, face_area_std, face_angle_min_deg, edge_length_min, edge_length_mean, edge_length_max, euler_number (V-E+F), is_watertight, is_winding_consistent, is_volume (solid body), body_count (connected components), hull_volume, hull_area, hull_n_vertices, obb_extents (oriented box sides), bounding_sphere_radius, bounding_cylinder_radius, bounding_cylinder_height, fill_ratio (volume/obb volume), solidity (volume/hull volume), sphericity (roundness), elongation (obb mid/long axis), flatness (obb short/mid axis), n_open_edges, manifold_status (manifold3d status), genus (handles/tunnels), units (unit system), metadata (raw file meta)\npointcloud: n_points, bounds (aabb min/max), extents, centroid, axis_std, scale (max extent), hull_volume, hull_area, hull_n_vertices, obb_extents (oriented box sides), bounding_sphere_radius, pca_eigenvalues, linearity, planarity, scattering, axis_percentiles, mean_nn_distance (nearest neighbor), median_nn_distance (nearest neighbor), voxel_occupied, voxel_occupancy"
           },
           "frame": {
             "type": "integer",
@@ -500,7 +507,7 @@
     "py": {
       "file": "py.ts",
       "label": "Python",
-      "description": "域测试：blend / 物体 / 组从 workflow_state.json 读，填 attribute_name，在 expr 里写 compute(attrs)。\n工具会导出 blend 里该命名属性的域数据，跑你的公式，再按内置容差逐元素对账（容差固定，不暴露给调用方调整，处理 float32 与 float64 的精度差）。\n再给 node + socket_name 时，把算好的值接进该节点的输入口（载体 + 采样索引）求值一次，几何随之改变；这些临时节点不保存进 .blend，结果里只回写回信息和求值后的几何统计。",
+      "description": "域测试：blend / 物体 / 组从 workflow_state.json 读，填 attribute_name，在 expr 里写 compute(attrs)。\n工具会导出 blend 里该命名属性的域数据，跑你的公式，从而更快速的验证你的思路能否达到想要的网格处理。\n再给 node + socket_name 时，把算好的值接进该节点的输入口（载体 + 采样索引）求值一次，几何随之改变；临时节点不保存，结果里只回写回信息和求值后的几何统计。",
       "parameters": {
         "type": "object",
         "properties": {

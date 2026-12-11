@@ -47,7 +47,7 @@ export function selectSidebarExtras(state, focus, read = {}) {
     artifacts: Array.isArray(source?.artifacts) ? source.artifacts : [],
     runId: source?.runId || '',
     downstreamTask: target?.task || '',
-    ...sessionExtras(state, sessionsOf, peekSession),
+    ...sessionExtras(state, focus, sessionsOf, peekSession),
     /* 运行中才显示实时转录；跑完回到完整会话。 */
     transcript: node.running ? (Array.isArray(node.transcript) ? node.transcript : []) : null,
   };
@@ -82,9 +82,15 @@ export function selectSidebarView(state, focus, read = {}) {
 }
 
 /** 结果屏要看的会话：视图指向哪一段就读哪一段的缓存正文。 */
-function sessionExtras(state, sessionsOf, peekSession) {
+function sessionExtras(state, focus, sessionsOf, peekSession) {
   const view = state.session?.view || null;
   if (!view?.agentId || !view?.sessionId) {
+    return { sessionView: null, viewSessionId: '' };
+  }
+
+  /* 会话视图是全局的一个“正在看哪段”：换到别的团队（Agent）时不能把它
+   * 带过去，否则那张卡片会显示上一张卡片的正文。 */
+  if (focus?.teamId && view.agentId !== focus.teamId) {
     return { sessionView: null, viewSessionId: '' };
   }
 

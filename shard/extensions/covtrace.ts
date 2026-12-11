@@ -158,7 +158,7 @@ const covtraceTool = defineTool({
 
 		let code: string;
 		try {
-			code = buildEval(params);
+			code = buildEval({ ...params, blend_path: blend, object_name: obj, modifier_name: mod });
 		} catch (e) {
 			return errRes(`ERROR: ${(e as Error).message}`);
 		}

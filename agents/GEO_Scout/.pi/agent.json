@@ -6,11 +6,10 @@
   "profile": "scout",
   "isolate": true,
   "tools": [
-    "py",
     "blender",
     "blender_screen",
-    "bpy",
-    "node_query"
+    "node_query",
+    "bpy"
   ],
   "builtinTools": [
     "read",
