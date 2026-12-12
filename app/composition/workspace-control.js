@@ -22,6 +22,8 @@ import { fromFlow } from '../ui/state/canvas/codec.js';
  *   flowApi: import('../ui/contracts/ports.js').FlowApi,
  *   singleApi: import('../ui/contracts/ports.js').SingleApi,
  *   saveFlow?: () => void,
+ *   translate?: (text: string) => string,
+ *   onError?: (message: string) => void,
  * }} options
  */
 export function mountWorkspaceControl({
@@ -31,6 +33,8 @@ export function mountWorkspaceControl({
   flowApi,
   singleApi,
   saveFlow = () => {},
+  translate = (text) => text,
+  onError = () => {},
 }) {
   if (!kernel || typeof kernel.dispatch !== 'function' || !kernel.store) {
     throw new Error('mountWorkspaceControl: 需要 kernel');
@@ -59,6 +63,20 @@ export function mountWorkspaceControl({
       const flow = payload.workspace;
       const loaded = flow ? fromFlow(flow, teamReadModel.peekTeams()) : null;
       if (!loaded) return;
+
+      /* 旧流程里可能已经存在同一个 Agent 的多个节点；不让悄悄丢掉数据，
+       * 只提示一次，状态器仍按 Agent 去重（只认第一个）。 */
+      const seen = new Set();
+      const duplicated = loaded.nodes.some((node) => {
+        if (!node?.agentId) return false;
+        if (seen.has(node.agentId)) return true;
+        seen.add(node.agentId);
+        return false;
+      });
+      if (duplicated) {
+        onError(translate('流程里有重复的 Agent，请删掉多余的节点'));
+      }
+
       void dispatch({
         type: EVENTS.CANVAS_REPLACED,
         kind: 'mutate',

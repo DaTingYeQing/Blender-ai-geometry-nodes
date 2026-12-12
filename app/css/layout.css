@@ -65,7 +65,7 @@
 }
 
 /* ---------- 侧栏 ----------
- * 外框本身不画背景：里面上下两块各自是一张圆角面板（团队区 + 删除区），
+ * 外框本身不画背景：里面上下两块各自是一张圆角面板（团队区 + 状态区），
  * 中间留一条缝。两块都跟着侧栏宽度走，分割栏拖动时一起缩放。 */
 .sidebar {
   width: 260px;               /* 初始宽度；实际由 splitter.js 按窗口宽度的 1/4 约束 */
@@ -78,64 +78,112 @@
   margin: 8px 0 8px 8px;      /* 留出一点边距，圆角才看得出来 */
 }
 
-/* 下半块：拖拽删除区。和团队面板同样的底色/圆角，只是高度固定。
- * 144 = 删除轮廓 130 + 离底边 14，正好接住 trash.js 算出来的位置。 */
-.sidebar::after {
-  content: "";
+/* 下半块：Flow 状态器。和团队面板同样的底色/圆角，高度固定。
+ * 高度固定 144px：Flow 状态器最多显示三行左右。 */
+.sidebar-status {
   flex: 0 0 144px;
-  background: var(--bg-side);
+  padding: 12px;
   border-radius: 12px;
+  background: var(--bg-side);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;             /* 超过 3 条时可滚；滚动条藏掉，滚轮仍可用 */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar-status::-webkit-scrollbar { width: 0; height: 0; }
+
+/* 列表：条数少时垂直居中；超出容器时 margin:auto 归零，从顶部开始滚。 */
+.flow-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: auto;
+}
+.flow-empty {
+  color: var(--text-dim);
+  font-size: var(--fs-2xs);
+  line-height: 1.6;
+  text-align: center;
 }
 
-/* ---------- 拖卡片时的删除区 ----------
- * 平时完全不可见，指针事件也关着（它盖在列表上方，开了会吃掉下面卡片的点击）。
- * 形状是立方体 logo 的整圈轮廓（六边形描边），尺寸和拖出来那颗 130px 一致，
- * 所以拖过去时立方体的剪影正好落在轮廓里。
- *
- * 它是 position:fixed 挂在 .app 之外的 —— 侧栏是主区域的前一个兄弟，
- * 留在侧栏里的话，画布上被拖出来的东西会画在它上面把它遮掉。
- * left/top 由 JS 在拖起来那一刻按侧栏矩形算，见 trash.js 的 show。 */
-.trash-zone {
-  position: fixed;
-  width: 130px;              /* = .ghost-cube-lockup svg 的尺寸，两边必须一样 */
-  height: 130px;
+/* 一行一个 Agent：名称 + 状态 + 用时。整行可点（跳转行为接状态时再加）。 */
+.flow-row {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 3000;
-  transition: opacity 0.16s ease;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  font-size: var(--fs-2xs);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.trash-inner {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: scale(0.7);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+.flow-row:hover { transform: scale(1.03); }
+.flow-row:active { transform: scale(0.97); transition-duration: 0.08s; }
+.flow-row:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: -2px;
 }
-.trash-inner svg { width: 100%; height: 100%; display: block; overflow: visible; }
-/* 轮廓本体：红色描边、里面透明。fill 参与过渡，所以能"填红" */
-.trash-shape {
-  fill: rgba(224, 90, 77, 0);
-  stroke: #e05a4d;
-  transition: fill 0.16s ease;
+.flow-row.running { background: rgba(232, 192, 90, 0.07); }
+.flow-row.done    { background: rgba(141, 195, 106, 0.07); }
+.flow-row.error   { background: rgba(224, 90, 77, 0.07); }
+
+/* 工作中只留底部这条流动光带，别的动效都不要。 */
+.flow-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 45%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+  animation: flow-bar-slide 1.5s ease-in-out infinite;
+  animation-delay: -0.55s;
+}
+@keyframes flow-bar-slide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(280%); }
 }
 
-body.dragging-node .trash-zone { opacity: 1; }
-body.dragging-node .trash-inner { transform: scale(1); }
-/* 拖到它上面：轮廓里微微透红 + 轻微放大，表示"松手就删在这儿" */
-body.dragging-node .trash-zone.over .trash-inner { transform: scale(1.06); }
-.trash-zone.over .trash-shape { fill: rgba(224, 90, 77, 0.18); }
-
-/* 真的松手了：红色填满整个轮廓（0.16s），接着整块渐隐（0.3s，延后到填满之后） */
-.trash-zone.burst .trash-shape { fill: #e05a4d; }
-body.dragging-node .trash-zone.burst {
-  opacity: 0;
-  transition: opacity 0.3s ease 0.16s;
+.flow-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--yellow);
 }
+.flow-ico {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+.flow-row.done .flow-ico { color: var(--green); }
+.flow-row.error .flow-ico { color: var(--red); }
+
+.flow-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.flow-row.done .flow-name { color: #9c9ca4; }
+.flow-state { flex: 0 0 auto; }
+.flow-state--running { color: var(--yellow); }
+.flow-state--done { color: var(--green); }
+.flow-state--error { color: var(--red); }
+.flow-time {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 .sidebar .side-content {
   display: flex;              /* 纵向 flex：teamList 才有"剩余空间"可供展开的方块占据 */
   flex-direction: column;
@@ -263,12 +311,19 @@ body.dragging-node .trash-zone.burst {
   gap: 10px;
   flex: 0 0 auto;
 }
-/* 打开目录：卡片右上角的小文件夹。白色描边，悬停放大。
- * 按钮只当命中区，图形在内部 SVG 上，样式不能直接写在按钮上。 */
-.team-item .ti-folder {
+/* 卡片右上角的操作：删除（左）+ 打开目录（右）。 */
+.team-item .ti-actions {
+  margin-left: auto;              /* 推到这一行的最右 */
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 图标按钮只当命中区，图形在内部 SVG 上，样式不能直接写在按钮上。 */
+.team-item .ti-folder,
+.team-item .ti-trash {
   width: 16px;
   height: 16px;
-  margin-left: auto;              /* 推到这一行的最右 */
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -279,9 +334,10 @@ body.dragging-node .trash-zone.burst {
   color: rgba(0, 0, 0, 0.75);     /* 跟着折叠态深色字走，展开时再改回白色 */
   cursor: pointer;
   transform-origin: center;
-  transition: transform 0.16s ease;
+  transition: transform 0.16s ease, color 0.15s ease;
 }
-.team-item .ti-folder svg {
+.team-item .ti-folder svg,
+.team-item .ti-trash svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -291,9 +347,11 @@ body.dragging-node .trash-zone.burst {
   stroke-linejoin: round;
   pointer-events: none;
 }
-.team-item .ti-folder:hover {
+.team-item .ti-folder:hover,
+.team-item .ti-trash:hover {
   transform: scale(1.18);         /* 悬停放大 */
 }
+.team-item .ti-trash:hover { color: #dd6350; }
 .team-item:hover { filter: brightness(1.35); }
 
 /* 被拖走的卡片：原位只留一圈团队色边框占位（空心），其他方块不补位，
@@ -323,7 +381,8 @@ body.dragging-node .trash-zone.burst {
 }
 /* 透明底上黑字看不清，展开时文字改用亮色（同样是压内联色） */
 .team-item.expanded .t-name { color: var(--text) !important; }
-.team-item.expanded .ti-folder { color: #ffffff; }
+.team-item.expanded .ti-folder,
+.team-item.expanded .ti-trash { color: #ffffff; }
 .team-item.expanded .chip { background: rgba(255,255,255,0.28) !important; }
 
 /* ---------- 展开卡片的内容区 ---------- */

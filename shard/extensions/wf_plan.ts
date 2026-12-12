@@ -4,7 +4,7 @@
  * AI 只给项目名：创建空工作档 <项目名>.blend，并落盘 workflow_state.json。
  * 可选 group：同时创建（已存在则复用）该几何节点组并记为当前组。
  * 可选 object_name + code：执行创建几何体的 bpy 代码并记为当前物体。
- * workflow_state.json 记 project / blend / group / object，后续工具凭它定位工作档、当前组和当前物体。
+ * workflow_state.json 记 project / blend（相对工作区的路径） / group / object，后续工具凭它定位工作档、当前组和当前物体。
  * Pi Flow 内落本次 run 的 output；终端模式落工作区。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
@@ -137,10 +137,11 @@ const wfPlanTool = defineTool({
 			};
 		}
 
-		// 落盘 workflow_state.json（唯一工作档路径 + 项目名 + 当前组 + 当前物体），后续工具靠它定位
+		// 落盘 workflow_state.json（工作档相对路径 + 项目名 + 当前组 + 当前物体），后续工具靠它定位
+		// blend 存相对工作区的路径：工作区整体搬走后仍能按 state 所在目录解析
 		const state = {
 			project,
-			blend: blendPath, // 唯一工作档：所有构建/执行都固定读写此档
+			blend: path.relative(OUT, blendPath).split(path.sep).join("/") || path.basename(blendPath),
 			...(group ? { group } : {}),
 			...(objectName ? { object: objectName } : {}),
 		};

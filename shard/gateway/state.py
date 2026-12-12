@@ -39,13 +39,23 @@ def _write_state(path, data):
     os.replace(tmp, path)
 
 
-def heal_state(state_path):
-    """把 state 里的 blend 修到当前工作区里真实存在的那份，并写回。
+def _is_inside(child, parent):
+    """child 是否落在 parent 目录内（跨盘符时返回 False）。"""
+    try:
+        return os.path.commonpath(
+            [os.path.abspath(child), os.path.abspath(parent)]
+        ) == os.path.abspath(parent)
+    except ValueError:
+        return False
 
-    工作区整体搬走 / 拷贝 / 改名后，记录里的绝对路径会失效。规则（只在能
-    确定唯一目标时改写，避免误伤）：
+
+def heal_state(state_path):
+    """把 state 里的 blend 修到当前工作区里真实存在的那份。
+
+    返回值的 blend 一律是绝对路径（工具直接拿去开 Blender）；落盘时能保持
+    相对就保持相对，工作区可以整体搬移。规则（只在能确定唯一目标时改写）：
       1. state 同目录有 <project>.blend → 用它（wf_plan 的默认布局）；
-      2. 否则记录值存在（相对路径按 state 目录解析）→ 规范成绝对路径；
+      2. 否则记录值存在（相对路径按 state 目录解析）→ 用它；
       3. 否则同目录只有一份 .blend → 用它；
       4. 都确定不了 → 原样返回，让工具自己报错。
     写回失败不影响本次使用；返回 dict，读不出来返回 None。
@@ -84,19 +94,30 @@ def heal_state(state_path):
         if len(blends) == 1:
             target = os.path.abspath(os.path.join(base, blends[0]))
 
-    if target:
-        data["blend"] = target
-        needs_write = True
-        if recorded == target:
-            needs_write = False
-        elif recorded and os.path.isabs(recorded) and os.path.normcase(recorded) == os.path.normcase(target):
-            needs_write = False
-        if needs_write:
-            try:
-                _write_state(state_path, data)
-            except OSError:
-                pass
-    return data
+    if not target:
+        return data
+
+    resolved = os.path.abspath(target)
+    # 给调用方的永远是绝对路径；落盘尽量保持相对，工作区才能整体搬移。
+    if (
+        recorded and not os.path.isabs(recorded)
+        and os.path.normcase(recorded_abs) == os.path.normcase(resolved)
+    ):
+        stored = recorded
+    elif _is_inside(resolved, base):
+        stored = os.path.relpath(resolved, base).replace(os.sep, "/")
+    else:
+        stored = resolved
+
+    result = dict(data)
+    result["blend"] = resolved
+    if stored != recorded:
+        data["blend"] = stored
+        try:
+            _write_state(state_path, data)
+        except OSError:
+            pass
+    return result
 
 
 def _flow_state_dirs():

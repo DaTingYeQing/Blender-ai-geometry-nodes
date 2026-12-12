@@ -16,6 +16,7 @@ import { EVENTS } from '../ui/contracts/events.js';
 import { createComponentRegistry } from '../ui/components/registry.js';
 import { registerSidebarComponents } from '../ui/components/sidebar/index.js';
 import { createSidebarRegion } from '../ui/regions/sidebar.js';
+import { createFlowStatusRegion } from '../ui/regions/flow-status.js';
 import { createSidebarSnapshot } from './sidebar-snapshot.js';
 import { t } from '../ui/platform/i18n.js';
 
@@ -29,6 +30,7 @@ import { t } from '../ui/platform/i18n.js';
  *   container?: HTMLElement,
  *   translate?: (text: string) => string,
  *   openAgentFolder?: (teamId: string) => void,
+ *   getStatuses?: () => Array<Object>,
  * }} options
  */
 export function mountSidebarPilot({
@@ -40,6 +42,7 @@ export function mountSidebarPilot({
   container = null,
   translate = t,
   openAgentFolder,
+  getStatuses = () => [],
 }) {
   if (!doc) throw new Error('mountSidebarPilot: 需要 document');
   if (!kernel) throw new Error('mountSidebarPilot: 需要 kernel（由组装根创建）');
@@ -88,6 +91,23 @@ export function mountSidebarPilot({
     animation,
   });
 
+  /* 左下角状态器是独立区域：数据源是运行快照，和团队列表互不影响。
+   * 状态条目先由宿主注入（当前为空），接入运行快照后改 getStatuses 即可。 */
+  const statusEl = doc.getElementById?.('flowStatus') || doc.querySelector?.('#flowStatus');
+  const statusRegion = statusEl
+    ? createFlowStatusRegion({
+        parent: root,
+        focus,
+        dispatch,
+        registry,
+        container: statusEl,
+        document: doc,
+        store: kernel.store,
+        translate,
+        getSnapshot: () => ({ items: getStatuses() }),
+      })
+    : null;
+
   /* 新状态任何变化都重画；读模型单独更新时由控制器调 refresh()。
    * 聚焦以新状态为唯一写入方，没有反向回灌。 */
   region.refresh();
@@ -125,12 +145,17 @@ export function mountSidebarPilot({
   let destroyed = false;
   return {
     region,
-    refresh: () => region.refresh(),
+    statusRegion,
+    refresh: () => {
+      region.refresh();
+      statusRegion?.refresh();
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
       offWorkspace();
       addBtn?.removeEventListener?.('click', onAdd);
+      statusRegion?.destroy();
       region.destroy();
     },
   };

@@ -48,6 +48,11 @@
       <div class="modal modal-update"></div>
     </div>
 
+    <!-- 删除确认：内部结构由 regions/delete-confirm.js 渲染 -->
+    <div class="modal-overlay" id="deleteConfirm">
+      <div class="modal modal-confirm"></div>
+    </div>
+
     <!-- 主体 -->
     <div class="body" id="body">
 
@@ -62,6 +67,8 @@
           <div class="side-divider"></div>
           <div id="teamList"></div>
         </div>
+        <!-- 左下角 Flow 状态器：固定高度 -->
+        <div class="sidebar-status" id="flowStatus"></div>
       </div>
 
       <!-- 分割栏 -->
@@ -90,20 +97,7 @@
     </div>
   </div>
 
-  <!-- 拖卡片时出现在侧栏底部的删除区。
-       形状是立方体 logo 的整圈轮廓（六边形描边），尺寸和拖出来那颗一致。
-       放在 .app 之外、独立成层：它必须压在画布内容之上，而侧栏是主区域的
-       前一个兄弟，留在侧栏里会被后画的卡片盖住。位置由 JS 在拖起来那一刻按
-       侧栏的实际矩形算（见 ui/regions/trash-zone.js）。 -->
-  <div class="trash-zone" id="trashZone" aria-hidden="true">
-    <div class="trash-inner">
-      <svg viewBox="0 0 512 512" aria-hidden="true">
-        <polygon class="trash-shape"
-                 points="256,89.45 430.33,107.88 392.52,262.99 476.16,306.93 256,422.55 35.84,306.93 130.19,257.38 130.19,155.52"
-                 stroke-width="12" stroke-linejoin="round"/>
-      </svg>
-    </div>
-  </div>
+  <!-- 删除 Agent 改为卡片上的垃圾桶按钮 + 确认窗，不再有拖拽删除区。 -->
 
 <script type="module" src="js/main.js"></script>
 </body>

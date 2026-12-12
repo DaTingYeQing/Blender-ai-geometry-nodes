@@ -31,6 +31,7 @@ export function createInitialUiState() {
       focus: { teamId: null, nodeId: null, edgeId: null, pane: 'default' },
     },
     team: {
+      pendingDelete: null,
       requests: {
         remove: { status: 'idle' },
       },

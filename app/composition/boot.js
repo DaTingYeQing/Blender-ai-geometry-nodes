@@ -24,8 +24,10 @@ import { mountPanelChrome } from './panel-chrome.js';
 import { createApiPorts } from './api.js';
 import { mountAgentPanelPilot } from './agent-panel.js';
 import { mountLogoPanelPilot } from './logo-panel.js';
+import { mountDeleteConfirmPilot } from './delete-confirm.js';
 import { mountUpdatePilot } from './update.js';
 import { mountSidebarPilot } from './sidebar.js';
+import { buildFlowStatuses } from './flow-status-snapshot.js';
 import { mountCanvasStage } from './canvas.js';
 import { mountWorkspaceControl } from './workspace-control.js';
 import { mountSessionControl } from './session-control.js';
@@ -258,6 +260,10 @@ export function boot(options = {}) {
     runReadModel,
     saveFlow: saver.save,
     onReadModelChange,
+    /* 实时转录靠轮询快照：间隔太粗会“一秒蹦一大段”，250ms 接近连续输出。 */
+    intervalMs: 250,
+    /* 控制器不读时钟；状态器的开始/结束时间由组装根注入。 */
+    now: () => Date.now(),
   });
   globalThis.addEventListener?.('pagehide', () => runControl.destroy());
 
@@ -270,6 +276,8 @@ export function boot(options = {}) {
     flowApi,
     singleApi,
     saveFlow: saver.save,
+    translate: t,
+    onError: (message) => notify(message),
   });
   globalThis.addEventListener?.('pagehide', () => workspaceControl.destroy());
 
@@ -341,6 +349,8 @@ export function boot(options = {}) {
     sessionReadModel,
     animation,
     document,
+    /* 左下角状态器：从画布节点的运行态投影到 Agent，颜色/名字取团队读模型。 */
+    getStatuses: () => buildFlowStatuses(uiKernel.store.getState(), teamReadModel.peekTeams()),
     /* 宿主能力只在桌面版存在；浏览器里静默降级成提示。 */
     openAgentFolder: (teamId) => {
       if (!window.piFlow?.openAgentWorkspace) {
@@ -375,6 +385,17 @@ export function boot(options = {}) {
     transitions,
     notify,
   });
+
+  /* 删除 Agent 的确认窗：拖进垃圾桶只发请求，确认后才真正删除。 */
+  const deleteConfirm = mountDeleteConfirmPilot({
+    kernel: uiKernel,
+    readModel: teamReadModel,
+    animation,
+    transitions,
+    document,
+    translate: t,
+  });
+  globalThis.addEventListener?.('pagehide', () => deleteConfirm.destroy());
 
   /* 顶栏更新入口：检查、下载、重启都在组装根，窗口本身只是视图。 */
   const updatePanel = mountUpdatePilot({
@@ -440,6 +461,7 @@ export function boot(options = {}) {
     mainArea: document.getElementById('main'),
     animation,
     document,
+    onReject: (message) => notify(message),
   });
   globalThis.addEventListener?.('pagehide', () => dragDrop.destroy());
 

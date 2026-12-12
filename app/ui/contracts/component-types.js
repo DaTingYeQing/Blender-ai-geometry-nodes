@@ -22,9 +22,15 @@ export const LOGO_PANEL_COMPONENT = Object.freeze({
   WORKSPACE_ACTIONS: 'workspace-actions',
 });
 
-/* 侧栏：团队列表（卡片由组件内部按 key 复用）。 */
+/* 侧栏：团队列表（卡片由组件内部按 key 复用）+ 左下角 Flow 状态器。 */
 export const SIDEBAR_COMPONENT = Object.freeze({
   TEAM_LIST: 'sidebar-team-list',
+  FLOW_STATUS: 'sidebar-flow-status',
+});
+
+/* 删除确认：小弹窗的标题 / 文案 / 取消与删除。 */
+export const DELETE_CONFIRM_COMPONENT = Object.freeze({
+  DIALOG: 'delete-confirm-dialog',
 });
 
 /* 画布：场景容器 + 连线层 + 单个节点。 */

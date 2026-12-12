@@ -78,7 +78,8 @@ export const EVENTS = Object.freeze({
 
   /* 业务聚焦：打开了哪个团队/节点。与区域聚焦 focusPath 是两回事。 */
   TEAM_FOCUS_CHANGED: 'team.focus.changed',
-  /* 把团队卡片拖进垃圾桶：只是“想删”，团队仍在列表里直到 team.removed 回来。 */
+  /* 把团队卡片拖进垃圾桶：先请求确认，确认后才发 TEAM_DELETE_SUBMITTED。 */
+  TEAM_DELETE_REQUESTED: 'team.delete.requested',
   TEAM_DELETE_SUBMITTED: 'team.delete.submitted',
   TEAM_REMOVED: 'team.removed',
   TEAM_REMOVE_FAILED: 'team.remove.failed',
@@ -202,6 +203,7 @@ export const EVENT_KINDS = Object.freeze({
 
   /* 侧栏 / 画布：业务数据变化都进状态；聚焦是业务选中，不是区域聚焦。 */
   [EVENTS.TEAM_FOCUS_CHANGED]: 'mutate',
+  [EVENTS.TEAM_DELETE_REQUESTED]: 'mutate',
   [EVENTS.TEAM_DELETE_SUBMITTED]: 'mutate',
   [EVENTS.TEAM_REMOVED]: 'mutate',
   [EVENTS.TEAM_REMOVE_FAILED]: 'mutate',

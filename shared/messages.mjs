@@ -83,6 +83,22 @@ export const EN = {
   "加载中…": "Loading…",
   "这段对话还没有落盘内容。": "This session has no saved content yet.",
   "暂无内容": "No content",
+
+  // Flow 状态器
+  "工作中": "Running",
+  "已完成": "Done",
+  "暂无运行中的 Agent": "No agents running",
+  "状态暂时不可用": "Status is temporarily unavailable",
+  "运行记录已丢失": "Run record lost",
+  "这个 Agent 已经在流程里了": "This agent is already in the flow",
+  "流程里有重复的 Agent，请删掉多余的节点": "The flow has duplicate agents; remove the extra nodes",
+  "删除确认": "Delete confirmation",
+  "删除 Agent": "Delete agent",
+  "确定要删除「{name}」吗？": "Delete \"{name}\"?",
+  "确定要删除这个 Agent 吗？": "Delete this agent?",
+  "删除后不可恢复。": "This cannot be undone.",
+  "删除": "Delete",
+
   "思考过程": "Thinking process",
   "执行过程": "Process",
   "思考": "Thinking",

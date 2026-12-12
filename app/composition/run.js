@@ -72,6 +72,14 @@ function nodeOf(state, nodeId) {
   return nodesOf(state).find((item) => item.id === nodeId) || null;
 }
 
+/** 后端运行体里的失败原因，可能是字符串，也可能是 { message }。 */
+function runErrorText(run) {
+  const raw = run?.error ?? run?.message ?? '';
+  if (typeof raw === 'string') return raw;
+  if (raw && typeof raw === 'object') return String(raw.message || '');
+  return '';
+}
+
 /**
  * @param {{
  *   kernel: ReturnType<typeof import('./ui-kernel.js').createUiKernel>,
@@ -83,6 +91,7 @@ function nodeOf(state, nodeId) {
  *   saveFlow?: () => void,
  *   scheduler?: { setInterval: (fn: () => any, ms: number) => any, clearInterval: (id: any) => void },
  *   intervalMs?: number,
+ *   now?: () => number,
  * }} options
  */
 export function mountRunController({
@@ -96,6 +105,7 @@ export function mountRunController({
   scheduler,
   intervalMs,
   onReadModelChange = () => {},
+  now = () => 0,
 }) {
   if (!kernel || typeof kernel.dispatch !== 'function') {
     throw new Error('mountRunController: 需要 kernel');
@@ -267,6 +277,11 @@ export function mountRunController({
         lastSessionId: run.sessionInternalId || null,
         transcript: [],
         transcriptKey: '',
+        /* 左下角状态器读这几个字段；它们不进流程文件（codec 白名单）。 */
+        runState: 'running',
+        runStartedAt: now(),
+        runFinishedAt: null,
+        runError: '',
       });
       /* 把这次的 runId 记进流程；用户点保存后，重进工作区还能按它找回产物。 */
       saveFlow();
@@ -280,23 +295,47 @@ export function mountRunController({
     },
 
     [EVENTS.NODE_RUN_FAILED](payload) {
-      patchNode(payload.nodeId, { running: false, alert: true });
+      patchNode(payload.nodeId, {
+        running: false,
+        alert: true,
+        runState: 'error',
+        runStartedAt: null,
+        runFinishedAt: now(),
+        runError: String(payload.error || ''),
+      });
       /* 提示由调用链统一负责：旧业务处理器会把启动失败抛回 bus.send，
        * 由总线弹 toast；这里再弹会重复。 */
     },
 
     [EVENTS.NODE_RUN_STOPPED](payload) {
+      const completed = payload.reason === 'completed';
+      const failed = completed && payload.run?.status === 'failed';
       const fields = {
         running: false,
         transcript: [],
         transcriptKey: '',
       };
+
       /* 正常跑完（含后端 failed）才算“需要你看一眼”，并让产物列表下次重读；
        * 中止 / 查不到运行记录只把环停掉。 */
-      if (payload.reason === 'completed') {
+      if (completed) {
         fields.alert = true;
         fields.artifactsLoaded = false;
+        fields.runState = failed ? 'error' : 'done';
+        fields.runFinishedAt = now();
+        fields.runError = failed ? runErrorText(payload.run) : '';
+      } else if (payload.reason === 'lost') {
+        fields.runState = 'error';
+        fields.runFinishedAt = now();
+        fields.runError = t('运行记录已丢失');
+      } else {
+        /* 用户主动中止：从状态器里撤掉，不算完成也不算失败。 */
+        fields.runState = null;
+        fields.runStartedAt = null;
+        fields.runFinishedAt = null;
+        fields.runError = '';
       }
+
       patchNode(payload.nodeId, fields);
     },
 

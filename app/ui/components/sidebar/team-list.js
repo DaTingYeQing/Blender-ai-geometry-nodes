@@ -22,6 +22,7 @@ import { renderMarkdown } from '../../../../shared/markdown.mjs';
 
 const DEFAULT_LABELS = {
   openFolder: '打开目录',
+  deleteAgent: '删除 Agent',
   run: '运行',
   abort: '中止运行',
   readUpstream: '看一下工作区',
@@ -299,6 +300,21 @@ export function createTeamList({ document }) {
         style: { background: 'rgba(255,255,255,0.35)' },
       });
       const t = labels();
+
+      /* 删除 Agent：放在文件夹左边，点一下走确认窗。 */
+      const trash = el('button', {
+        className: 'ti-trash',
+        attrs: {
+          type: 'button',
+          'aria-label': t.deleteAgent,
+          title: t.deleteAgent,
+        },
+      }, createIcon(document, 'trash'));
+      trash.addEventListener('click', (event) => {
+        event?.stopPropagation?.();
+        emit(EVENTS.TEAM_DELETE_REQUESTED, { teamId: team.id, teamName: team.name });
+      });
+
       const folder = el('button', {
         className: 'ti-folder',
         attrs: {
@@ -312,7 +328,8 @@ export function createTeamList({ document }) {
         ctx?.openAgentFolder?.(team.id);
       });
 
-      const head = el('div', { className: 'ti-head' }, [chip, name, folder]);
+      const actions = el('div', { className: 'ti-actions' }, [trash, folder]);
+      const head = el('div', { className: 'ti-head' }, [chip, name, actions]);
       const card = el('div', {
         className: 'team-item',
         dataset: { teamId: team.id },
@@ -321,6 +338,7 @@ export function createTeamList({ document }) {
       return {
         root: card,
         name,
+        trash,
         folder,
         body: null,
         nodeId: null,
@@ -539,7 +557,7 @@ export function createTeamList({ document }) {
      * 换对话只发 session.view.changed，读内容由后续切片/效果负责。 */
     function buildResultBody(card, team, node) {
       const t = labels();
-      const refs = { autoViewTried: false };
+      const refs = { autoViewTried: false, liveOpen: new Set() };
 
       refs.outSelect = el('select', {
         className: 'ti-select ti-out-select',
@@ -575,12 +593,12 @@ export function createTeamList({ document }) {
       });
 
       refs.confirm.addEventListener('click', () => {
-        /* 同一个入口再点一次 = 收起（和默认屏、产物屏共用一条规则）。 */
+        /* 确认 = 返回默认屏（不收起卡片）；收起仍然由默认屏的入口负责。 */
         emit(EVENTS.TEAM_FOCUS_CHANGED, {
           teamId: team.id,
           nodeId,
-          edgeId: props.activeEdge?.id || null,
-          pane: 'result',
+          edgeId: null,
+          pane: 'default',
         });
       });
 
@@ -786,7 +804,9 @@ export function createTeamList({ document }) {
     }
 
     /* 实时转录：thinking / 回复用 Markdown 渲染，工具调用保持纯文本。
-     * 工具条目带状态与耗时；空列表显示“正在启动…”。 */
+     * 一轮结束就折叠：后面已经有新一轮（任何类型的条目）的就算结束；
+     * 工具还按自身状态判断，跑完立刻折，不用等下一轮开始。
+     * “总折叠”只在全部跑完后由历史会话负责。 */
     function renderLive(refs, entries, t) {
       const key = entries
         .map((entry) => `${entry?.type || ''}:${String(entry?.text || '').length}:${entry?.status || ''}:${entry?.durationMs ?? ''}`)
@@ -797,28 +817,102 @@ export function createTeamList({ document }) {
       if (!entries.length) {
         refs.out.replaceChildren();
         refs.out.textContent = t.starting;
+        refs.liveOpen?.clear?.();
+        refs.liveSlots = [];
+        refs.liveStructure = '';
         return;
       }
 
       const format = (value) => (typeof value === 'string' ? value : JSON.stringify(value ?? ''));
-      refs.out.replaceChildren(...entries.map((entry) => {
+      const open = refs.liveOpen || (refs.liveOpen = new Set());
+
+      /* 后面还有条目 = 这一轮已经过去；最后一条工具只要不在跑也算结束。 */
+      const lastIndex = entries.length - 1;
+      const isFinished = (entry, index) => index < lastIndex
+        || (entry?.type === 'tool' && entry.status !== 'running');
+      const finishedOf = entries.map((entry, index) => isFinished(entry, index));
+
+      /* details 随转录重建；用 liveOpen 记住用户手动展开过的块。 */
+      const remember = (node, id) => {
+        node.open = open.has(id);
+        node.addEventListener('toggle', () => {
+          if (node.open) open.add(id);
+          else open.delete(id);
+        });
+        return node;
+      };
+
+      const buildNode = (entry, index, finished) => {
         if (entry?.type === 'tool') {
           const status = entry.status === 'running'
             ? t.toolRunning
             : entry.isError ? t.toolFailed : t.toolDone;
-          return el('div', {
-            className: 'ti-entry tool',
-            text: `${t.toolPrefix} ${entry.toolName || ''} ${format(entry.args)}`.trim()
-              + ` · ${status}`
-              + (entry.durationMs != null ? ` (${entry.durationMs}ms)` : ''),
-          });
+          const tail = ` · ${status}` + (entry.durationMs != null ? ` (${entry.durationMs}ms)` : '');
+          if (!finished) {
+            return el('div', {
+              className: 'ti-entry tool',
+              text: `${t.toolPrefix} ${entry.toolName || ''} ${format(entry.args)}`.trim() + tail,
+            });
+          }
+          const body = el('div', { className: 'ti-tool-body' });
+          if (entry.args !== undefined && entry.args !== null && entry.args !== '') {
+            body.appendChild(el('div', {
+              className: 'ti-tool-args',
+              text: format(entry.args),
+            }));
+          }
+          return remember(el('details', { className: 'ti-entry tool' }, [
+            el('summary', {
+              className: 'ti-tool-summary',
+              text: `${t.toolPrefix} ${entry.toolName || ''}`.trim() + tail,
+            }),
+            body,
+          ]), `tool:${entry.toolCallId || index}`);
         }
+
+        const isThinking = entry?.type === 'thinking';
+        if (isThinking && finished) {
+          const body = el('div', { className: 'ti-thinking-body' });
+          body.replaceChildren(...rich.toNodes(renderMarkdown(entry?.text || '')));
+          return remember(el('details', { className: 'ti-entry thinking' }, [
+            el('summary', { className: 'ti-thinking-summary', text: t.thinking }),
+            body,
+          ]), `thinking:${index}`);
+        }
+
         const box = el('div', {
-          className: `ti-entry ${entry?.type === 'thinking' ? 'thinking' : 'assistant'}`,
+          className: `ti-entry ${isThinking ? 'thinking' : 'assistant'}`,
         });
         box.replaceChildren(...rich.toNodes(renderMarkdown(entry?.text || '')));
         return box;
-      }));
+      };
+
+      /* 决定节点形状的只有类型、是否结束、工具状态；文本增长不算结构变化。 */
+      const structure = entries
+        .map((entry, index) => `${entry?.type || ''}:${finishedOf[index] ? 1 : 0}:${entry?.status || ''}`)
+        .join(',');
+      const slots = refs.liveSlots;
+      if (!Array.isArray(slots) || refs.liveStructure !== structure || slots.length !== entries.length) {
+        refs.liveStructure = structure;
+        refs.liveSlots = entries.map((entry, index) => {
+          const node = buildNode(entry, index, finishedOf[index]);
+          return { node, textLen: String(entry?.text ?? '').length };
+        });
+        refs.out.replaceChildren(...refs.liveSlots.map((slot) => slot.node));
+      } else {
+        entries.forEach((entry, index) => {
+          const slot = slots[index];
+          const text = String(entry?.text ?? '');
+          if (slot.textLen === text.length) return;
+          slot.textLen = text.length;
+          if (entry?.type === 'tool') return;
+          /* 已结束的思考有 summary + body 两层，正文在 body 里。 */
+          const target = entry?.type === 'thinking' && finishedOf[index]
+            ? slot.node.children?.[1]
+            : slot.node;
+          target?.replaceChildren(...rich.toNodes(renderMarkdown(entry?.text || '')));
+        });
+      }
       scrollToBottom(refs);
     }
 
@@ -1017,6 +1111,12 @@ export function createTeamList({ document }) {
             card.folder.setAttribute('aria-label', t.openFolder);
           }
           if (card.folder.title !== t.openFolder) card.folder.title = t.openFolder;
+        }
+        if (card.trash) {
+          if (card.trash.getAttribute('aria-label') !== t.deleteAgent) {
+            card.trash.setAttribute('aria-label', t.deleteAgent);
+          }
+          if (card.trash.title !== t.deleteAgent) card.trash.title = t.deleteAgent;
         }
         if (card.root.style.background !== color) card.root.style.background = color;
         if (card.root.style.borderColor !== color) card.root.style.borderColor = color;
