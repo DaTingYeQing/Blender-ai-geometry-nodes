@@ -46,12 +46,12 @@
       "package.json"
     ],
     "extraResources": [
-      { "from": "shard", "to": "shard", "filter": ["**/*", "!**/__pycache__/**", "!**/*.pyc"] },
+      { "from": "shard", "to": "shard", "filter": ["**/*", "!**/__pycache__/**", "!**/*.pyc", "!**/*.profraw", "!**/_deprecated/**"] },
       { "from": "shared", "to": "shared", "filter": ["**/*.mjs"] },
       {
         "from": "agents",
         "to": "agents",
-        "filter": ["**/*", "!**/.pi/flow/**", "!**/extensions.legacy/**", "!**/__pycache__/**", "!**/*.pyc"]
+        "filter": ["**/*", "!**/.pi/flow/**", "!**/.pi/outbox/**", "!**/extensions.legacy/**", "!**/__pycache__/**", "!**/*.pyc"]
       },
       { "from": "lifecycle/install", "to": "lifecycle/install", "filter": ["**/*"] },
       { "from": "lifecycle/uninstall", "to": "lifecycle/uninstall", "filter": ["**/*"] },

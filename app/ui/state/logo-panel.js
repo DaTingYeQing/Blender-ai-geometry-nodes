@@ -5,13 +5,10 @@
  */
 
 import { EVENTS } from '../contracts/events.js';
+import { noChange } from './request.js';
 
 const PANEL_ID = 'logoPanel';
 const TABS = ['lang', 'workspace'];
-
-function noChange(state) {
-  return { state, commands: [] };
-}
 
 /**
  * @param {import('../contracts/state.js').UiState} state

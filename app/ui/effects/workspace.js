@@ -7,11 +7,8 @@
  * requestId 原样带回，状态层据此丢弃过期结果。
  */
 
-import { EVENTS, EVENT_KINDS, COMMANDS } from '../contracts/events.js';
-
-function messageOf(error) {
-  return String(error?.message || error || '');
-}
+import { EVENTS, COMMANDS } from '../contracts/events.js';
+import { createEffects } from './kit.js';
 
 /**
  * @param {{
@@ -23,17 +20,6 @@ function messageOf(error) {
  */
 export function createWorkspaceEffects({ flowApi, singleApi, flowReadModel, emit }) {
   if (typeof emit !== 'function') throw new Error('createWorkspaceEffects: 需要注入 emit(event)');
-
-  function succeed(type, requestId, payload = {}) {
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', requestId, payload });
-  }
-
-  function fail(type, requestId, error) {
-    const payload = { error: messageOf(error) };
-    if (error?.code) payload.code = error.code;
-    if (error?.status) payload.status = error.status;
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', requestId, payload });
-  }
 
   const handlers = {
     [COMMANDS.WORKSPACE_ENTER]: async ({ requestId, mode, workspaceId }) => {
@@ -89,13 +75,7 @@ export function createWorkspaceEffects({ flowApi, singleApi, flowReadModel, emit
     },
   };
 
-  /** 未登记的命令返回 false，方便发现漏接。 */
-  async function execute(command) {
-    const handler = handlers[command?.type];
-    if (!handler) return false;
-    await handler(command.payload || {}, command);
-    return true;
-  }
+  const { succeed, fail, execute } = createEffects({ emit, handlers });
 
   return { execute, readModel: flowReadModel };
 }

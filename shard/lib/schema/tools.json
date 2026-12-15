@@ -534,6 +534,37 @@
         ]
       }
     },
+    "call": {
+      "file": "call.ts",
+      "label": "Call Agent",
+      "description": "给另一个 Agent 发一个 txt 文件（可附带一个工作区里的文件）并唤醒它：wake 填 Agent 全名（例如 GEO_Execute），content 写成 txt_name 放进对方工作区；可选 file 填当前工作区里的文件名，会一起移动到对方工作区（找不到直接报错，只在本工作区里找）。前端会像人一样在对方节点输入框填「请看 <txt_name> 文件」再按运行。wake 名字写错时会返回可呼叫的 Agent 列表和各自能帮什么忙。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "wake": {
+            "type": "string",
+            "description": "要唤醒的 Agent 全名，例如 GEO_Execute"
+          },
+          "txt_name": {
+            "type": "string",
+            "description": "写到对方工作区的 txt 文件名，例如 mesh_probe.txt（不能带路径，不能覆盖已有文件）"
+          },
+          "content": {
+            "type": "string",
+            "description": "txt 的正文，写给对方 AI 看的内容"
+          },
+          "file": {
+            "type": "string",
+            "description": "可选：要一并移动到对方工作区的文件。只能写当前工作区里的文件名（重名时写相对路径）；只在当前工作区里查找，找不到直接报错；不会覆盖对方已有同名文件"
+          }
+        },
+        "required": [
+          "wake",
+          "txt_name",
+          "content"
+        ]
+      }
+    },
     "wf_plan": {
       "file": "wf_plan.ts",
       "label": "Workflow Plan",

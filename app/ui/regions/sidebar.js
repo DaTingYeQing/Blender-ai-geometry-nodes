@@ -6,8 +6,7 @@
  */
 
 import { createRegionHost } from './region-host.js';
-import { createErrorBoundary } from './error-boundary.js';
-import { EVENTS } from '../contracts/events.js';
+import { createRegionBoundary } from './error-boundary.js';
 import { createTeamList } from '../components/sidebar/index.js';
 import { mountComponent } from '../components/mount.js';
 
@@ -61,19 +60,12 @@ export function createSidebarRegion(options) {
     openAgentFolder: (teamId) => openAgentFolder?.(teamId),
   };
 
-  const boundary = createErrorBoundary({
+  const boundary = createRegionBoundary({
     container,
     document,
     regionId: REGION_ID,
     title: translate('侧栏暂时不可用'),
-    onError: (error) => {
-      console.error(`[区域] ${REGION_ID} 渲染失败`, error);
-      void dispatch({
-        type: EVENTS.REGION_RENDER_FAILED,
-        kind: 'observe',
-        payload: { regionId: REGION_ID, message: String(error?.message || error) },
-      });
-    },
+    dispatch,
   });
 
   const list = mountComponent(

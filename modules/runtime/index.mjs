@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import fsp from "node:fs/promises";
+import path from "node:path";
 import { t } from "../../shared/messages.mjs";
 import { agentWorkspace } from "../../shared/workspace.mjs";
 
@@ -26,7 +28,7 @@ function buildPrompt({ task, handoffEnabled, workspace, files = [] }) {
     : "";
   return `${task}
 
-工作区目录（产物都用绝对路径写这里；pi 的 cwd 是 Agent 配置目录，不是工作区）：
+工作区目录（直接在这里读写文件）：
 ${workspace}${moved}`;
 }
 
@@ -145,6 +147,78 @@ export function createRuntime({ store, runs, agents, artifacts, pi, tools }) {
 
   /* 运行记录只留在内存（state.json）里供轮询 / 恢复使用，不再写 run.json。 */
 
+  function outboxDirOf(agent) {
+    return path.join(agent.projectPath, ".pi", "outbox");
+  }
+
+  /** 把上一轮残留的呼叫标记挪走：每轮呼叫只属于当时那次运行。 */
+  function clearOutbox(agent) {
+    const outbox = outboxDirOf(agent);
+    let names;
+    try {
+      names = fs.readdirSync(outbox).filter((name) => name.endsWith(".json"));
+    } catch {
+      return;
+    }
+    if (!names.length) return;
+    const sent = path.join(outbox, "sent");
+    try {
+      fs.mkdirSync(sent, { recursive: true });
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      try {
+        fs.renameSync(path.join(outbox, name), path.join(sent, name));
+      } catch {
+        // 并发或权限问题：留到下次
+      }
+    }
+  }
+
+  /** 取走本次运行留下的呼叫标记（移进 sent/ 即视为已处理），返回还没唤醒的呼叫。 */
+  function takeCalls(run) {
+    if (!run?.agentId) return [];
+    const agent = agents.get(run.agentId);
+    if (!agent?.projectPath) return [];
+    const outbox = outboxDirOf(agent);
+    let names;
+    try {
+      names = fs.readdirSync(outbox).filter((name) => name.endsWith(".json")).sort();
+    } catch {
+      return [];
+    }
+    if (!names.length) return [];
+    const sent = path.join(outbox, "sent");
+    const calls = [];
+    for (const name of names) {
+      const file = path.join(outbox, name);
+      let data = null;
+      try {
+        data = JSON.parse(fs.readFileSync(file, "utf8"));
+      } catch {
+        data = null;
+      }
+      try {
+        fs.mkdirSync(sent, { recursive: true });
+        fs.renameSync(file, path.join(sent, name));
+      } catch {
+        continue;
+      }
+      if (!data || typeof data.wake !== "string" || !data.wake.trim() || typeof data.txt !== "string" || !data.txt) continue;
+      calls.push({
+        id: name,
+        wake: data.wake.trim(),
+        txt: data.txt,
+        ...(typeof data.file === "string" && data.file.trim() ? { file: data.file.trim() } : {}),
+        ...(typeof data.threadId === "string" && data.threadId.trim()
+          ? { threadId: data.threadId.trim() }
+          : {}),
+      });
+    }
+    return calls;
+  }
+
   async function start({ node, flowId, inputFiles = [] }) {
     if (!node?.agentId) throw new ApiError(400, t("节点缺少 agentId"));
     if (!flowId) throw new ApiError(400, t("缺少流程 id"));
@@ -191,10 +265,12 @@ export function createRuntime({ store, runs, agents, artifacts, pi, tools }) {
     }
 
     const log = makeLogger(run);
-    /* 产物工作区是共享工作区根下的 <Agent 目录名>/；pi 的 cwd 仍是 Agent 目录（要读 .pi）。 */
+    /* pi 的 cwd 就是 Agent 的产物工作区：内置 write/read/bash 和扩展工具都落在这里。
+     * Agent 目录（.pi 配置）通过 --system-prompt / --skill / --provider 等参数显式传给 pi。 */
     const workspace = agentWorkspace(agent.projectPath);
     await fsp.mkdir(workspace, { recursive: true }).catch(() => {});
-    log(t("pi 启动：cwd={path}", { path: agent.projectPath }));
+    clearOutbox(agent);
+    log(t("pi 启动：cwd={path}", { path: workspace }));
     log(t("会话 {mode}", {
         mode: session.reused ? t("复用 {id}", { id: session.piSessionId }) : t("新建"),
       }),
@@ -213,13 +289,19 @@ export function createRuntime({ store, runs, agents, artifacts, pi, tools }) {
       log(t("扩展隔离：--no-extensions，只加载 {n} 个项目扩展", { n: resources.extensions.length }));
     }
     const controller = pi.start({
-      cwd: agent.projectPath,
+      cwd: workspace,
       prompt,
       sessionId: session.reused ? session.piSessionId : null,
+      sessionFile: session.reused ? session.piSessionFile : null,
+      agentDir: agent.projectPath,
       noExtensions: resources.noExtensions,
       extensions: resources.extensions,
       env: {
         PI_FLOW_FLOW_ID: String(flowId),
+        /* 当前会话的线程 id：call 工具写进标记，对方回信时原样带回。 */
+        PI_FLOW_THREAD_ID: session.threadId || session.internalId,
+        /* Agent 配置目录（.pi 所在）：call 的 outbox 标记固定落在这里。 */
+        PI_FLOW_AGENT_DIR: agent.projectPath,
         /* 工作区只由 shared/workspace.mjs 解析，绝对路径直接传给扩展和 Python。 */
         PI_WORKSPACE_ROOT: workspace,
       },
@@ -261,16 +343,16 @@ export function createRuntime({ store, runs, agents, artifacts, pi, tools }) {
   function get(runId) {
     const run = runs[runId];
     if (!run) return null;
-    return { ...run, transcript: transcripts.get(runId) || [] };
+    return { ...run, transcript: transcripts.get(runId) || [], calls: takeCalls(run) };
   }
 
   function abort(runId) {
-    const run = get(runId);
+    const run = runs[runId];
     if (!run) throw new ApiError(404, t("Run 不存在"));
     const controller = liveRuns.get(runId);
     if (!controller) throw new ApiError(409, t("该运行已经结束"));
     controller.abort();
-    return run;
+    return { ...run, transcript: transcripts.get(runId) || [] };
   }
 
   /* 正在运行的节点：关窗前由主进程通过 /api/runs/active 来问，

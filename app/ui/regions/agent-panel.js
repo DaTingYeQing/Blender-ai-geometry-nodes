@@ -6,7 +6,7 @@
  */
 
 import { createRegionHost } from './region-host.js';
-import { createErrorBoundary } from './error-boundary.js';
+import { createRegionBoundary } from './error-boundary.js';
 import { createDom } from '../components/dom.js';
 import { EVENTS } from '../contracts/events.js';
 import {
@@ -82,19 +82,12 @@ export function createAgentPanelRegion(options) {
   const ctx = { emit: host.emit, requestFocus: () => host.requestFocus() };
 
   /* 区域级兜底：selector/布局/更新任一处抛错，都只让这个面板降级。 */
-  const boundary = createErrorBoundary({
+  const boundary = createRegionBoundary({
     container,
     document,
     regionId: PANEL_ID,
     title: t('此区域暂时不可用'),
-    onError: (error) => {
-      console.error(`[区域] ${PANEL_ID} 渲染失败`, error);
-      void dispatch({
-        type: EVENTS.REGION_RENDER_FAILED,
-        kind: 'observe',
-        payload: { regionId: PANEL_ID, message: String(error?.message || error) },
-      });
-    },
+    dispatch,
   });
 
   /* ---------- 组件 ---------- */

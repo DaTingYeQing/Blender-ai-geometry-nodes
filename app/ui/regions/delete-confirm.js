@@ -4,8 +4,7 @@
  */
 
 import { createRegionHost } from './region-host.js';
-import { createErrorBoundary } from './error-boundary.js';
-import { EVENTS } from '../contracts/events.js';
+import { createRegionBoundary } from './error-boundary.js';
 import { createDeleteConfirmDialog } from '../components/delete-confirm/index.js';
 import { mountComponent } from '../components/mount.js';
 
@@ -42,19 +41,12 @@ export function createDeleteConfirmRegion({
     requestFocus: () => host.requestFocus(),
   };
 
-  const boundary = createErrorBoundary({
+  const boundary = createRegionBoundary({
     container,
     document,
     regionId: REGION_ID,
     title: translate('删除确认'),
-    onError: (error) => {
-      console.error(`[区域] ${REGION_ID} 渲染失败`, error);
-      void dispatch({
-        type: EVENTS.REGION_RENDER_FAILED,
-        kind: 'observe',
-        payload: { regionId: REGION_ID, message: String(error?.message || error) },
-      });
-    },
+    dispatch,
   });
 
   const view = mountComponent(

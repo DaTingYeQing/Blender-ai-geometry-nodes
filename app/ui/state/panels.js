@@ -8,12 +8,9 @@
  */
 
 import { EVENTS } from '../contracts/events.js';
+import { noChange } from './request.js';
 
 const PANEL_IDS = new Set(['logoPanel', 'agentPanel', 'deleteConfirm']);
-
-function noChange(state) {
-  return { state, commands: [] };
-}
 
 function withPanels(state, panels, transitions) {
   return { ...state, panels, transitions };

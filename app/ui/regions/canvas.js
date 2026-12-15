@@ -2,16 +2,15 @@
  * 做四件事：把世界层挂进容器、按快照渲染场景、把视口变换写到 world、
  * 把手势落定后的意图交给 RegionHost。业务规则、接口调用都不在这里。
  *
- * 节点/连线的数据由组装根从旧 business 投影后注入；视口由组装根读写旧
- * `view.canvas`（平移缩放每帧都变，不进 UiState）。等画布业务迁完，
- * 组装根只需换掉 `getScene` / `setViewport`，这里的结构不用动。
+ * 节点/连线的数据由组装根从画布切片 + TeamReadModel 投影后经 getScene 注入；
+ * 视口由组装根持有，随 getViewport / setViewport 读写（平移缩放每帧都变，不进 UiState）。
+ * 组装根只需换掉 getScene / setViewport，这里的结构不用动。
  */
 
 import { createRegionHost } from './region-host.js';
-import { createErrorBoundary } from './error-boundary.js';
+import { createRegionBoundary } from './error-boundary.js';
 import { transformOf, screenToWorld as toWorld, normalizeView } from './canvas-viewport.js';
 import { createCanvasGestures } from './canvas-gestures.js';
-import { EVENTS } from '../contracts/events.js';
 import {
   createCanvasScene,
   createCanvasEdgeLayer,
@@ -99,19 +98,12 @@ export function createCanvasRegion(options) {
     requestFocus: () => host.requestFocus(),
   };
 
-  const boundary = createErrorBoundary({
+  const boundary = createRegionBoundary({
     container,
     document: doc,
     regionId: REGION_ID,
     title: translate('画布暂时不可用'),
-    onError: (error) => {
-      console.error(`[区域] ${REGION_ID} 渲染失败`, error);
-      void dispatch({
-        type: EVENTS.REGION_RENDER_FAILED,
-        kind: 'observe',
-        payload: { regionId: REGION_ID, message: String(error?.message || error) },
-      });
-    },
+    dispatch,
   });
 
   /* 世界层可以由组装根提供（接管 #canvasWorld），也可以区域自建。

@@ -135,8 +135,9 @@ if ($managed) {
         if ($npm) {
             Write-Log (T "卸载全局 pi" "Uninstalling global pi")
             if (-not $DryRun) {
+                # cmd /s /c 会剥掉最外层一对引号，这里必须再套一层，否则 "C:\Program Files\..." 会被拆开
                 $null = Invoke-CleanupProcess $env:ComSpec @(
-                    '/d', '/s', '/c', "`"$($npm.Source)`" uninstall -g @earendil-works/pi-coding-agent"
+                    '/d', '/s', '/c', "`"`"$($npm.Source)`" uninstall -g @earendil-works/pi-coding-agent`""
                 ) 600 'npm uninstall pi'
             }
         }

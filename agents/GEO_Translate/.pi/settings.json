@@ -9,6 +9,7 @@
   ],
   "extensions": [
     "../../../shard/extensions/mesh_view.ts",
-    "../../../shard/extensions/py.ts"
+    "../../../shard/extensions/py.ts",
+    "../../../shard/extensions/call.ts"
   ]
 }

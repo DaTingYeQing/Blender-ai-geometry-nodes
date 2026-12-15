@@ -20,8 +20,9 @@ import { createRunEffects } from '../ui/effects/run.js';
 /** 从画布快照里拼出 runApi.runNode 的请求体；缺字段直接抛业务提示。
  * @param {{ nodes: Array<Object>, edges: Array<Object>, flowId: string | null }} snapshot
  * @param {string} nodeId
+ * @param {{ threadId?: string | null }} [options]
  */
-export function buildRunRequest(snapshot, nodeId) {
+export function buildRunRequest(snapshot, nodeId, options = {}) {
   const nodes = Array.isArray(snapshot?.nodes) ? snapshot.nodes : [];
   const edges = Array.isArray(snapshot?.edges) ? snapshot.edges : [];
   const node = nodes.find((item) => item.id === nodeId);
@@ -42,19 +43,23 @@ export function buildRunRequest(snapshot, nodeId) {
     }
   }
 
+  const requestNode = {
+    id: node.id,
+    agentId: node.agentId,
+    title: node.title || '',
+    task: node.task,
+    handoffEnabled: node.handoffEnabled !== false,
+    sessionMode: node.sessionMode || 'new',
+    sessionId: node.sessionId || null,
+  };
+  /* 呼叫唤醒带线程 id：后端按它在当前 Agent 这里找到/新开同一线程的会话。 */
+  if (options?.threadId) requestNode.threadId = String(options.threadId);
+
   return {
     agentId: node.agentId,
     request: {
       flowId,
-      node: {
-        id: node.id,
-        agentId: node.agentId,
-        title: node.title || '',
-        task: node.task,
-        handoffEnabled: node.handoffEnabled !== false,
-        sessionMode: node.sessionMode || 'new',
-        sessionId: node.sessionId || null,
-      },
+      node: requestNode,
       inputFiles,
     },
   };
@@ -105,6 +110,7 @@ export function mountRunController({
   scheduler,
   intervalMs,
   onReadModelChange = () => {},
+  onError = () => {},
   now = () => 0,
   getWorkflow = () => '',
 }) {
@@ -122,11 +128,70 @@ export function mountRunController({
     emit: (event) => void kernel.dispatch(event),
     scheduler,
     intervalMs,
+    onPoll: (run) => {
+      void handleCalls(run);
+    },
   });
 
   let seq = 0;
 
   const uiState = () => kernel.store.getState();
+
+  function folderNameOf(projectPath) {
+    return String(projectPath || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop().toLowerCase();
+  }
+
+  /* 模拟人的操作：在目标节点的输入框里填「请看 <txt> 文件」，再按运行。
+   * 呼叫标记由后端在运行快照里给出（每个标记只给一次）。
+   * 目标节点在**当前画布**里找（流程保存是手动的，不能用后端已保存的流程）。 */
+  async function handleCalls(run) {
+    const calls = Array.isArray(run?.calls) ? run.calls : [];
+    if (!calls.length) return;
+    const flowId = uiState().workspace?.entered?.workspaceId ?? null;
+    if (!flowId || (run.flowId && run.flowId !== flowId)) return;
+
+    let agents = typeof agentReadModel.peekAgents === 'function' ? agentReadModel.peekAgents() : [];
+    if (!agents.length && typeof agentReadModel.getAgents === 'function') {
+      try {
+        agents = await agentReadModel.getAgents();
+      } catch {
+        agents = [];
+      }
+    }
+
+    const seen = new Set();
+    for (const call of calls) {
+      const wake = String(call?.wake || '').trim().toLowerCase();
+      const txt = typeof call?.txt === 'string' ? call.txt : '';
+      if (!wake || !txt || seen.has(wake)) continue;
+
+      const state = uiState();
+      const nodes = nodesOf(state);
+      const agent = (Array.isArray(agents) ? agents : []).find((item) => (
+        folderNameOf(item?.projectPath) === wake
+        || String(item?.name || '').toLowerCase() === wake
+      ));
+      const target = agent
+        ? nodes.find((node) => node.agentId === agent.id)
+        : nodes.find((node) => String(node.title || '').toLowerCase() === wake);
+      if (!target) {
+        onError(t('无法唤醒 {name}：它不在当前画布上（留言已写进它的工作区）', { name: call.wake }));
+        continue;
+      }
+      if (target.running) continue;
+      seen.add(wake);
+      await kernel.dispatch({
+        type: EVENTS.NODE_TASK_CHANGED,
+        kind: 'mutate',
+        payload: { nodeId: target.id, task: `请看 ${txt} 文件` },
+      });
+      try {
+        await start({ id: target.id, threadId: call.threadId || null });
+      } catch (error) {
+        onError(String(error?.message || error || '运行失败'));
+      }
+    }
+  }
 
   /** 把节点数组按 nodeId 局部替换；没命中就什么都不做。 */
   function patchNode(nodeId, fields) {
@@ -219,7 +284,7 @@ export function mountRunController({
   }
 
   /** 旧业务处理器调用：校验 + 拼请求 + 交给 Effects。失败抛错，由总线统一提示。 */
-  async function start({ id }) {
+  async function start({ id, threadId = null } = {}) {
     const current = nodeOf(uiState(), id);
     if (!current) throw new Error(t('节点不存在'));
     if (current.running) return { ok: true, data: null };
@@ -248,7 +313,7 @@ export function mountRunController({
       nodes: nodesOf(state),
       edges: edgesOf(state),
       flowId: state.workspace?.entered?.workspaceId ?? null,
-    }, id);
+    }, id, { threadId });
 
     seq += 1;
     const result = await effects.startNode({ nodeId: id, agentId, request, requestId: seq });

@@ -671,8 +671,8 @@
 .agent-status.error {
   color: var(--orange);
 }
-/* 注册表找不到组件时的降级占位 */
-.component-unknown {
+/* 单个组件渲染失败时就地降级（替换内容，不带走整个页面） */
+.component-error {
   padding: 8px 10px;
   border: 1px dashed var(--border);
   border-radius: 8px;

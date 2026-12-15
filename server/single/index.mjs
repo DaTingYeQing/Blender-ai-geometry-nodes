@@ -39,7 +39,10 @@ export function buildSingleCommand({ resolveExtensions, ApiError = Error } = {})
     mode: null,
     noExtensions: resources.noExtensions,
     extensions: resources.noExtensions ? resources.extensions : [],
+    agentDir: agent,
   }).map((value) => (value.startsWith("--") ? value : quote(value)));
+  const workspace = agentWorkspace(agent);
+  fs.mkdirSync(workspace, { recursive: true });
 
   const lines = ["@echo off", "chcp 65001 >nul", "title Pi Flow 单人模式"];
 
@@ -73,8 +76,9 @@ export function buildSingleCommand({ resolveExtensions, ApiError = Error } = {})
     lines.push(`set "PI_FLOW_HOME=${home}"`);
   }
   /* 单人模式也走 <workspace 根>/<Agent 目录名>/，和团队模式保持一致。 */
-  lines.push(`set "PI_WORKSPACE_ROOT=${agentWorkspace(agent)}"`);
-  lines.push(`cd /d ${quote(agent)}`);
+  lines.push(`set "PI_WORKSPACE_ROOT=${workspace}"`);
+  lines.push(`set "PI_FLOW_AGENT_DIR=${agent}"`);
+  lines.push(`cd /d ${quote(workspace)}`);
   lines.push(command, "");
 
   return { agent, script: lines.join("\r\n") };

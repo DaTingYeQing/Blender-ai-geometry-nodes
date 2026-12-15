@@ -41,6 +41,8 @@ export function startPi({
   cwd,
   prompt,
   sessionId,
+  sessionFile,
+  agentDir,
   env: extraEnv,
   noExtensions,
   extensions,
@@ -51,7 +53,7 @@ export function startPi({
   onSessionId,
   onSessionInfo,
 }) {
-  const args = buildPiArgs({ sessionId, noExtensions, extensions });
+  const args = buildPiArgs({ sessionId, sessionFile, agentDir, noExtensions, extensions });
 
   const env = { ...process.env, ...extraEnv };
   // Electron 主进程里 process.execPath 是 electron.exe，这个变量让它按 Node 运行。

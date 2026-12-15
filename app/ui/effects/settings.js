@@ -4,11 +4,8 @@
  * 未知语言在状态层已拦一次，这里再兜一次，避免非法值写进持久化。
  */
 
-import { EVENTS, EVENT_KINDS, COMMANDS } from '../contracts/events.js';
-
-function messageOf(error) {
-  return String(error?.message || error || '');
-}
+import { EVENTS, COMMANDS } from '../contracts/events.js';
+import { createEffects } from './kit.js';
 
 function normalizeLang(value) {
   return value === 'en' ? 'en' : value === 'zh' ? 'zh' : null;
@@ -23,41 +20,24 @@ function normalizeLang(value) {
 export function createSettingsEffects({ settingsApi, emit }) {
   if (typeof emit !== 'function') throw new Error('createSettingsEffects: 需要注入 emit(event)');
 
-  function succeed(type, payload = {}) {
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', payload });
-  }
-
-  function fail(type, error, extra = {}) {
-    const payload = { ...extra, error: messageOf(error) };
-    if (error?.code) payload.code = error.code;
-    if (error?.status) payload.status = error.status;
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', payload });
-  }
-
   const handlers = {
     [COMMANDS.SETTINGS_LANG_SET]: async ({ lang }) => {
       const next = normalizeLang(lang);
       if (!next) {
-        fail(EVENTS.SETTINGS_LANG_FAILED, new Error(`未知语言：${lang}`), { lang });
+        fail(EVENTS.SETTINGS_LANG_FAILED, null, new Error(`未知语言：${lang}`), { lang });
         return;
       }
 
       try {
         await settingsApi.setLang({ lang: next });
-        succeed(EVENTS.SETTINGS_LANG_CHANGED, { lang: next });
+        succeed(EVENTS.SETTINGS_LANG_CHANGED, null, { lang: next });
       } catch (error) {
-        fail(EVENTS.SETTINGS_LANG_FAILED, error, { lang: next });
+        fail(EVENTS.SETTINGS_LANG_FAILED, null, error, { lang: next });
       }
     },
   };
 
-  /** 未登记的命令返回 false，方便发现漏接。 */
-  async function execute(command) {
-    const handler = handlers[command?.type];
-    if (!handler) return false;
-    await handler(command.payload || {}, command);
-    return true;
-  }
+  const { succeed, fail, execute } = createEffects({ emit, handlers });
 
   return { execute };
 }

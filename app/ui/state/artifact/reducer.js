@@ -5,10 +5,7 @@
  */
 
 import { EVENTS, COMMANDS } from '../../contracts/events.js';
-
-function noChange(state) {
-  return { state, commands: [] };
-}
+import { noChange } from '../request.js';
 
 function pathOf(payload) {
   return typeof payload?.path === 'string' ? payload.path : '';

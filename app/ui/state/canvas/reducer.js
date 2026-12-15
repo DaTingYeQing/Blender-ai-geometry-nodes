@@ -14,13 +14,10 @@
  */
 
 import { EVENTS } from '../../contracts/events.js';
+import { noChange } from '../request.js';
 
 const EMPTY_NODES = Object.freeze([]);
 const EMPTY_EDGES = Object.freeze([]);
-
-function noChange(state) {
-  return { state, commands: [] };
-}
 
 function canvasOf(state) {
   return state.canvas || { nodes: EMPTY_NODES, edges: EMPTY_EDGES, loaded: false };

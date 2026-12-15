@@ -8,11 +8,8 @@
  * requestId 原样带回，状态层据此丢弃过期结果。
  */
 
-import { EVENTS, EVENT_KINDS, COMMANDS } from '../contracts/events.js';
-
-function messageOf(error) {
-  return String(error?.message || error || '');
-}
+import { EVENTS, COMMANDS } from '../contracts/events.js';
+import { createEffects } from './kit.js';
 
 /**
  * @param {{
@@ -24,17 +21,6 @@ function messageOf(error) {
  */
 export function createTeamEffects({ agentApi, flowApi, teamReadModel, emit }) {
   if (typeof emit !== 'function') throw new Error('createTeamEffects: 需要注入 emit(event)');
-
-  function succeed(type, requestId, payload = {}) {
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', requestId, payload });
-  }
-
-  function fail(type, requestId, error, extra = {}) {
-    const payload = { ...extra, error: messageOf(error) };
-    if (error?.code) payload.code = error.code;
-    if (error?.status) payload.status = error.status;
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', requestId, payload });
-  }
 
   const handlers = {
     [COMMANDS.TEAM_REMOVE]: async ({ requestId, teamId }) => {
@@ -54,13 +40,7 @@ export function createTeamEffects({ agentApi, flowApi, teamReadModel, emit }) {
     },
   };
 
-  /** 未登记的命令返回 false，方便发现漏接。 */
-  async function execute(command) {
-    const handler = handlers[command?.type];
-    if (!handler) return false;
-    await handler(command.payload || {}, command);
-    return true;
-  }
+  const { succeed, fail, execute } = createEffects({ emit, handlers });
 
   return { execute };
 }

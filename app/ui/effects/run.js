@@ -9,10 +9,7 @@
  */
 
 import { EVENTS, EVENT_KINDS } from '../contracts/events.js';
-
-function messageOf(error) {
-  return String(error?.message || error || '');
-}
+import { messageOf } from './kit.js';
 
 /** 转录只比较“条数:最后一条长度:最后一条状态”，够用且不扫全量。 */
 function transcriptKeyOf(entries) {
@@ -34,6 +31,7 @@ const defaultScheduler = {
  *   emit: (event: import('../contracts/events.js').UiEvent) => void,
  *   scheduler?: { setInterval: (fn: () => any, ms: number) => any, clearInterval: (id: any) => void },
  *   intervalMs?: number,
+ *   onPoll?: (run: any) => void,
  * }} deps
  */
 export function createRunEffects({
@@ -43,6 +41,7 @@ export function createRunEffects({
   emit,
   scheduler = defaultScheduler,
   intervalMs = 1000,
+  onPoll = null,
 }) {
   if (typeof emit !== 'function') throw new Error('createRunEffects: 需要注入 emit(event)');
   if (!runApi || typeof runApi.runNode !== 'function') {
@@ -141,6 +140,15 @@ export function createRunEffects({
 
     /* 查询期间用户点了停止：tracker 已被删，晚到的回包直接丢。 */
     if (trackers.get(nodeId) !== tracker) return;
+
+    /* 每次快照都给观察者一次机会（覆盖运行中和最后一次 completed 快照）。 */
+    if (typeof onPoll === 'function') {
+      try {
+        onPoll(run);
+      } catch {
+        // 观察者出错不能打断运行跟踪
+      }
+    }
 
     if (run?.status === 'running') {
       const entries = Array.isArray(run.transcript) ? run.transcript : [];

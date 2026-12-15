@@ -1,6 +1,6 @@
 node_modules/
-release/
-release-*/
+/release/
+/release-*/
 data/
 .screenshots/
 *.log
@@ -24,7 +24,6 @@ shard/default.profraw
 default.profraw
 lifecycle/README.md
 lifecycle/contract.md
-lifecycle/publish.md
 agents/GEO_Translate/
 agents/GEO_Single/
 agents/GEO_Scout/

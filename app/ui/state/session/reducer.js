@@ -10,36 +10,16 @@
  */
 
 import { EVENTS, COMMANDS } from '../../contracts/events.js';
+import {
+  noChange,
+  optionalId,
+  isCurrent,
+  requestOf as requestOfTable,
+  withRequest as withSliceRequest,
+} from '../request.js';
 
-function noChange(state) {
-  return { state, commands: [] };
-}
-
-function optionalId(value) {
-  return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function withRequest(state, key, value) {
-  return {
-    ...state,
-    session: {
-      ...state.session,
-      requests: { ...state.session.requests, [key]: value },
-    },
-  };
-}
-
-function requestOf(state, key) {
-  return state.session?.requests?.[key] || { status: 'idle' };
-}
-
-/** 只有“正在等这个 requestId”的结果才算数，其余一律过期。 */
-function isCurrent(request, requestId) {
-  return requestId != null
-    && request.status === 'loading'
-    && request.requestId === requestId;
-}
-
+const requestOf = (state, key) => requestOfTable(state.session?.requests, key);
+const withRequest = (state, key, value) => withSliceRequest(state, 'session', key, value);
 
 /** 视图只记“正在看哪一段”；同一段重复上报不产生新对象。 */
 function setView(state, agentId, sessionId) {

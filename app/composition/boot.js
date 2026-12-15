@@ -261,6 +261,7 @@ export function boot(options = {}) {
     runReadModel,
     saveFlow: saver.save,
     onReadModelChange,
+    onError: (message) => notify(message),
     /* 实时转录靠轮询快照：间隔太粗会“一秒蹦一大段”，250ms 接近连续输出。 */
     intervalMs: 250,
     /* 控制器不读时钟；状态器的开始/结束时间由组装根注入。 */

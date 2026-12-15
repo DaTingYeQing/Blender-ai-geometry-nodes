@@ -5,12 +5,9 @@
  */
 
 import { EVENTS } from '../contracts/events.js';
+import { noChange } from './request.js';
 
 const STATUSES = new Set(['idle', 'dirty', 'saving', 'saved', 'failed']);
-
-function noChange(state) {
-  return { state, commands: [] };
-}
 
 /**
  * @param {import('../contracts/state.js').UiState} state

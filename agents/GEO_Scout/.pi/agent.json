@@ -9,7 +9,8 @@
     "blender",
     "blender_screen",
     "node_query",
-    "bpy"
+    "bpy",
+    "call"
   ],
   "builtinTools": [
     "read",

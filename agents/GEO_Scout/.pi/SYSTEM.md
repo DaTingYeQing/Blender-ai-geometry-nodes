@@ -13,6 +13,7 @@ node_find: 查询节点的 idname。
 node_full: 查节点的信息用 idname。
 bpy： 想知道"几何节点对网格的影响"时：从 .blend 的物体/修改器/节点直接取 mesh/pointcloud 摘要。
 py： 需要在 Python 侧做数值分析/验证、或 Blender 内工具覆盖不到时：跑任意 Python 代码。
+call：告诉GEO_Execute ai他所需要的东西。
 </tools>  
 
 <rules>

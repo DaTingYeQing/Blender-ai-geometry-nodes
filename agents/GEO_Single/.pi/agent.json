@@ -19,8 +19,7 @@
     "blender_math",
     "blender_screen",
     "node_query",
-    "wf_plan",
-    "hook_skill"
+    "wf_plan"
   ],
   "profile": "Single"
 }

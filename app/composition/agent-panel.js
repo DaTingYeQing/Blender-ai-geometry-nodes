@@ -1,28 +1,22 @@
 /* ===== 组装根：Agent 配置面板（pilot）=====
- * 这里是唯一同时认识 Ports、Effects、State、Region、Components 和旧内核的地方。
- * 新面板的整条链路：
+ * 把 Ports、Effects、State、Region、Components 接成整条链路：
  *   View(组件) → RegionHost → store.dispatch → reduce → commands → Effects → Ports
  *                                                     ↑ 结果事件回到 dispatch
  *
  * Store / FocusManager / 根区域由 createUiKernel 全局创建一次（见 ./ui-kernel.js），
  * 本文件只把面板作为子树挂到 kernel.root 上，不再自己造内核。
  *
- * 与旧内核的边界只剩语言：旧 i18n 负责切换，refresh() 让组件用新文案重画。
- * 面板显隐、Esc / 遮罩 / ✕ 与聚焦都由新状态和 composition/panel-chrome.js 负责。
+ * 语言切换由 ui/platform/i18n.js 负责，refresh() 让组件用新文案重画。
+ * 面板显隐、Esc / 遮罩 / ✕ 与聚焦都由 UiState 和 composition/panel-chrome.js 负责。
  */
 
 import { createAgentPanelRegion } from '../ui/regions/agent-panel.js';
-import { applyOverlayPresence } from '../ui/animator/presence.js';
-import { ANIMATION_NAMES } from '../ui/animator/animation-names.js';
+import { registerModalTransitions } from './modal-transitions.js';
 
 import { t } from '../ui/platform/i18n.js';
 import { paint, pickHue } from '../ui/platform/theme.js';
 
 const PANEL_ID = 'agentPanel';
-
-/* 过渡超时兜底。按过渡类型配置，不再散落在调用处。 */
-const PANEL_OPEN_TIMEOUT_MS = 400;
-const PANEL_CLOSE_TIMEOUT_MS = 400;
 
 /**
  * @param {{
@@ -73,36 +67,13 @@ export function mountAgentPanelPilot({
   /* ---------- 过渡：遮罩的显隐来自状态，Animator 只负责“等动画播完” ---------- */
 
   const overlay = doc.querySelector('#agentPanel');
-
-  /* 过渡规则注册到全局协调者；面板本身不锁输入（lock: false）。 */
-  transitions.register({
-    name: 'agentPanel.open',
-    target: PANEL_ID,
-    phase: 'opening',
-    lock: false,
-    when: (prev, next) => prev.transitions?.[PANEL_ID] !== 'opening'
-      && next.transitions?.[PANEL_ID] === 'opening',
-    play: () => animation.waitUntilDone(overlay, {
-      animationName: ANIMATION_NAMES.modalIn,
-      timeoutMs: PANEL_OPEN_TIMEOUT_MS,
-    }),
+  const stopPresence = registerModalTransitions({
+    transitions,
+    animation,
+    overlay,
+    panelId: PANEL_ID,
+    store,
   });
-  transitions.register({
-    name: 'agentPanel.close',
-    target: PANEL_ID,
-    phase: 'closing',
-    lock: false,
-    when: (prev, next) => prev.transitions?.[PANEL_ID] !== 'closing'
-      && next.transitions?.[PANEL_ID] === 'closing',
-    play: () => animation.waitUntilDone(overlay, {
-      animationName: ANIMATION_NAMES.modalOut,
-      timeoutMs: PANEL_CLOSE_TIMEOUT_MS,
-    }),
-  });
-
-  /* 显隐投影只依赖状态；过渡的启动/收尾由全局协调者统一驱动。 */
-  store.subscribe((state) => applyOverlayPresence(overlay, state, PANEL_ID));
-  applyOverlayPresence(overlay, store.getState(), PANEL_ID);
 
   /* ---------- 初始数据 ---------- */
 
@@ -110,7 +81,7 @@ export function mountAgentPanelPilot({
     .getAgents()
     .then(() => region.refresh())
     .catch(() => {
-      /* 读失败由面板空态体现；不在这里弹提示，避免抢旧内核的 toast。 */
+      /* 读失败由面板空态体现；不在这里弹提示，避免抢全局提示。 */
     });
 
   return {
@@ -118,6 +89,7 @@ export function mountAgentPanelPilot({
     getState: () => store.getState(),
     destroy: () => {
       /* 只摘自己的区域；store / focus / 根区域归组装根所有。 */
+      stopPresence();
       region.destroy();
     },
   };

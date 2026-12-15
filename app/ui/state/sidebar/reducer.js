@@ -12,17 +12,9 @@
  */
 
 import { EVENTS } from '../../contracts/events.js';
+import { noChange, optionalId } from '../request.js';
 
 const PANES = new Set(['default', 'products', 'result']);
-
-function noChange(state) {
-  return { state, commands: [] };
-}
-
-/** 可选字符串：空串与非法值都当作“没有”。 */
-function optionalId(value) {
-  return typeof value === 'string' && value !== '' ? value : null;
-}
 
 function normalizePane(value) {
   return PANES.has(value) ? value : 'default';

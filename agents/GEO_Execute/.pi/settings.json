@@ -12,6 +12,7 @@
     "../../../shard/extensions/blender_build.ts",
     "../../../shard/extensions/blender_math.ts",
     "../../../shard/extensions/blender_screen.ts",
-    "../../../shard/extensions/node_query.ts"
+    "../../../shard/extensions/node_query.ts",
+    "../../../shard/extensions/call.ts"
   ]
 }

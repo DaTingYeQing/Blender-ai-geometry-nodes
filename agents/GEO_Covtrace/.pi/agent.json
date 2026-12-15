@@ -9,7 +9,8 @@
     "blender",
     "blender_screen",
     "covtrace",
-    "node_query"
+    "node_query",
+    "call"
   ],
   "builtinTools": [
     "read",

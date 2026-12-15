@@ -16,17 +16,12 @@
 
 import { EVENTS } from '../ui/contracts/events.js';
 import { createLogoPanelRegion } from '../ui/regions/logo-panel.js';
-import { applyOverlayPresence } from '../ui/animator/presence.js';
-import { ANIMATION_NAMES } from '../ui/animator/animation-names.js';
+import { registerModalTransitions } from './modal-transitions.js';
 
 import { t } from '../ui/platform/i18n.js';
 import { getWorkflow, setWorkflow } from './workflow-state.js';
 
 const PANEL_ID = 'logoPanel';
-
-/* 过渡超时兜底。按过渡类型配置，不再散落在调用处。 */
-const PANEL_OPEN_TIMEOUT_MS = 400;
-const PANEL_CLOSE_TIMEOUT_MS = 400;
 
 function messageOf(error) {
   return String(error?.message || error || '');
@@ -123,34 +118,13 @@ export function mountLogoPanelPilot({
   /* ---------- 过渡：遮罩显隐来自状态，Animator 只负责“等动画播完” ---------- */
 
   const overlay = doc.querySelector('#logoPanel');
-
-  transitions.register({
-    name: 'logoPanel.open',
-    target: PANEL_ID,
-    phase: 'opening',
-    lock: false,
-    when: (prev, next) => prev.transitions?.[PANEL_ID] !== 'opening'
-      && next.transitions?.[PANEL_ID] === 'opening',
-    play: () => animation.waitUntilDone(overlay, {
-      animationName: ANIMATION_NAMES.modalIn,
-      timeoutMs: PANEL_OPEN_TIMEOUT_MS,
-    }),
+  const stopPresence = registerModalTransitions({
+    transitions,
+    animation,
+    overlay,
+    panelId: PANEL_ID,
+    store,
   });
-  transitions.register({
-    name: 'logoPanel.close',
-    target: PANEL_ID,
-    phase: 'closing',
-    lock: false,
-    when: (prev, next) => prev.transitions?.[PANEL_ID] !== 'closing'
-      && next.transitions?.[PANEL_ID] === 'closing',
-    play: () => animation.waitUntilDone(overlay, {
-      animationName: ANIMATION_NAMES.modalOut,
-      timeoutMs: PANEL_CLOSE_TIMEOUT_MS,
-    }),
-  });
-
-  store.subscribe((state) => applyOverlayPresence(overlay, state, PANEL_ID));
-  applyOverlayPresence(overlay, store.getState(), PANEL_ID);
 
   /* 语言：滑块只发 settings.lang.submitted，落盘与状态写回由
    * composition/settings-control.js 负责；本面板只按新状态重画。 */
@@ -179,6 +153,7 @@ export function mountLogoPanelPilot({
     refresh: () => region.refresh(),
     getState: () => store.getState(),
     destroy: () => {
+      stopPresence();
       stopEntered();
       region.destroy();
     },

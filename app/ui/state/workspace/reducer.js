@@ -11,39 +11,19 @@
  */
 
 import { EVENTS, COMMANDS } from '../../contracts/events.js';
+import {
+  noChange,
+  optionalId,
+  isCurrent,
+  requestOf as requestOfTable,
+  withRequest as withSliceRequest,
+} from '../request.js';
 
-function noChange(state) {
-  return { state, commands: [] };
-}
-
-function withRequest(state, key, value) {
-  return {
-    ...state,
-    workspace: {
-      ...state.workspace,
-      requests: { ...state.workspace.requests, [key]: value },
-    },
-  };
-}
-
-function requestOf(state, key) {
-  return state.workspace?.requests?.[key] || { status: 'idle' };
-}
-
-/** 只有“正在等这个 requestId”的结果才算数，其余一律过期。 */
-function isCurrent(request, requestId) {
-  return requestId != null
-    && request.status === 'loading'
-    && request.requestId === requestId;
-}
+const requestOf = (state, key) => requestOfTable(state.workspace?.requests, key);
+const withRequest = (state, key, value) => withSliceRequest(state, 'workspace', key, value);
 
 function isBusy(state, key) {
   return requestOf(state, key).status === 'loading';
-}
-
-/** 可选字符串：空串与非法值都当作“没有”。 */
-function optionalId(value) {
-  return typeof value === 'string' && value !== '' ? value : null;
 }
 
 /** 当前模式：只认 'solo'，其余按团队处理（与 Effects 的归一化保持一致）。 */

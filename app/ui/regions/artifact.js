@@ -5,10 +5,9 @@
  */
 
 import { createRegionHost } from './region-host.js';
-import { createErrorBoundary } from './error-boundary.js';
+import { createRegionBoundary } from './error-boundary.js';
 import { createArtifactView } from '../components/artifact/index.js';
 import { mountComponent } from '../components/mount.js';
-import { EVENTS } from '../contracts/events.js';
 
 const REGION_ID = 'artifact';
 const MIN_WIDTH = 280;
@@ -64,19 +63,12 @@ export function createArtifactRegion(options) {
   pane.appendChild(view.el);
   host.registerChild(view);
 
-  const boundary = createErrorBoundary({
+  const boundary = createRegionBoundary({
     container: pane,
     document: doc,
     regionId: REGION_ID,
     title: t('产物查看器暂时不可用'),
-    onError: (error) => {
-      console.error(`[区域] ${REGION_ID} 渲染失败`, error);
-      void dispatch({
-        type: EVENTS.REGION_RENDER_FAILED,
-        kind: 'observe',
-        payload: { regionId: REGION_ID, message: String(error?.message || error) },
-      });
-    },
+    dispatch,
   });
   host.scope.add(() => boundary.reset?.());
 

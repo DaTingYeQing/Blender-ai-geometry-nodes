@@ -7,6 +7,8 @@
  * 组件级兜底在 components/mount.js（工厂抛错、update 抛错），这里只兜区域级。
  */
 
+import { EVENTS } from '../contracts/events.js';
+
 /**
  * @param {{
  *   container: HTMLElement,
@@ -79,4 +81,38 @@ export function createErrorBoundary({
       return failed;
     },
   };
+}
+
+/**
+ * 区域统一边界：降级的同时把失败记进事件流（kind = observe）。
+ * 各区域只需给容器、区域 id 和标题，不再各自重复 onError 接线。
+ * @param {{
+ *   container: HTMLElement,
+ *   document: Document,
+ *   regionId: string,
+ *   title?: string,
+ *   dispatch: (event: import('../contracts/events.js').UiEvent) => void,
+ * }} options
+ */
+export function createRegionBoundary({
+  container,
+  document,
+  regionId,
+  title,
+  dispatch,
+}) {
+  return createErrorBoundary({
+    container,
+    document,
+    regionId,
+    title,
+    onError: (error) => {
+      console.error(`[区域] ${regionId} 渲染失败`, error);
+      void dispatch({
+        type: EVENTS.REGION_RENDER_FAILED,
+        kind: 'observe',
+        payload: { regionId, message: String(error?.message || error) },
+      });
+    },
+  });
 }

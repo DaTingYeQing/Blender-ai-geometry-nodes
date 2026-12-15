@@ -5,6 +5,7 @@
  */
 
 import { EVENTS, EVENT_KINDS, COMMANDS } from '../contracts/events.js';
+import { messageOf } from './kit.js';
 
 /* 能按文本读的扩展名。没有扩展名的按文本试一次。 */
 const TEXT_EXT = new Set([
@@ -24,10 +25,6 @@ export function isPreviewable(name) {
   const match = /\.([a-zA-Z0-9]+)$/.exec(String(name || ''));
   if (!match) return true;
   return TEXT_EXT.has(match[1].toLowerCase());
-}
-
-function messageOf(error) {
-  return String(error?.message || error || '');
 }
 
 /**

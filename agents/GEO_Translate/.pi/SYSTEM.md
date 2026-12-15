@@ -8,11 +8,8 @@ find: 按名称或路径模式查找文件。
 bash: 执行 shell 命令。        
 edit: 通过「精确文本替换」修改文件；同一文件中多个不相邻的修改，应合并为一次 edit 调用。        
 write: 建新文件，或整体覆写既有文件。    
-blender_run: 用它执行任意 Python。
-node_find: 查询节点的 idname。
-node_full: 查节点的信息用 idname。
 py： 用它来在python里验证数学逻辑是否可行
-blender fit：用blender几何节点图拟合数学建模的网格数据。
+call：待用户确定你的建模后，把脚本传给GEO_Execute ai，然后你的任务就结束了。
 </tools>  
 
 <rules>

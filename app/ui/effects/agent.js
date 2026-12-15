@@ -8,12 +8,9 @@
  *   - 请求编号原样带回事件里，由状态层决定是否采纳。
  */
 
-import { EVENTS, EVENT_KINDS, COMMANDS } from '../contracts/events.js';
+import { EVENTS, COMMANDS } from '../contracts/events.js';
 import { createAgentReadModel } from './read-model.js';
-
-function messageOf(error) {
-  return String(error?.message || error || '');
-}
+import { createEffects } from './kit.js';
 
 /**
  * @param {{
@@ -27,24 +24,6 @@ export function createAgentEffects({ agentApi, readModel, emit }) {
     throw new Error('createAgentEffects: 需要注入 emit(event)');
   }
   const model = readModel || createAgentReadModel({ agentApi });
-
-  function succeed(type, requestId, payload = {}) {
-    emit({ type, kind: EVENT_KINDS[type] || 'mutate', requestId, payload });
-  }
-
-  function fail(type, requestId, error) {
-    /* code / status 来自 TransportError，供状态层判断是否值得弹全局提示；普通 Error 不带。 */
-    const payload = { error: messageOf(error) };
-    if (error?.code) payload.code = error.code;
-    if (error?.status) payload.status = error.status;
-
-    emit({
-      type,
-      kind: EVENT_KINDS[type] || 'mutate',
-      requestId,
-      payload,
-    });
-  }
 
   const handlers = {
     /* 工具目录：成功的数据同时进 ReadModel；事件只报告请求结果。 */
@@ -107,13 +86,7 @@ export function createAgentEffects({ agentApi, readModel, emit }) {
     },
   };
 
-  /** 执行一条命令。未登记的命令返回 false，方便发现漏接。 */
-  async function execute(command) {
-    const handler = handlers[command?.type];
-    if (!handler) return false;
-    await handler(command.payload || {}, command);
-    return true;
-  }
+  const { succeed, fail, execute } = createEffects({ emit, handlers });
 
   return { execute, readModel: model };
 }

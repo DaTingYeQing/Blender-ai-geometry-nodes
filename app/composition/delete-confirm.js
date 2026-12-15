@@ -8,13 +8,10 @@
  */
 
 import { createDeleteConfirmRegion } from '../ui/regions/delete-confirm.js';
-import { applyOverlayPresence } from '../ui/animator/presence.js';
-import { ANIMATION_NAMES } from '../ui/animator/animation-names.js';
+import { registerModalTransitions } from './modal-transitions.js';
 import { t } from '../ui/platform/i18n.js';
 
 const PANEL_ID = 'deleteConfirm';
-const OPEN_TIMEOUT_MS = 400;
-const CLOSE_TIMEOUT_MS = 400;
 
 /**
  * @param {{
@@ -72,33 +69,13 @@ export function mountDeleteConfirmPilot({
     },
   });
 
-  transitions.register({
-    name: 'deleteConfirm.open',
-    target: PANEL_ID,
-    phase: 'opening',
-    lock: false,
-    when: (prev, next) => prev.transitions?.[PANEL_ID] !== 'opening'
-      && next.transitions?.[PANEL_ID] === 'opening',
-    play: () => animation.waitUntilDone(overlay, {
-      animationName: ANIMATION_NAMES.modalIn,
-      timeoutMs: OPEN_TIMEOUT_MS,
-    }),
+  const stopPresence = registerModalTransitions({
+    transitions,
+    animation,
+    overlay,
+    panelId: PANEL_ID,
+    store,
   });
-  transitions.register({
-    name: 'deleteConfirm.close',
-    target: PANEL_ID,
-    phase: 'closing',
-    lock: false,
-    when: (prev, next) => prev.transitions?.[PANEL_ID] !== 'closing'
-      && next.transitions?.[PANEL_ID] === 'closing',
-    play: () => animation.waitUntilDone(overlay, {
-      animationName: ANIMATION_NAMES.modalOut,
-      timeoutMs: CLOSE_TIMEOUT_MS,
-    }),
-  });
-
-  const stopPresence = store.subscribe((state) => applyOverlayPresence(overlay, state, PANEL_ID));
-  applyOverlayPresence(overlay, store.getState(), PANEL_ID);
 
   let destroyed = false;
   return {

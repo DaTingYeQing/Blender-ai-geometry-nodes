@@ -10,7 +10,8 @@
     "blender_build",
     "blender_math",
     "blender_screen",
-    "node_query"
+    "node_query",
+    "call"
   ],
   "builtinTools": [
     "read",

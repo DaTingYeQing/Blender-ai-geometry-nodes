@@ -60,6 +60,20 @@ Start the desktop app with `npm start`. `npm run dev` starts only the HTTP API s
 - Two modes: Solo (stable)
 - Team (not fully polished yet — it can run, but requires orchestration; not recommended)
 
+## How to Use
+
+<details>
+<summary>introduction</summary>
+
+![图片](images/主页面1.jpg)
+![图片](images/主页面2.jpg)
+![图片](images/工作区1.jpg)
+![图片](images/工作区2.jpg)
+![图片](images/工作区3.jpg)
+![图片](images/工作.jpg)
+
+</details>
+
 ### Solo
 
 - Just tell the AI: *"Load the math or node\_information skill, and help me build something in Blender."*

@@ -1,7 +1,8 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { t } from "../../shared/messages.mjs";
-import { readSessionTranscript } from "./session.mjs";
+import { agentWorkspace } from "../../shared/workspace.mjs";
+import { migrateSessionFile, readSessionTranscript } from "./session.mjs";
 
 export function createAgents({ store, agents }) {
   const { ApiError, now, rid, saveState } = store;
@@ -96,19 +97,35 @@ export function createAgents({ store, agents }) {
 
   async function beginSession(agentId, node) {
     const agent = requireAgent(agentId);
+    agent.sessions ||= [];
 
+    /* 线程 id（呼叫链共用）：同一线程在这个 Agent 这边固定一段会话。
+     * 旧会话没有 threadId 字段：把会话 id 当线程 id 兼容匹配。 */
+    const threadId = typeof node?.threadId === "string" ? node.threadId.trim() : "";
     let session = null;
-    if (node.sessionMode === "reuse" && node.sessionId) {
-      session = agent.sessions?.find((item) => item.id === node.sessionId) || null;
+    if (threadId) {
+      session = agent.sessions.find((item) => item.threadId === threadId)
+        || agent.sessions.find((item) => item.id === threadId)
+        || null;
+    } else if (node.sessionMode === "reuse" && node.sessionId) {
+      session = agent.sessions.find((item) => item.id === node.sessionId) || null;
     }
 
     let reused = false;
     if (session) {
+      if (threadId && !session.threadId) session.threadId = threadId;
       session.lastUsedAt = now();
       reused = Boolean(session.piSessionId);
+      /* pi 用会话文件里记录的 cwd 当运行目录：旧会话要挪到 workspace/<Agent> 下再复用。 */
+      if (reused && session.piSessionFile) {
+        const moved = await migrateSessionFile(session.piSessionFile, agentWorkspace(agent.projectPath));
+        if (moved && moved !== session.piSessionFile) session.piSessionFile = moved;
+      }
     } else {
+      const id = rid("sess");
       session = {
-        id: rid("sess"),
+        id,
+        threadId: threadId || id,
         piSessionId: null,
         piSessionFile: null,
         title: `${node.title || agent.name} · ${new Date().toLocaleString("zh-CN")}`,
@@ -117,7 +134,6 @@ export function createAgents({ store, agents }) {
         createdAt: now(),
         lastUsedAt: now(),
       };
-      agent.sessions ||= [];
       agent.sessions.unshift(session);
     }
     await saveState();
@@ -127,6 +143,7 @@ export function createAgents({ store, agents }) {
       internalId: session.id,
       piSessionId: session.piSessionId,
       piSessionFile: session.piSessionFile || null,
+      threadId: session.threadId || session.id,
       reused,
     };
   }
@@ -219,7 +236,11 @@ export function createAgents({ store, agents }) {
           const session = (agent.sessions || []).find((item) => matchSession(item, id));
           // 没有登记记录时仍按传入的 id 尝试读盘（pi 的会话文件可能还在）。
           const piSessionId = session?.piSessionId || id;
-          return readSessionTranscript(agent.projectPath, piSessionId, session?.piSessionFile);
+          return readSessionTranscript(
+            agentWorkspace(agent.projectPath),
+            piSessionId,
+            session?.piSessionFile,
+          );
         },
       },
       {

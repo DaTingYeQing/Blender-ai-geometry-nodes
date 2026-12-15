@@ -11,12 +11,17 @@
  */
 
 import { EVENTS, COMMANDS } from '../../contracts/events.js';
+import {
+  noChange,
+  isCurrent,
+  requestOf as requestOfTable,
+  withRequest as withSliceRequest,
+} from '../request.js';
 
 const AGENT_PANEL = 'agentPanel';
 
-function noChange(state) {
-  return { state, commands: [] };
-}
+const requestOf = (state, key) => requestOfTable(state.requests, key);
+const withRequest = (state, key, value) => withSliceRequest(state, null, key, value);
 
 function activeTab(state) {
   return state.panelTabs[AGENT_PANEL] === 'existing' ? 'existing' : 'new';
@@ -48,21 +53,6 @@ function withDraft(state, tab, draft) {
       [tab === 'existing' ? 'agentExisting' : 'agentNew']: draft,
     },
   };
-}
-
-function withRequest(state, key, value) {
-  return { ...state, requests: { ...state.requests, [key]: value } };
-}
-
-function requestOf(state, key) {
-  return state.requests[key] || { status: 'idle' };
-}
-
-/** 只有“正在等这个 requestId”的结果才算数，其余一律过期。 */
-function isCurrent(request, requestId) {
-  return requestId != null
-    && request.status === 'loading'
-    && request.requestId === requestId;
 }
 
 /** 新建 / 保存共用一个“确定”按钮，任一在飞都不允许重复提交。 */

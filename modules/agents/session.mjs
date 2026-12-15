@@ -54,7 +54,76 @@ export async function findSessionFile(cwd, sessionId) {
     const hit = names.find((name) => name.endsWith(suffix));
     if (hit) return path.join(dir, hit);
   }
+
+  /* cwd 改过之后旧会话仍在原来的分组目录里：最后按 id 在所有分组里兜底找一次。 */
+  for (const root of sessionRoots()) {
+    let entries;
+    try {
+      entries = await fsp.readdir(root, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      let names;
+      try {
+        names = await fsp.readdir(path.join(root, entry.name));
+      } catch {
+        continue;
+      }
+      const hit = names.find((name) => name.endsWith(suffix));
+      if (hit) return path.join(root, entry.name, hit);
+    }
+  }
   return null;
+}
+
+function samePath(a, b) {
+  const left = path.resolve(String(a || ""));
+  const right = path.resolve(String(b || ""));
+  return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+/**
+ * pi 的会话记录了创建时的 cwd，用 --session 恢复时会按那个 cwd 运行。
+ * Agent 产物目录切到 workspace/<Agent> 后，复用旧会话前把文件挪到新 cwd 的分组下并改写 header.cwd。
+ */
+export async function migrateSessionFile(sessionFile, cwd) {
+  const source = path.resolve(String(sessionFile || ""));
+  const targetCwd = path.resolve(String(cwd || ""));
+  if (!sessionFile || !cwd) return sessionFile;
+
+  let text;
+  try {
+    text = await fsp.readFile(source, "utf8");
+  } catch {
+    return sessionFile;
+  }
+  const newline = text.indexOf("\n");
+  const firstLine = newline === -1 ? text : text.slice(0, newline);
+  const rest = newline === -1 ? "" : text.slice(newline);
+  let header;
+  try {
+    header = JSON.parse(firstLine);
+  } catch {
+    return sessionFile;
+  }
+  if (!header || header.type !== "session" || !header.cwd) return sessionFile;
+  if (samePath(header.cwd, targetCwd)) return sessionFile;
+
+  const destDir = path.join(sessionRoots()[0], sessionDirName(targetCwd));
+  const dest = path.join(destDir, path.basename(source));
+  try {
+    await fsp.mkdir(destDir, { recursive: true });
+    const next = `${JSON.stringify({ ...header, cwd: targetCwd })}${rest}`;
+    const tmp = `${dest}.tmp`;
+    await fsp.writeFile(tmp, next, "utf8");
+    await fsp.rename(tmp, dest);
+    if (!samePath(source, dest)) await fsp.rm(source, { force: true });
+    return dest;
+  } catch {
+    return sessionFile;
+  }
 }
 
 function blocksOf(content) {

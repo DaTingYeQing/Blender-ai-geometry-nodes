@@ -134,6 +134,8 @@ export const EN = {
     "Save this flow before leaving the workspace?",
   "当前流程有改动还没保存，要先保存吗？":
     "This flow has unsaved changes. Save before exiting?",
+  "无法唤醒 {name}：它不在当前画布上（留言已写进它的工作区）":
+    "Cannot wake {name}: it is not on this canvas (the message is saved in its workspace)",
   "保存并关闭": "Save and close",
   "不保存": "Don't save",
   "保存并离开": "Save and leave",

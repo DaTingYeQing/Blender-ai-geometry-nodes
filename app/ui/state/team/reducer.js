@@ -11,31 +11,7 @@
  */
 
 import { EVENTS, COMMANDS } from '../../contracts/events.js';
-
-function noChange(state) {
-  return { state, commands: [] };
-}
-
-function optionalId(value) {
-  return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function requestOf(state) {
-  return state.team?.requests?.remove || { status: 'idle' };
-}
-
-function isCurrent(request, requestId) {
-  return requestId != null
-    && request.status === 'loading'
-    && request.requestId === requestId;
-}
-
-function withRequest(state, value) {
-  return {
-    ...state,
-    team: { ...state.team, requests: { ...state.team?.requests, remove: value } },
-  };
-}
+import { noChange, optionalId, isCurrent, requestOf, withRequest } from '../request.js';
 
 const IDLE = Object.freeze({ status: 'idle' });
 
@@ -54,7 +30,7 @@ export function reduce(state, event) {
     case EVENTS.TEAM_DELETE_REQUESTED: {
       const teamId = optionalId(payload.teamId);
       if (!teamId) return noChange(state);
-      if (requestOf(state).status === 'loading') return noChange(state);
+      if (requestOf(state.team?.requests, 'remove').status === 'loading') return noChange(state);
       return {
         state: {
           ...state,
@@ -71,8 +47,8 @@ export function reduce(state, event) {
       const teamId = optionalId(payload.teamId);
       if (!teamId || requestId == null) return noChange(state);
       /* 同一条卡片被连点：只认在飞的那一次。 */
-      if (requestOf(state).status === 'loading') return noChange(state);
-      const loading = withRequest(state, { status: 'loading', requestId, teamId });
+      if (requestOf(state.team?.requests, 'remove').status === 'loading') return noChange(state);
+      const loading = withRequest(state, 'team', 'remove', { status: 'loading', requestId, teamId });
       return {
         state: { ...loading, team: { ...loading.team, pendingDelete: null } },
         commands: [{
@@ -93,16 +69,16 @@ export function reduce(state, event) {
     }
 
     case EVENTS.TEAM_REMOVED: {
-      const request = requestOf(state);
+      const request = requestOf(state.team?.requests, 'remove');
       if (request.status !== 'loading') return noChange(state);
       if (!isCurrent(request, requestId)) return noChange(state);
-      return { state: withRequest(state, IDLE), commands: [] };
+      return { state: withRequest(state, 'team', 'remove', IDLE), commands: [] };
     }
 
     case EVENTS.TEAM_REMOVE_FAILED: {
-      const request = requestOf(state);
+      const request = requestOf(state.team?.requests, 'remove');
       if (!isCurrent(request, requestId)) return noChange(state);
-      return { state: withRequest(state, IDLE), commands: [] };
+      return { state: withRequest(state, 'team', 'remove', IDLE), commands: [] };
     }
 
     default:
