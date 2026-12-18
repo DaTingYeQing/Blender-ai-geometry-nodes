@@ -57,7 +57,7 @@ export const EN = {
   "公式生成": "Generate from formula",
   "场景快照": "Scene snapshot",
   "节点查询": "Node lookup",
-  "网格探针": "Mesh probe",
+  "网格预览": "Mesh preview",
   "覆盖率追踪": "Coverage trace",
   "工作流规划": "Workflow planning",
   "技能注入": "Skill injection",
@@ -273,9 +273,6 @@ export const EN = {
   "检查更新失败": "Update check failed",
   "检查更新失败：{message}": "Update check failed: {message}",
   "发现新版本": "Update available",
-  "本版包含": "Included in this release",
-  "已是最新": "Up to date",
-  "总计：{size}": "Total: {size}",
   "去下载": "Download",
   "已打开下载页，请下载完整安装包后覆盖安装":
     "Download page opened. Download the full installer and install over the current version.",

@@ -4,7 +4,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setLocale, t } from "../shared/messages.mjs";
-import { ensureAgents, ensureRuntime, inspectRuntime, installRoot, isSetupRunning, RESOURCES_DIR, runtimePaths, runtimeVersionMismatches, SHARD_DIR, stopSetup } from "./runtime.mjs";
+import { ensureAgents, ensureRuntime, inspectRuntime, installRoot, isSetupRunning, RESOURCES_DIR, runtimePaths, SHARD_DIR, stopSetup } from "./runtime.mjs";
 import { createLifecycle } from "../lifecycle/index.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -215,19 +215,10 @@ function nextPatchVersion(version) {
 function mockUpdatePayload() {
   const current = app.getVersion();
   const latest = nextPatchVersion(current);
-  const components = [
-    { id: "app", current, latest, bytes: 38_000_000, changed: true },
-    { id: "blender", current: "2026-11-22", latest: "2026-12-01", bytes: 720_000_000, changed: true },
-    { id: "covtrace", current: "1.0.0", latest: "1.0.0", bytes: 32_000_000, changed: false },
-  ];
   return {
     status: "available",
     current,
     latest,
-    components,
-    totalBytes: components
-      .filter((item) => item.changed)
-      .reduce((sum, item) => sum + item.bytes, 0),
     downloadUrl: RELEASE_PAGE,
     manual: true,
   };
@@ -301,9 +292,9 @@ async function boot() {
   bootLog(
     `inspectRuntime done ready=${before.ready} config=${before.config} result=${before.result}`,
   );
-  const versionIssues = before.ready ? await runtimeVersionMismatches(before) : [];
-  bootLog(`runtime version issues=${versionIssues.join(",") || "none"}`);
-  const needsSetup = (!before.ready || versionIssues.length > 0)
+  const versionChanged = String(before.resultData?.appVersion || "") !== app.getVersion();
+  bootLog(`runtime app version changed=${versionChanged}`);
+  const needsSetup = (!before.ready || versionChanged)
     && (IS_PACKAGED || process.env.PI_FLOW_SETUP === "1");
   let setupWin = null;
   let setup = null;

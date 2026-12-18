@@ -162,13 +162,11 @@ export async function createArtifactsServer({ store, agents }) {
     api,
     routes: [
       {
-        method: "GET",
-        pattern: /^\/api\/agents\/([^/]+)\/files$/,
+        id: "files",
         handler: async ({ params }) => ({ files: await listFiles({ agentId: params[1] }) }),
       },
       {
-        method: "GET",
-        path: "/api/file",
+        id: "file",
         handler: ({ url }) => read(url.searchParams.get("path") || ""),
       },
     ],

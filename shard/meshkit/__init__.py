@@ -109,10 +109,6 @@ def export_from_blender(
             f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
         )
 
-    if node_name == "LIST":
-        nodes = payload.get("nodes") or []
-        return {"nodes": nodes}
-
     files = {
         label: path
         for label, path in (payload.get("files") or {}).items()
@@ -158,12 +154,6 @@ def summarize_from_blender(
         raise ValueError("请写要探测什么数据（summary 必填）。")
 
     data_type = _parse_out(summary) or "all"
-
-    if node_name == "LIST":
-        return export_from_blender(
-            blend_path, object_name, modifier_name, node_name,
-            out_path=None, summary=summary, frame=frame,
-        )
 
     if data_type in _UNSUPPORTED_SUMMARY_TYPES:
         return {

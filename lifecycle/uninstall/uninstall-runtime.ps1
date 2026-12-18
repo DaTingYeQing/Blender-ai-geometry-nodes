@@ -1,7 +1,7 @@
 ﻿# Pi Flow 卸载清理
 #
 # 由 NSIS 的 customUnInstall 在删除安装目录之后调用，脚本位于 %APPDATA%\Pi Flow。
-# 只回收 setup-result.json 里记录为“本次安装创建”的东西，最后清空整个数据目录。
+# 只回收 setup-result.json 里记录为“本次安装创建”的东西和 runtime；用户数据必须保留。
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File uninstall-runtime.ps1 [-DryRun]
 
 param(
@@ -29,9 +29,7 @@ function T([string]$Zh, [string]$En) {
 $ErrorActionPreference = 'Continue'
 $root = $PSScriptRoot
 $resultFile = Join-Path $root 'setup-result.json'
-# 日志放在数据目录外：最后整个数据目录会被删掉，日志必须活下来才能排查。
 $logFile = Join-Path $env:TEMP 'PiFlow-uninstall.log'
-$selfName = $MyInvocation.MyCommand.Name
 $script:Failures = 0
 
 try {
@@ -112,7 +110,7 @@ function Uninstall-WingetPackage([string]$Id) {
 
 function Read-Managed {
     if (-not (Test-Path -LiteralPath $resultFile)) {
-        Write-Log (T "没有找到安装清单，按保守方式只清理数据目录" "No install manifest found; cleaning only the data directory")
+        Write-Log (T "没有找到安装清单，只清理运行时" "No install manifest found; removing only the runtime")
         return $null
     }
     try {
@@ -219,19 +217,22 @@ if ($managed) {
     }
 }
 
-# 6. 清空整个数据目录（含 runtime / config / workspace / agents / state.json / 缓存）。
-Write-Log (T "删除 Pi Flow 数据目录内容：$root" "Removing Pi Flow data directory contents: $root")
-if (-not $DryRun) {
-    foreach ($item in (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)) {
-        if ($item.Name -eq $selfName) { continue }
+# 6. 只回收运行时；workspace / agents / 配置 / state.json 都是用户数据，卸载不能删。
+$runtime = Join-Path $root 'runtime'
+if (Test-Path -LiteralPath $runtime) {
+    Write-Log (T "删除运行时目录：$runtime" "Removing runtime directory: $runtime")
+    if (-not $DryRun) {
         try {
-            Remove-Item -LiteralPath $item.FullName -Recurse -Force -ErrorAction Stop
+            Remove-Item -LiteralPath $runtime -Recurse -Force -ErrorAction Stop
         }
         catch {
-            Write-Log (T "  未能删除 $($item.FullName)：$($_.Exception.Message)" "  Could not remove $($item.FullName): $($_.Exception.Message)")
+            Write-Log (T "  未能删除 ${runtime}：$($_.Exception.Message)" "  Could not remove ${runtime}: $($_.Exception.Message)")
             $script:Failures++
         }
     }
+}
+else {
+    Write-Log (T "没有运行时目录，跳过" "No runtime directory; skipped")
 }
 
 if ($script:Failures -gt 0) {

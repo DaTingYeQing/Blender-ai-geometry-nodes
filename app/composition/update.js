@@ -8,15 +8,6 @@
 import { createUpdatePanelRegion } from '../ui/regions/update-panel.js';
 
 function createMockBridge() {
-  const components = [
-    { id: 'app', current: '2.1.0', latest: '2.1.1', bytes: 38_000_000, changed: true },
-    { id: 'blender', current: '2026-11-22', latest: '2026-12-01', bytes: 720_000_000, changed: true },
-    { id: 'covtrace', current: '1.0.0', latest: '1.0.0', bytes: 32_000_000, changed: false },
-  ];
-  const totalBytes = components
-    .filter((item) => item.changed)
-    .reduce((sum, item) => sum + item.bytes, 0);
-
   return {
     getVersion: async () => '2.1.0',
     checkUpdate: async () => {
@@ -25,8 +16,6 @@ function createMockBridge() {
         status: 'available',
         current: '2.1.0',
         latest: '2.1.1',
-        components,
-        totalBytes,
         downloadUrl: 'https://github.com/DaTingYeQing/Blender-ai-geometry-nodes/releases/latest',
         manual: true,
       };
@@ -36,16 +25,9 @@ function createMockBridge() {
 }
 
 function normalizeResult(result) {
-  const components = Array.isArray(result?.components) ? result.components : [];
-  const total = Number(result?.totalBytes)
-    || components
-      .filter((item) => item?.changed)
-      .reduce((sum, item) => sum + (Number(item?.bytes) || 0), 0);
   return {
     current: String(result?.current || ''),
     latest: String(result?.latest || ''),
-    components,
-    totalBytes: total,
     downloadUrl: String(result?.downloadUrl || ''),
   };
 }

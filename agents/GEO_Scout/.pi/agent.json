@@ -8,7 +8,6 @@
   "tools": [
     "py",
     "blender",
-    "blender_data",
     "blender_screen",
     "bpy",
     "node_query"

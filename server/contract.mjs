@@ -1,12 +1,11 @@
 /**
  * 第二层对第三层（UI）承诺的稳定 API。
  *
- * 这里的表就是唯一事实来源：
- *   - 启动时拿实际注册的路由和它对账，多一条、少一条都会直接报错；
- *   - 请求前按这里的 request / query 描述校验载荷；
- *   - UI 用 id + template 构造 URL，不再硬编码路径。
- *
- * 换 UI 只允许消费这张表，不允许改表。
+ * 这张表是唯一事实来源：method / path / request / response / summary 只写在这里。
+ * 各块的路由只声明 { id, handler }，启动时由 resolveRoutes 绑定；
+ *   契约里有、实现里没有 → 启动报错；
+ *   实现里出现契约外的 id → 启动报错。
+ * UI 用 id + template 构造 URL，不再硬编码路径。
  */
 
 export const API_VERSION = 4;
@@ -223,35 +222,28 @@ export const ENDPOINTS = Object.freeze([
   },
 ]);
 
-export function endpointKey(entry) {
-  return `${entry.method} ${entry.path ?? entry.pattern}`;
-}
+/**
+ * 把各块返回的 { id, handler } 绑定到契约条目上。
+ * 路由只写 id 和 handler，不再重复声明 method / path。
+ */
+export function resolveRoutes(handlers) {
+  const known = new Map(ENDPOINTS.map((entry) => [entry.id, entry]));
+  const bound = new Map();
 
-export function routeKey(route) {
-  return `${route.method} ${route.path ?? route.pattern?.source}`;
-}
-
-export function contractEntry(entryKey) {
-  return ENDPOINTS.find((entry) => endpointKey(entry) === entryKey) || null;
-}
-
-export function assertEndpointTable(routes) {
-  const expected = new Set(ENDPOINTS.map(endpointKey));
-  const actual = new Set(routes.map(routeKey));
-
-  const missing = [...expected].filter((key) => !actual.has(key));
-  const extra = [...actual].filter((key) => !expected.has(key));
-  if (missing.length || extra.length) {
-    throw new Error(
-      [
-        "API 路由与 server/contract.mjs 不一致。",
-        missing.length ? `契约里有、实现里没有：${missing.join("；")}` : "",
-        extra.length ? `实现里有、契约里没有：${extra.join("；")}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    );
+  for (const item of handlers) {
+    const id = String(item?.id || "");
+    if (!id) throw new Error("路由缺少 id");
+    if (bound.has(id)) throw new Error(`路由 id 重复：${id}`);
+    if (!known.has(id)) throw new Error(`路由 ${id} 不在 server/contract.mjs 的契约里`);
+    bound.set(id, item.handler);
   }
+
+  const missing = ENDPOINTS.filter((entry) => !bound.has(entry.id)).map((entry) => entry.id);
+  if (missing.length) {
+    throw new Error(`契约里的接口没有实现：${missing.join("；")}`);
+  }
+
+  return ENDPOINTS.map((entry) => ({ ...entry, handler: bound.get(entry.id) }));
 }
 
 export function publicContract() {

@@ -284,8 +284,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
     api: { start, get, abort, active },
     routes: [
       {
-        method: "POST",
-        path: "/api/run",
+        id: "run",
         handler: ({ body }) => {
           if (!body.node?.agentId || !body.flowId) {
             throw new ApiError(400, t("缺少 node 或 flowId"));
@@ -294,13 +293,11 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
         },
       },
       {
-        method: "GET",
-        path: "/api/runs/active",
+        id: "run-active",
         handler: () => active(),
       },
       {
-        method: "GET",
-        pattern: /^\/api\/runs\/([^/]+)$/,
+        id: "run-get",
         handler: ({ params }) => {
           const run = get(params[1]);
           if (!run) throw new ApiError(404, t("Run 不存在"));
@@ -308,8 +305,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
         },
       },
       {
-        method: "POST",
-        pattern: /^\/api\/runs\/([^/]+)\/abort$/,
+        id: "run-abort",
         handler: ({ params }) => {
           abort(params[1]);
           return { ok: true };

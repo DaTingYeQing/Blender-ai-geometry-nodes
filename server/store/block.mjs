@@ -2,23 +2,22 @@ import * as store from "./index.mjs";
 
 export default {
   id: "store",
-  version: 1,
 
-  provides: {
-    ApiError: "function",
-    APP_DIR: "string",
-    SHARED_DIR: "string",
-    ROOT_DIR: "string",
-    db: "object",
-    now: "function",
-    rid: "function",
-    ensureDir: "function",
-    isInside: "function",
-    dataDir: "function",
-    statePath: "function",
-    loadState: "function",
-    saveState: "function",
-  },
+  provides: [
+    "ApiError",
+    "APP_DIR",
+    "SHARED_DIR",
+    "ROOT_DIR",
+    "db",
+    "now",
+    "rid",
+    "ensureDir",
+    "isInside",
+    "dataDir",
+    "statePath",
+    "loadState",
+    "saveState",
+  ],
 
   requires: {},
 

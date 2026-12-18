@@ -42,6 +42,7 @@
       "lifecycle/state/**/*",
       "lifecycle/update/**/*",
       "lifecycle/shared/**/*",
+      "lifecycle/install/*.mjs",
       "package.json"
     ],
     "extraResources": [

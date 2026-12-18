@@ -115,23 +115,19 @@ export function createAgentConfigServer({ store, tools, agents }) {
     api: { catalog, get, save, create },
     routes: [
       {
-        method: "GET",
-        path: "/api/tools",
+        id: "tools",
         handler: () => catalog(),
       },
       {
-        method: "POST",
-        path: "/api/agents/create",
+        id: "agent-config-create",
         handler: async ({ body }) => create(body),
       },
       {
-        method: "GET",
-        pattern: /^\/api\/agents\/([^/]+)\/config$/,
+        id: "agent-config-get",
         handler: ({ params }) => get(decodeURIComponent(params[1])),
       },
       {
-        method: "PUT",
-        pattern: /^\/api\/agents\/([^/]+)\/config$/,
+        id: "agent-config-save",
         handler: async ({ params, body }) => save(decodeURIComponent(params[1]), body),
       },
     ],

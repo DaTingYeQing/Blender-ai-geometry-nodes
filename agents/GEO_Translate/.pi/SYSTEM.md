@@ -12,7 +12,6 @@ blender_run: 用它执行任意 Python。
 node_find: 查询节点的 idname。
 node_full: 查节点的信息用 idname。
 py： 用它来在python里验证数学逻辑是否可行
-mesh probe：数学建模的代码导入后得到每个模块的真实网格数据。
 blender fit：用blender几何节点图拟合数学建模的网格数据。
 </tools>  
 

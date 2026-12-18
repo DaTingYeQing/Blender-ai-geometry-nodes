@@ -11,18 +11,12 @@
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { HOME, envFor, pyEnv, pythonOf, workspaceOf } from "../lib/env.ts";
+import { TOOL_PARAMS, TOOL_DESCRIPTIONS } from "../lib/schema/fields.ts";
+import { errRes, okRes } from "../lib/result.ts";
 
 const SERVICE_MODULE = "meshkit.viewer";
-
-function errRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: false, ...extra }, isError: true };
-}
-function okRes(text: string, extra?: Record<string, unknown>) {
-	return { content: [{ type: "text", text }], details: { ok: true, ...extra } };
-}
 
 function str(v: unknown): string {
 	return v === undefined || v === null ? "" : String(v).trim();
@@ -132,14 +126,8 @@ const meshViewTool = defineTool({
 	name: "mesh_view",
 	label: "Mesh View",
 	description:
-		"打开网格脚本的交互预览窗口（pyvista 滑块面板）：自动按 SCHEMA 生成控件，拖参数全量重跑 build。\n" +
-		"窗口是独立进程，调用立刻返回，不占用 agent；用户关掉窗口才退出。\n" +
-		"脚本要求：模块级 SCHEMA + STAGES，入口 build(**params, stage=None)；参数初值用 SCHEMA 的 default。",
-	parameters: Type.Object({
-		script: Type.String({
-			description: "要预览的 .py 路径（绝对路径，或相对当前目录/工作区）；只需这一个参数",
-		}),
-	}),
+		TOOL_DESCRIPTIONS.mesh_view,
+	parameters: TOOL_PARAMS.mesh_view,
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		return handleView(params, envFor(ctx.cwd), ctx.cwd);
 	},

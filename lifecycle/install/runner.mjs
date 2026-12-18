@@ -1,11 +1,14 @@
 /* 安装执行器：只负责调 PowerShell setup、解析步骤协议、备份 / 还原 runtime。
  * 不认识 Electron；窗口和进度条由调用方通过 onStep 消费。 */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 
 let child = null;
+
+/** 安装总时长上限：解压 2GB 运行时 + winget/npm 都在里面，留足余量。 */
+const SETUP_TIMEOUT_MS = 60 * 60 * 1000;
 
 const STEP_PLAN_RE = /^PIFLOW_STEPS=(.+)$/;
 const STEP_STATE_RE = /^PIFLOW_STEP=(\d+)\/(\d+)\|(running|done|failed)\|(.*)$/;
@@ -27,33 +30,25 @@ export function isRunning() {
   return Boolean(child);
 }
 
+/** Windows 下只 kill powershell 不会带走 winget / tar 等子进程，必须整棵树杀。 */
+function killTree(pid) {
+  if (!pid) return;
+  try {
+    spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+  } catch {
+    try {
+      process.kill(pid);
+    } catch {
+      // 进程已经没了
+    }
+  }
+}
+
 export function stop() {
   if (!child) return;
-  try {
-    child.kill();
-  } catch {
-    // 已退出
-  }
+  const pid = child.pid;
   child = null;
-}
-
-/** 布局变化：先把旧 runtime 挪开，setup 失败时还能还原。 */
-export async function moveAsideRuntime(root) {
-  const runtime = path.join(root, "runtime");
-  if (!(await exists(runtime))) return "";
-  const backup = `${runtime}.old-${Date.now()}`;
-  await fsp.rename(runtime, backup);
-  return backup;
-}
-
-export async function restoreRuntime(root, backup) {
-  if (!backup) return;
-  try {
-    await fsp.rm(path.join(root, "runtime"), { recursive: true, force: true });
-    await fsp.rename(backup, path.join(root, "runtime"));
-  } catch {
-    // 还原失败时保留备份目录，路径在错误日志里
-  }
+  killTree(pid);
 }
 
 /**
@@ -87,6 +82,9 @@ export async function runSetup({
   forceBlender = false,
   onStep,
 } = {}) {
+  if (child) {
+    throw new Error("安装已经在进行中，请等当前安装结束，或先停止它");
+  }
   await fsp.mkdir(installRoot, { recursive: true });
   if (!(await exists(setupScript))) {
     throw new Error(`找不到安装脚本：${setupScript}`);
@@ -138,6 +136,20 @@ export async function runSetup({
     ];
     const proc = spawn("powershell.exe", args, { windowsHide: true, env: { ...process.env } });
     child = proc;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      failure = `安装超过 ${Math.round(SETUP_TIMEOUT_MS / 60000)} 分钟仍未结束，已终止`;
+      appendLog(`ERROR: ${failure}`);
+      killTree(proc.pid);
+      // taskkill 后若进程仍赖着不走，兜底让调用方拿到失败，而不是无限等待。
+      setTimeout(() => {
+        if (child === proc) {
+          child = null;
+          reject(new Error(failure));
+        }
+      }, 15000).unref();
+    }, SETUP_TIMEOUT_MS);
     const handleLine = (line) => {
       const plan = line.match(STEP_PLAN_RE);
       if (plan) {
@@ -187,14 +199,16 @@ export async function runSetup({
     proc.stdout?.on("data", stdoutForward);
     proc.stderr?.on("data", stderrForward);
     proc.on("error", (error) => {
+      clearTimeout(timer);
       child = null;
       reject(error);
     });
     proc.on("exit", (code) => {
+      clearTimeout(timer);
       stdoutForward.flush();
       stderrForward.flush();
       child = null;
-      if (code === 0) resolve();
+      if (code === 0 && !timedOut) resolve();
       else {
         appendLog(`[exit ${code}]`);
         reject(new Error(failure || `安装脚本异常退出（代码 ${code}）`));

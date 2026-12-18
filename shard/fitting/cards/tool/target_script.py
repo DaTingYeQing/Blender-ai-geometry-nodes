@@ -17,8 +17,13 @@ from ...errors import ConfigError
 def _validate_stage(value):
     if value is None:
         return None
+    if isinstance(value, str):
+        name = value.strip()
+        return name or None
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ConfigError("stage 需要是从 1 开始的整数（跑脚本的第几段）")
+        raise ConfigError(
+            "stage 需要是脚本 STAGES 里的段名（如 seeds / cells / parts），或从 1 开始的整数（第几段）"
+        )
     return int(value)
 
 
@@ -63,7 +68,20 @@ class Card(TargetCard):
             "out_dir": out_dir,
         }
         if self.stage is not None:
-            payload["stage"] = self.stage
+            stage_value = self.stage
+            if isinstance(stage_value, str):
+                try:
+                    module = stage_mod._load_module(self.script)
+                    stages = stage_mod._read_stages(module)
+                except Exception as exc:
+                    raise ConfigError("读脚本 STAGES 失败：%s" % exc) from exc
+                if stage_value not in stages:
+                    raise ConfigError(
+                        "stage %r 不在脚本 STAGES 里；可用：%s"
+                        % (stage_value, list(stages))
+                    )
+                stage_value = list(stages).index(stage_value) + 1
+            payload["stage"] = stage_value
 
         try:
             result = stage_mod.run(payload)

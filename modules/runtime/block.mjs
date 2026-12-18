@@ -2,14 +2,8 @@ import { createRuntimeServer } from "./server/index.mjs";
 
 export default {
   id: "runtime",
-  version: 1,
 
-  provides: {
-    start: "function",
-    get: "function",
-    abort: "function",
-    active: "function",
-  },
+  provides: ["start", "get", "abort", "active"],
 
   requires: {
     store: ["ApiError", "db", "now", "rid", "saveState"],

@@ -4,7 +4,7 @@ math_compile.py — 傻瓜"编译"工具：把 eval 验证过的自然表达式�
 
 设计目标：
   - AI 只提交自然表达式（如 sin(x) * 2 + y），脚本自动建节点。
-  - 类型由输入值自动推断（或显式 types 覆盖），AI 不用管。
+  - 类型必须显式给出（types），不再从输入值推断。
   - 变量 → 组输入插口；最终结果 → 组输出插口；常数 → 输入默认值。
   - 写 op 错误由 math_natural 在编译前拦截。
 
@@ -29,8 +29,7 @@ math_compile.py — 傻瓜"编译"工具：把 eval 验证过的自然表达式�
     "expr": "sin(x) * 2 + y",                     # 自然表达式
     "group": "AI_Break",                         # 必填，主组名（封装组放进去的那个组）
     "node_name": "delta",                        # 必填，主组里那个 Group 节点的 name
-    "inputs": [{"x":0,"y":1}],                    # 可选，用于类型推断
-    "types": {"x":"Float","y":"Float"},           # 可选，显式类型（优先级高，能免掉抄 inputs）
+    "types": {"x":"Float","y":"Float"},           # 必填，每个变量的类型（不再从 inputs 推断）
 
     "out_dir": "C:/.../PI_work",                 # 可选，产物写哪儿。不给=用工作区(envcard.WORKSPACE)；
                                                  #       两处都没有就报错，绝不写进 skill 源码目录
@@ -72,7 +71,6 @@ _EXEC = os.path.dirname(WS)
 if _EXEC not in sys.path:
     sys.path.insert(0, _EXEC)
 from math_registry import SCALAR, VECTOR
-from math_spec import infer_type, check_types
 from math_natural import parse_natural
 
 
@@ -354,21 +352,13 @@ def _grab_node_name(stdout, fallback):
 
 # ---------------------------------------------------------------- 主流程
 def _resolve_types(payload):
-    """确定每个变量的类型。优先级：显式 types > 输入值推断；缺失则报错。"""
+    """确定每个变量的类型。只认显式 types（build 必须给），不再从 inputs 猜测。"""
     mode = str(payload.get("type", "math"))
     if mode not in ("math", "vector_math"):
         raise ValueError(f"未知 type: {mode!r}。应为 'math' 或 'vector_math'。")
     types = dict(payload.get("types") or {})
-
-    inputs = payload.get("inputs")
-    if inputs:
-        _, errors = check_types(inputs)
-        if errors:
-            raise ValueError("输入类型检查失败：\n- " + "\n- ".join(errors))
-        for row in inputs:
-            for name, value in row.items():
-                if name not in types:
-                    types[name] = infer_type(value)
+    if not types:
+        raise ValueError('缺少 types：build 必须显式给出每个变量的类型，如 {"x":"Float","v":"Vector"}。')
     return types, mode
 
 

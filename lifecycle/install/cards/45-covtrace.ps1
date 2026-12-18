@@ -101,13 +101,14 @@ function Install-CovtraceAtomically([string]$Archive) {
 
 function Test-CovtraceCardStatic {
     $setup = $script:Setup
-    if ((Test-CovtraceFiles) -and (Get-CovtraceVersion) -eq $setup.CovtraceVersion) { return $true }
+    # 期望版本为空时不认"已安装"，否则老安装（标记为空）会被永久跳过。
+    if ($setup.CovtraceVersion -and (Test-CovtraceFiles) -and (Get-CovtraceVersion) -eq $setup.CovtraceVersion) { return $true }
     return (Test-Path -LiteralPath $setup.CovtraceArchive)
 }
 
 function Invoke-CovtraceCardStatic {
     $setup = $script:Setup
-    if ((Test-CovtraceFiles) -and (Get-CovtraceVersion) -eq $setup.CovtraceVersion) {
+    if ($setup.CovtraceVersion -and (Test-CovtraceFiles) -and (Get-CovtraceVersion) -eq $setup.CovtraceVersion) {
         Write-Ok "CovTrace 工具链已存在：$($setup.BlenderSrcRoot)"
         return $true
     }

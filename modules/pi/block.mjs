@@ -2,12 +2,8 @@ import { createPiServer } from "./server/index.mjs";
 
 export default {
   id: "pi",
-  version: 1,
 
-  provides: {
-    start: "function",
-    health: "function",
-  },
+  provides: ["start", "health"],
 
   requires: {
     tools: ["catalog"],

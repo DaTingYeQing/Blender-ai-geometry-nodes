@@ -3,8 +3,7 @@
  *
  * 每个块在自己的目录里放一个 block.mjs，用代码登记：
  *   id       块名
- *   version  接口版本
- *   provides 我对外提供哪些能力（方法名 + 类型）
+ *   provides 我对外提供哪些方法
  *   requires 我需要谁、具体用哪个方法
  *   create   拿到依赖后返回 { api, routes?, meta? }
  *
@@ -14,15 +13,6 @@
  */
 
 const BLOCK_ID_RE = /^[a-z][a-z0-9-]*$/i;
-const PROVIDE_KINDS = new Set([
-  "function",
-  "object",
-  "array",
-  "string",
-  "number",
-  "boolean",
-  "any",
-]);
 
 function assert(condition, message) {
   if (!condition) throw new Error(`[kernel] ${message}`);
@@ -38,19 +28,12 @@ function validateBlock(block) {
 
   const id = block.id.trim();
   assert(BLOCK_ID_RE.test(id), `块 id 不合法：${id}`);
-
-  const version = block.version ?? 1;
-  assert(Number.isInteger(version) && version > 0, `块 ${id} 的 version 必须是正整数`);
   assert(typeof block.create === "function", `块 ${id} 缺少 create({ api, context })`);
 
-  const provides = block.provides ?? {};
-  assert(isPlainObject(provides), `块 ${id} 的 provides 必须是对象`);
-  for (const [name, kind] of Object.entries(provides)) {
-    assert(name, `块 ${id} 的 provides 有空方法名`);
-    assert(
-      typeof kind === "string" && PROVIDE_KINDS.has(kind),
-      `块 ${id}.${name} 的类型未知：${kind}`,
-    );
+  const provides = block.provides ?? [];
+  assert(Array.isArray(provides), `块 ${id} 的 provides 必须是数组`);
+  for (const name of provides) {
+    assert(typeof name === "string" && name.trim(), `块 ${id} 的 provides 有非法方法名`);
   }
 
   const requires = block.requires ?? {};
@@ -63,31 +46,19 @@ function validateBlock(block) {
     }
   }
 
-  return { block, id, version, provides, requires };
+  return { block, id, provides, requires };
 }
 
 function validateRoute(blockId, route, index) {
   const label = `块 ${blockId} 的第 ${index + 1} 条路由`;
   assert(isPlainObject(route), `${label}不是对象`);
-  assert(typeof route.method === "string" && route.method, `${label}缺少 method`);
+  assert(typeof route.id === "string" && route.id, `${label}缺少 id`);
   assert(typeof route.handler === "function", `${label}缺少 handler`);
-  const hasPath = typeof route.path === "string" && route.path.length > 0;
-  const hasPattern = route.pattern instanceof RegExp || typeof route.pattern === "string";
-  assert(Boolean(hasPath) !== Boolean(hasPattern), `${label}的 path 与 pattern 只能有一个`);
 }
 
 function assertProvides(blockId, provides, api) {
-  for (const [name, kind] of Object.entries(provides)) {
+  for (const name of provides) {
     assert(api[name] !== undefined && api[name] !== null, `块 ${blockId} 声明提供 ${name}，但 api 里没有`);
-    if (kind === "function") {
-      assert(typeof api[name] === "function", `块 ${blockId}.${name} 应为函数`);
-    } else if (kind === "object") {
-      assert(isPlainObject(api[name]), `块 ${blockId}.${name} 应为对象`);
-    } else if (kind === "array") {
-      assert(Array.isArray(api[name]), `块 ${blockId}.${name} 应为数组`);
-    } else if (kind !== "any") {
-      assert(typeof api[name] === kind, `块 ${blockId}.${name} 应为 ${kind}`);
-    }
   }
 }
 
@@ -187,13 +158,7 @@ export function createKernel({ context = {} } = {}) {
         assert(Array.isArray(blockRoutes), `块 ${entry.id} 的 routes 必须是数组`);
         blockRoutes.forEach((route, index) => validateRoute(entry.id, route, index));
 
-        instances.set(entry.id, {
-          id: entry.id,
-          version: entry.version,
-          api,
-          routes: blockRoutes,
-          meta: created.meta ?? null,
-        });
+        instances.set(entry.id, { id: entry.id, api, routes: blockRoutes, meta: created.meta ?? null });
         routes.push(...blockRoutes);
         meta[entry.id] = created.meta ?? null;
       }
@@ -210,25 +175,8 @@ export function createKernel({ context = {} } = {}) {
   function api(id) {
     assert(booted, "内核还没启动");
     const instance = instances.get(id);
-    assert(instance, `没有已启动的块：${id}`);
+    assert(instance, "没有已启动的块：" + id);
     return instance.api;
-  }
-
-  /** 从代码现算的注册图，供诊断 / AI 查看，不是手写清单。 */
-  function catalog() {
-    return [...definitions.values()].map((entry) => {
-      const instance = instances.get(entry.id);
-      return {
-        id: entry.id,
-        version: entry.version,
-        provides: Object.keys(entry.provides),
-        requires: Object.fromEntries(
-          Object.entries(entry.requires).map(([dep, methods]) => [dep, [...methods]]),
-        ),
-        routes: instance ? instance.routes.length : 0,
-        booted: Boolean(instance),
-      };
-    });
   }
 
   const kernel = {
@@ -237,7 +185,6 @@ export function createKernel({ context = {} } = {}) {
     boot,
     api,
     get: api,
-    catalog,
     get booted() {
       return booted;
     },

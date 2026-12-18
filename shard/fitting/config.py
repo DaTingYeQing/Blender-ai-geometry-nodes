@@ -21,7 +21,7 @@ fixed 是把某些输入写死、不参与搜索（每轮求值前写回），�
 参考数据由 target 卡提供，target 与 script 二选一：
     target_file    参考模型文件，全部网格字段自动从它提取
     target_script  生成参考数据的分段脚本（STAGES + build(**params, stage=None)）
-                   stage 指定跑第几段（从 1 开始，省略 = 最后一段）
+                   stage 指定段名（如 seeds / cells / parts；也兼容从 1 开始的整数），省略 = 最后一段
                    stage 数据落在 <run_dir>/stageN.json，其中的全量字段直接作为拟合目标
 写 target 或 script 时注册表自动选卡，也可以用 cards.target 指定。
 

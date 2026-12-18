@@ -2,11 +2,8 @@ import { createStateServer } from "./index.mjs";
 
 export default {
   id: "state",
-  version: 1,
 
-  provides: {
-    snapshot: "function",
-  },
+  provides: ["snapshot"],
 
   requires: {
     agents: ["list"],

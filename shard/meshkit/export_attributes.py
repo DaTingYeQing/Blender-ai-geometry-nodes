@@ -4,14 +4,22 @@
 
 用法（Blender 无头模式）：
     # blend 已由 -b 打开
-    blender -b <场景.blend> --python export_attributes.py -- <物体名> <节点组名> <输出.json>
+    blender -b <场景.blend> --python export_attributes.py -- <物体名> <修改器名> <输出.json> --attr <属性名>
     # 或把 blend 也写进参数（脚本自己 open）
-    blender -b --python export_attributes.py -- <场景.blend> <物体名> <节点组名> <输出.json>
+    blender -b --python export_attributes.py -- <场景.blend> <物体名> <修改器名> <输出.json> --attr <属性名>
+
+修改器名是物体上那个几何节点修改器；节点组从修改器上取。
+
+--attr <属性名>：必填，只导出这个「存储已命名属性」节点写入的属性。
+    属性名就是节点上 Name 输入框里填的那个名字（AI 创建节点时取的名字），
+    同名属性被多个节点写过时，这些节点都会被导出，用 node 字段区分。
+    没传 --attr 或名字不存在都会直接报错，并列出当前节点组里可用的属性名。
 
 输出结构：
     {
       "blend": "...",
       "object": "HexGround",
+      "modifier": "HexTerrain",
       "node_group": "HexTerrain",
       "attribute_count": 2,
       "attributes": [
@@ -50,15 +58,27 @@ def _fail(msg: str) -> None:
 
 def _pick_args(argv):
     args = argv[argv.index("--") + 1:] if "--" in argv else []
+
+    # --attr <属性名>：可选，只导出该名字的存储属性；其余参数保持原位置形式
+    attr_name = ""
+    if "--attr" in args:
+        index = args.index("--attr")
+        if index + 1 >= len(args):
+            _fail("--attr 后面要跟属性名（存储属性节点 Name 输入框里填的名字）")
+        attr_name = args[index + 1].strip()
+        if not attr_name:
+            _fail("--attr 后面的属性名不能为空")
+        del args[index:index + 2]
+
     if len(args) == 3:
-        return "", args[0], args[1], args[2]
+        return "", args[0], args[1], args[2], attr_name
     if len(args) == 4:
-        return args[0], args[1], args[2], args[3]
+        return args[0], args[1], args[2], args[3], attr_name
     _fail(
         "用法: blender -b <场景.blend> --python export_attributes.py -- "
-        "<物体名> <节点组名> <输出.json>\n"
+        "<物体名> <节点组名> <输出.json> --attr <属性名>\n"
         "  或: blender -b --python export_attributes.py -- "
-        "<场景.blend> <物体名> <节点组名> <输出.json>"
+        "<场景.blend> <物体名> <节点组名> <输出.json> --attr <属性名>"
     )
 
 
@@ -138,52 +158,66 @@ def _evaluate_from(obj, node_group, node):
             node_group.links.new(from_socket, socket)
 
 
-def export(bpy_obj_name: str, node_group_name: str, out_path: str) -> dict:
+def export(bpy_obj_name: str, modifier_name: str, out_path: str,
+           attr_name: str = "") -> dict:
     obj = bpy.data.objects.get(bpy_obj_name)
     if obj is None:
         names = ", ".join(sorted(o.name for o in bpy.data.objects))
         _fail("找不到物体 %r。可用: %s" % (bpy_obj_name, names))
 
-    group = bpy.data.node_groups.get(node_group_name)
+    mod = obj.modifiers.get(modifier_name)
+    if mod is None:
+        avail = ", ".join("%s(%s)" % (m.name, m.type) for m in obj.modifiers) or "(无修改器)"
+        _fail("物体 %r 上没有名为 %r 的修改器。可用: %s"
+              % (bpy_obj_name, modifier_name, avail))
+    if mod.type not in ("NODES", "NODE_GROUP"):
+        _fail("修改器 %r 类型是 %s，不是几何节点修改器" % (modifier_name, mod.type))
+    group = mod.node_group
     if group is None:
-        names = ", ".join(sorted(g.name for g in bpy.data.node_groups))
-        _fail("找不到节点组 %r。可用: %s" % (node_group_name, names))
-
-    # 组必须挂在该物体的几何节点修改器上才能求值
-    modifiers = [
-        m for m in obj.modifiers
-        if m.type == "NODES" and m.node_group and m.node_group.name == node_group_name
-    ]
-    if not modifiers:
-        avail = ", ".join(
-            "%s(%s)" % (m.name, m.node_group.name if m.node_group else "-")
-            for m in obj.modifiers if m.type == "NODES"
-        ) or "(该物体没有几何节点修改器)"
-        _fail("物体 %r 上没有使用节点组 %r 的几何节点修改器。可用: %s"
-              % (bpy_obj_name, node_group_name, avail))
+        _fail("修改器 %r 没有指定节点组" % modifier_name)
 
     store_nodes = [n for n in group.nodes if n.bl_idname == STORE]
     if not store_nodes:
-        _fail("节点组 %r 里没有「存储已命名属性」节点" % node_group_name)
+        _fail("节点组 %r 里没有「存储已命名属性」节点" % group.name)
+
+    available = sorted({
+        str(n.inputs["Name"].default_value).strip()
+        for n in store_nodes
+    } - {""})
+    names_text = ", ".join(available) or "(没有填名字的)"
+
+    if not attr_name:
+        _fail("必须用 --attr 指定要导出的属性名。可用属性名: %s" % names_text)
+
+    # 只保留 AI 指定的那个属性名；同名属性被多个节点写过时全部保留
+    store_nodes = [
+        n for n in store_nodes
+        if str(n.inputs["Name"].default_value).strip() == attr_name
+    ]
+    if not store_nodes:
+        _fail(
+            "节点组 %r 里没有写入属性 %r 的「存储已命名属性」节点。可用属性名: %s"
+            % (group.name, attr_name, names_text)
+        )
 
     records = []
     for node in store_nodes:
-        attr_name = str(node.inputs["Name"].default_value).strip()
-        if not attr_name:
+        name = str(node.inputs["Name"].default_value).strip()
+        if not name:
             print("跳过 %r：属性名为空" % node.name)
             continue
 
         mesh = _evaluate_from(obj, group, node)
-        attr = mesh.attributes.get(attr_name)
+        attr = mesh.attributes.get(name)
         if attr is None:
-            print("跳过 %r：求值结果里没有属性 %r" % (node.name, attr_name))
+            print("跳过 %r：求值结果里没有属性 %r" % (node.name, name))
             continue
 
         values = [_item_value(item) for item in attr.data]
         shape = _shape_of(attr.data_type, values[0] if values else None)
         records.append({
             "node": node.name,
-            "name": attr_name,
+            "name": name,
             "domain": attr.domain,
             "data_type": attr.data_type,
             "value_shape": shape,
@@ -191,12 +225,13 @@ def export(bpy_obj_name: str, node_group_name: str, out_path: str) -> dict:
             "values": values,
         })
         print("导出 %-20s name=%-12s domain=%-6s type=%-14s count=%d"
-              % (node.name, attr_name, attr.domain, attr.data_type, len(values)))
+              % (node.name, name, attr.domain, attr.data_type, len(values)))
 
     payload = {
         "blend": bpy.data.filepath,
         "object": bpy_obj_name,
-        "node_group": node_group_name,
+        "modifier": modifier_name,
+        "node_group": group.name,
         "attribute_count": len(records),
         "attributes": records,
     }
@@ -217,12 +252,12 @@ def export(bpy_obj_name: str, node_group_name: str, out_path: str) -> dict:
 
 
 def main() -> None:
-    blend, obj_name, group_name, out_path = _pick_args(sys.argv)
+    blend, obj_name, modifier_name, out_path, attr_name = _pick_args(sys.argv)
     if blend:
         if not os.path.isfile(blend):
             _fail("找不到 .blend 文件: %s" % blend)
         bpy.ops.wm.open_mainfile(filepath=blend)
-    export(obj_name, group_name, out_path)
+    export(obj_name, modifier_name, out_path, attr_name)
 
 
 if __name__ == "__main__":

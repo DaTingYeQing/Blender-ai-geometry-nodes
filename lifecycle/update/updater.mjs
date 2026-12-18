@@ -1,6 +1,6 @@
 /* ===== 更新检查 =====
- * 只做一件事：拉远端清单、和本地版本比较，告诉界面"有没有新版本"。
- * 不做下载、不写 pending、不启动安装器：更新方式是全量下载安装包覆盖安装。
+ * 清单里只有程序版本一个字段：远端比本地新 → 提示去下载完整安装包；
+ * 相同或更旧 → 什么都不做。应用内不下载、不安装、不做组件级对账。
  */
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -21,14 +21,6 @@ export function manifestUrls() {
   }
   const direct = `https://github.com/${REPO}/releases/latest/download/update.json`;
   return [...GH_MIRRORS.map((prefix) => `${prefix}${direct}`), direct];
-}
-
-async function readJson(file) {
-  try {
-    return JSON.parse(await fsp.readFile(file, "utf8"));
-  } catch {
-    return null;
-  }
 }
 
 async function fetchManifest() {
@@ -67,71 +59,22 @@ function appOutdated(current, latest) {
   return compareVersions(remote, current) > 0;
 }
 
-function runtimeEntry(key, manifest, result) {
-  const item = manifest?.runtime?.[key];
-  if (!item) return null;
-  const labelKey = key === "blender" ? "blenderBuild" : "covtraceVersion";
-  const installedLabel = String(result?.[labelKey] || "");
-  const changed = !installedLabel || installedLabel !== String(item.version || "");
-  return {
-    id: key,
-    changed,
-    bytes: Number(item.size) || 0,
-    current: installedLabel,
-    latest: String(item.version || item.id || ""),
-    item,
-  };
-}
-
-function buildPlan(manifest, result) {
-  const app = manifest?.app;
-  const changedApp = Boolean(app && appOutdated(manifest.__appVersion, app.version));
-  const runtime = ["blender", "covtrace"]
-    .map((key) => runtimeEntry(key, manifest, result))
-    .filter(Boolean);
-
-  const components = [];
-  if (app) {
-    components.push({
-      id: "app",
-      changed: changedApp,
-      bytes: Number(app.installer?.size) || 0,
-      current: String(manifest.__appVersion || ""),
-      latest: String(app.version || ""),
-    });
-  }
-  for (const entry of runtime) {
-    components.push({
-      id: entry.id,
-      changed: entry.changed,
-      bytes: entry.bytes,
-      current: entry.current,
-      latest: entry.latest,
-    });
-  }
-  const totalBytes = components
-    .filter((item) => item.changed)
-    .reduce((sum, item) => sum + item.bytes, 0);
-  return { app, changedApp, runtime, components, totalBytes };
-}
-
-export function createUpdater({ appVersion, setupResultPath } = {}) {
+export function createUpdater({ appVersion } = {}) {
   async function check() {
     const data = await fetchManifest();
-    const result = (await readJson(setupResultPath)) || {};
-    const plan = buildPlan({ ...data, __appVersion: appVersion }, result);
-    const changed = plan.components.some((item) => item.changed);
+    const latest = String(data?.version || "").trim();
+    if (!latest) throw new Error("更新清单缺失 version");
+
+    const changed = appOutdated(appVersion, latest);
     return {
       status: changed ? "available" : "none",
       current: String(appVersion || ""),
-      latest: String(data.app?.version || ""),
-      components: plan.components,
-      totalBytes: plan.totalBytes,
+      latest,
       // 前端拿到后直接打开这个页面，由用户自己下载完整安装包。
       downloadUrl: releasePageUrl(),
       manual: true,
     };
   }
 
-  return { check, releaseUrl: releasePageUrl() };
+  return { check };
 }
