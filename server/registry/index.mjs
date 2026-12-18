@@ -17,22 +17,16 @@ export {
   seedFromTemplates,
 };
 
-function assertReady(store) {
-  if (!store?.db || !store.db.state) {
-    throw new Error("registry 需要已加载的状态（store.db.state）");
+function assertReady({ agents, flows, meta } = {}) {
+  if (!agents || typeof agents.list !== "function" || !flows || typeof flows.create !== "function" || !meta) {
+    throw new Error("registry 需要 agents / flows api 与 meta 切片");
   }
 }
 
-/**
- * 块对外接口：把纯函数和状态接起来。
- *
- * 读清单、解析目录、对账都是纯函数；seed / seedDev 负责写回 state 并保存。
- * electron / dev server 只调这两个入口，不碰 store 内部结构。
- */
-export function createRegistryApi({ store } = {}) {
+export function createRegistry({ store, agents, flows, meta } = {}) {
   async function seed({ templates = [], preset = null, diagnostics = null } = {}) {
-    assertReady(store);
-    const result = seedFromTemplates(store.db.state, templates, preset, store);
+    assertReady({ agents, flows, meta });
+    const result = await seedFromTemplates({ templates, preset, agents, flows, meta, store });
     if (result.changed) await store.saveState();
     return { ...result, diagnostics };
   }

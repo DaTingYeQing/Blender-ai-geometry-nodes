@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""gateway.config —— 全系统地址的唯一解析处（blender.exe / python.exe / 工作区）。
+"""gateway.config —— Python 侧地址解析处（blender.exe / python.exe）。
 
 取值顺序：BLENDER_EXE 环境变量优先（临时覆盖用），其余一律读地址簿：
     PI_ENV_JSON（由 TS 传入，指向安装器生成的那份）→ 否则从本文件向上找 py_environment.json。
-这是全系统唯一的地址解析处。
+工作区根不在这里解析：由 Node 侧 shared/workspace.mjs 解析后通过 PI_WORKSPACE_ROOT 注入。
 """
 
 import json
@@ -77,12 +77,17 @@ def python_exe():
 
 
 def workspace():
-    """工作区根：PI_WORKSPACE_ROOT 优先，否则地址簿的 workspace.root（相对地址簿解析）。"""
-    ws = (os.environ.get("PI_WORKSPACE_ROOT") or "").strip()
-    if ws:
-        return ws
+    """工作区根：由 Node 侧解析后通过 PI_WORKSPACE_ROOT 注入，这里不再自己读配置。"""
+    return (os.environ.get("PI_WORKSPACE_ROOT") or "").strip()
+
+
+def workflow_root():
+    """工程根：PI_WORKFLOW_ROOT 优先，否则地址簿的 workflow.root（相对地址簿解析）。"""
+    wr = (os.environ.get("PI_WORKFLOW_ROOT") or "").strip()
+    if wr:
+        return wr
     data, path = load()
-    raw = str((data.get("workspace") or {}).get("root") or "").strip()
+    raw = str((data.get("workflow") or {}).get("root") or "").strip()
     if raw and path and not os.path.isabs(raw):
         raw = os.path.normpath(os.path.join(os.path.dirname(path), raw))
     return raw
@@ -103,10 +108,8 @@ def resolve_out_dir(explicit=None):
     else:
         ws = workspace()
         if not ws:
-            return "", "", ("没给 out_dir，也拿不到工作区：py_environment.json 里的 "
-                            "workspace.root 是空的或读不到。"
-                            "请在 py_environment.json 里配好 workspace.root，"
-                            "或者在 payload 里显式传 out_dir。")
+            return "", "", ("没给 out_dir，也拿不到工作区：环境变量 PI_WORKSPACE_ROOT 未设置。"
+                            "请从 Pi Flow 启动，或者在 payload 里显式传 out_dir。")
         out_dir, source = ws, "工作区(gateway.config.workspace)"
     try:
         os.makedirs(out_dir, exist_ok=True)

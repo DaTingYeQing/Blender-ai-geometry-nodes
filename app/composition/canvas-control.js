@@ -130,6 +130,12 @@ export function createCanvasController({
 
   const handlers = {
     [EVENTS.NODE_DROP_SUBMITTED](payload) {
+      /* 一个流程里一个 Agent 只放一个节点：左下角状态卡片按 Agent 一一对应，
+       * 重复会让“点哪张卡片看哪段对话”变得没法回答。 */
+      if (payload?.agentId && nodes().some((node) => node.agentId === payload.agentId)) {
+        return fail('这个 Agent 已经在流程里了');
+      }
+
       const result = effects.createNode({
         agentId: payload?.agentId,
         x: payload?.x,
@@ -216,6 +222,11 @@ export function createCanvasController({
     },
 
     [EVENTS.NODE_REMOVED](payload) {
+      /* 删运行中的节点要顺手中止运行；否则卡片没了，Agent 还在后台空跑，
+       * 状态器也无从显示它。先停再删：stop 需要从节点上取 runId。 */
+      const target = nodes().find((node) => node.id === payload?.nodeId);
+      if (target?.running) run({ nodeId: target.id }, stopRun, '运行控制器未接线');
+
       const result = effects.removeNode({
         nodeId: payload?.nodeId,
         nodes: nodes(),
@@ -269,6 +280,22 @@ export function createCanvasController({
         byId.has(item.id) ? { ...item, bow: byId.get(item.id) } : item
       ));
       return patch({ edges: [...next, edge] });
+    },
+
+    [EVENTS.EDGE_REMOVED](payload) {
+      const ids = new Set(Array.isArray(payload?.edgeIds) ? payload.edgeIds : []);
+      if (!ids.size) return true;
+
+      const current = edges();
+      const remaining = current.filter((edge) => !ids.has(edge.id));
+      if (remaining.length === current.length) return true;
+
+      /* 反向成对的线靠 bow 分道：对手被切掉后，剩下的这条回到正中间。 */
+      const pairs = new Set(remaining.map((edge) => `${edge.from}->${edge.to}`));
+      const next = remaining.map((edge) => (
+        edge.bow && !pairs.has(`${edge.to}->${edge.from}`) ? { ...edge, bow: 0 } : edge
+      ));
+      return patch({ edges: next });
     },
   };
 

@@ -57,9 +57,6 @@ export const EVENTS = Object.freeze({
   /* 某个区域渲染失败，已就地降级。只做记录，不改变状态（kind = observe）。 */
   REGION_RENDER_FAILED: 'region.render.failed',
 
-  /* 描述里出现了不认识的组件类型，已用占位跳过（kind = observe）。 */
-  COMPONENT_SKIPPED: 'component.skipped',
-
   AGENT_NAME_CHANGED: 'agent.name.changed',
   AGENT_TOOL_TOGGLED: 'agent.tool.toggled',
   AGENT_CARD_CLICKED: 'agent.card.clicked',
@@ -78,7 +75,8 @@ export const EVENTS = Object.freeze({
 
   /* 业务聚焦：打开了哪个团队/节点。与区域聚焦 focusPath 是两回事。 */
   TEAM_FOCUS_CHANGED: 'team.focus.changed',
-  /* 把团队卡片拖进垃圾桶：只是“想删”，团队仍在列表里直到 team.removed 回来。 */
+  /* 把团队卡片拖进垃圾桶：先请求确认，确认后才发 TEAM_DELETE_SUBMITTED。 */
+  TEAM_DELETE_REQUESTED: 'team.delete.requested',
   TEAM_DELETE_SUBMITTED: 'team.delete.submitted',
   TEAM_REMOVED: 'team.removed',
   TEAM_REMOVE_FAILED: 'team.remove.failed',
@@ -102,6 +100,7 @@ export const EVENTS = Object.freeze({
   NODE_RUN_SESSIONS_LOADED: 'node.run.sessions.loaded',
 
   EDGE_CREATED: 'edge.created',
+  EDGE_REMOVED: 'edge.removed',
   EDGE_FILES_CHANGED: 'edge.files.changed',
 
   /* ---------- 画布切片 ---------- */
@@ -186,7 +185,6 @@ export const EVENT_KINDS = Object.freeze({
   [EVENTS.NOTICE_DISMISSED]: 'mutate',
   [EVENTS.ANIM_DONE]: 'mutate',
   [EVENTS.REGION_RENDER_FAILED]: 'observe',
-  [EVENTS.COMPONENT_SKIPPED]: 'observe',
   [EVENTS.AGENT_NAME_CHANGED]: 'mutate',
   [EVENTS.AGENT_TOOL_TOGGLED]: 'mutate',
   [EVENTS.AGENT_CARD_CLICKED]: 'mutate',
@@ -202,6 +200,7 @@ export const EVENT_KINDS = Object.freeze({
 
   /* 侧栏 / 画布：业务数据变化都进状态；聚焦是业务选中，不是区域聚焦。 */
   [EVENTS.TEAM_FOCUS_CHANGED]: 'mutate',
+  [EVENTS.TEAM_DELETE_REQUESTED]: 'mutate',
   [EVENTS.TEAM_DELETE_SUBMITTED]: 'mutate',
   [EVENTS.TEAM_REMOVED]: 'mutate',
   [EVENTS.TEAM_REMOVE_FAILED]: 'mutate',
@@ -220,6 +219,7 @@ export const EVENT_KINDS = Object.freeze({
   [EVENTS.NODE_RUN_TRANSCRIPT_APPENDED]: 'mutate',
   [EVENTS.NODE_RUN_SESSIONS_LOADED]: 'mutate',
   [EVENTS.EDGE_CREATED]: 'mutate',
+  [EVENTS.EDGE_REMOVED]: 'mutate',
   [EVENTS.EDGE_FILES_CHANGED]: 'mutate',
   [EVENTS.CANVAS_REPLACED]: 'mutate',
   [EVENTS.CANVAS_PATCHED]: 'mutate',

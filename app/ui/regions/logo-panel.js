@@ -10,7 +10,15 @@ import { createRegionHost } from './region-host.js';
 import { createErrorBoundary } from './error-boundary.js';
 import { createDom } from '../components/dom.js';
 import { EVENTS } from '../contracts/events.js';
-import { LOGO_PANEL_COMPONENT } from '../contracts/component-types.js';
+import {
+  createLogoNav,
+  createLangToggle,
+  createModeToggle,
+  createWorkspaceList,
+  createWorkspaceActions,
+  createProjectSelect,
+} from '../components/logo-panel/index.js';
+import { mountComponent } from '../components/mount.js';
 
 const PANEL_ID = 'logoPanel';
 
@@ -19,13 +27,17 @@ const PANEL_ID = 'logoPanel';
  *   parent: any,
  *   focus: any,
  *   dispatch: (event: any) => void,
- *   registry: any,
  *   store: { getState: () => any, subscribe: (fn: () => void) => () => void },
  *   readModel: { peekFlows?: () => Array<Object>, requestState?: (id?: string) => any },
  *   container: HTMLElement,
  *   document: Document,
  *   translate?: (text: string) => string,
  *   onOpenFolder?: () => void,
+ *   projects?: {
+ *     list: () => Promise<string[]>,
+ *     current: () => Promise<string>,
+ *     select: (name: string) => Promise<{ ok: boolean, error?: string }>,
+ *   },
  * }} options
  */
 export function createLogoPanelRegion(options) {
@@ -33,13 +45,13 @@ export function createLogoPanelRegion(options) {
     parent,
     focus,
     dispatch,
-    registry,
     store,
     readModel = {},
     container,
     document,
     translate = (text) => text,
     onOpenFolder,
+    projects = null,
   } = options;
 
   if (!container) throw new Error('createLogoPanelRegion: 需要容器元素');
@@ -71,16 +83,21 @@ export function createLogoPanelRegion(options) {
 
   /* ---------- 组件 ---------- */
 
-  const nav = registry.render(
-    { type: LOGO_PANEL_COMPONENT.NAV, props: { panelId: PANEL_ID, items: [], active: 'lang' } },
-    ctx,
+  const mount = (factory, props, name) => mountComponent(factory, props, ctx, { document, name });
+
+  const nav = mount(
+    createLogoNav({ document }),
+    { panelId: PANEL_ID, items: [], active: 'lang' },
+    'logo-nav',
   );
-  const langToggle = registry.render({ type: LOGO_PANEL_COMPONENT.LANG_TOGGLE, props: {} }, ctx);
-  const modeToggle = registry.render({ type: LOGO_PANEL_COMPONENT.MODE_TOGGLE, props: {} }, ctx);
-  const list = registry.render({ type: LOGO_PANEL_COMPONENT.WORKSPACE_LIST, props: {} }, ctx);
-  const actions = registry.render(
-    { type: LOGO_PANEL_COMPONENT.WORKSPACE_ACTIONS, props: { panelId: PANEL_ID } },
-    ctx,
+  const langToggle = mount(createLangToggle({ document }), {}, 'lang-toggle');
+  const modeToggle = mount(createModeToggle({ document }), {}, 'mode-toggle');
+  const list = mount(createWorkspaceList({ document }), {}, 'workspace-list');
+  const projectSelect = mount(createProjectSelect({ document }), {}, 'project-select');
+  const actions = mount(
+    createWorkspaceActions({ document }),
+    { panelId: PANEL_ID },
+    'workspace-actions',
   );
 
   /* ---------- 布局（结构属于区域，内容属于组件） ---------- */
@@ -89,11 +106,14 @@ export function createLogoPanelRegion(options) {
   const soloInfo = el('div', { className: 'solo-info' }, [soloText]);
   const hint = el('p', { className: 'ws-hint' });
 
+  /* 模式切换 + 工程名输入同一行：两种模式都必须先有工程才能进入。 */
+  const modeRow = el('div', { className: 'mode-row' }, [modeToggle.el, projectSelect.el]);
+
   const langPanel = el('div', { className: 'panel', attrs: { id: 'panel-lang' } }, [langToggle.el]);
   const workspacePanel = el('div', {
     className: 'panel panel-workspace',
     attrs: { id: 'panel-workspace' },
-  }, [modeToggle.el, list.el, soloInfo, hint, actions.el]);
+  }, [modeRow, list.el, soloInfo, hint, actions.el]);
 
   const right = el('div', { className: 'm-right column-top' }, [langPanel, workspacePanel]);
   const close = el('button', {
@@ -105,7 +125,7 @@ export function createLogoPanelRegion(options) {
 
   container.replaceChildren(close, line, nav.el, right);
 
-  for (const handle of [nav, langToggle, modeToggle, list, actions]) {
+  for (const handle of [nav, langToggle, modeToggle, list, projectSelect, actions]) {
     host.registerChild(handle);
   }
 
@@ -125,6 +145,55 @@ export function createLogoPanelRegion(options) {
     return status === 'loading' ? t('加载中…') : t('还没有工作区');
   }
 
+  /* 单人模式的工程名：输入即新建/选择，落盘由组装根注入的 projects.select 负责。 */
+  let projectState = { items: [], value: '' };
+  let busyNow = false;
+
+  async function refreshProjects() {
+    if (!projects) return;
+    try {
+      const [items, value] = await Promise.all([projects.list(), projects.current()]);
+      projectState = {
+        items: Array.isArray(items) ? items : [],
+        value: typeof value === 'string' ? value : '',
+      };
+    } catch {
+      return;
+    }
+    projectSelect.update(projectProps());
+    /* 工程值参与“确定”按钮能力位，刷新一次区域让按钮跟上。 */
+    render();
+  }
+
+  function projectProps() {
+    return {
+      ...projectState,
+      placeholder: t('输入或选择工程'),
+      emptyText: t('没有已有工程，直接输入名字'),
+      disabled: busyNow,
+      onOpen: () => { void refreshProjects(); },
+      onCommit: (name) => { void commitProject(name); },
+    };
+  }
+
+  async function commitProject(name) {
+    if (!projects) return;
+    const result = await projects.select(name);
+    if (result && result.ok === false) {
+      void dispatch({
+        type: EVENTS.NOTICE_RAISED,
+        kind: 'mutate',
+        payload: { tone: 'error', message: result.error || t('切换工程失败') },
+      });
+      projectSelect.update(projectProps());
+      return;
+    }
+    projectState = { ...projectState, value: String(name) };
+    projectSelect.update(projectProps());
+    render();
+    void refreshProjects();
+  }
+
   function renderInner() {
     const state = store.getState();
     const tab = state.panelTabs?.[PANEL_ID] === 'workspace' ? 'workspace' : 'lang';
@@ -134,6 +203,7 @@ export function createLogoPanelRegion(options) {
     const busy = ['enter', 'add', 'remove', 'rename']
       .some((key) => requestStatus(state, key) === 'loading');
     const solo = mode === 'solo';
+    busyNow = busy;
 
     nav.update({
       panelId: PANEL_ID,
@@ -169,6 +239,8 @@ export function createLogoPanelRegion(options) {
       emptyText: emptyText(),
     });
 
+    projectSelect.update(projectProps());
+
     actions.update({
       panelId: PANEL_ID,
       labels: {
@@ -181,7 +253,7 @@ export function createLogoPanelRegion(options) {
       canOpenFolder: solo && !busy,
       canAdd: !solo && !busy,
       canRemove: !solo && Boolean(selectedId) && !busy,
-      canConfirm: solo ? !busy : Boolean(selectedId) && !busy,
+      canConfirm: Boolean(projectState.value) && !busy && (solo || Boolean(selectedId)),
       busy,
     });
 
@@ -199,6 +271,7 @@ export function createLogoPanelRegion(options) {
 
   host.scope.add(store.subscribe(render));
   render();
+  void refreshProjects();
 
   return {
     id: PANEL_ID,

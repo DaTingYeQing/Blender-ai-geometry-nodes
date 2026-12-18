@@ -7,7 +7,26 @@
  * 这里只做结构和引用校验，不碰文件系统；目录是否存在由调用方诊断。
  */
 
+import path from "node:path";
+
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+/** 清单项目对应的目录名；打包后项目被复制到别处时靠它认领。 */
+export function manifestProjectFolder(project, entry) {
+  return path.basename(String(entry?.path || project || ""));
+}
+
+/** 按项目目录名在清单里找对应项；找不到返回 { project: null, entry: {} }。 */
+export function findProjectEntry(manifest, projectPath) {
+  const base = path.basename(String(projectPath || "")).toLowerCase();
+  if (!base) return { project: null, entry: {} };
+  for (const [project, entry] of Object.entries(manifest?.projects ?? {})) {
+    if (manifestProjectFolder(project, entry).toLowerCase() === base) {
+      return { project, entry: entry || {} };
+    }
+  }
+  return { project: null, entry: {} };
+}
 
 export function validateManifest(raw, { file = "agents.json" } = {}) {
   if (!isObject(raw)) throw new Error(`Agent 清单 ${file} 必须是 JSON 对象`);

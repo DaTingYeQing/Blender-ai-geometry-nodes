@@ -11,6 +11,9 @@
   --text-dim: #71717a;
   --accent: #4e8cff;
   --orange: #e0663f;          /* 主题橙：取自立方体图标上的圆点 */
+  --yellow: #e8c05a;          /* 运行中：Flow 状态器 */
+  --green: #8dc36a;           /* 已完成：与窗口状态灯同色 */
+  --red: #e05a4d;             /* 失败：与拖拽删除填色同色 */
   --split-hover: var(--orange);
 
   /* 字号阶梯：组件里的 font-size 一律引用这里，改一处即可全站缩放。

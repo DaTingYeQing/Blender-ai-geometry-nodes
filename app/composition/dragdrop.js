@@ -1,20 +1,25 @@
 /* ===== 组装根：拖拽层 =====
- * 4.4：拖拽区域只发 node.drop.submitted / team.delete.submitted；
- * 这里回答一件它不该知道的事：能不能落在画布上（进没进工作区、
- * 在不在主区域、屏幕 → 世界坐标）。
+ * 4.4：拖拽区域只发 node.drop.submitted；删除 Agent 改由卡片上的垃圾桶
+ * 按钮触发确认窗，不再走“拖进垃圾桶”。
  *
- * 两个动作都已由状态切片接住：新建节点走画布控制器，删除团队由团队切片
- * 产出 team.remove 命令（composition/team-control.js 执行）。这里不再转旧意图。
+ * 这里回答一件拖拽层不该知道的事：能不能落在画布上（进没进工作区、
+ * 在不在主区域、屏幕 → 世界坐标、这个 Agent 是否已经在流程里）。
  *
  * 拖拽跨越两个区域（侧栏起手、画布落点），但它本身注册为 dragLayer 区域：
  * 真拖起来时 requestFocus，松手事件带 regionId，守卫按正常 mutate 处理。
  */
 
 import { createDragLayer } from '../ui/regions/drag-layer.js';
-import { createTrashZone, pointInRect } from '../ui/regions/trash-zone.js';
 import { createRegionHost } from '../ui/regions/region-host.js';
+import { t } from '../ui/platform/i18n.js';
 
 const REGION_ID = 'dragLayer';
+
+function pointInRect(rect, x, y) {
+  return Boolean(rect)
+    && x >= rect.left && x <= rect.right
+    && y >= rect.top && y <= rect.bottom;
+}
 
 /**
  * @param {{
@@ -25,6 +30,7 @@ const REGION_ID = 'dragLayer';
  *   animation: import('../ui/contracts/ports.js').AnimationPort,
  *   document?: Document,
  *   window?: any,
+ *   onReject?: (message: string) => void,
  * }} options
  */
 export function mountDragDropLayer({
@@ -35,6 +41,7 @@ export function mountDragDropLayer({
   animation,
   document: doc = globalThis.document,
   window: win = null,
+  onReject = () => {},
 }) {
   if (!doc) throw new Error('mountDragDropLayer: 需要 document');
   if (!kernel) throw new Error('mountDragDropLayer: 需要 kernel');
@@ -44,23 +51,25 @@ export function mountDragDropLayer({
   if (typeof screenToWorld !== 'function') throw new Error('mountDragDropLayer: 需要 screenToWorld');
 
   const teamListEl = doc.getElementById?.('teamList') || doc.querySelector?.('#teamList');
-  const trashEl = doc.getElementById?.('trashZone') || doc.querySelector?.('#trashZone');
-  const sidebarEl = doc.getElementById?.('sidebar') || doc.querySelector?.('#sidebar');
   if (!teamListEl) throw new Error('mountDragDropLayer: 找不到 #teamList');
-  if (!trashEl) throw new Error('mountDragDropLayer: 找不到 #trashZone');
-  if (!sidebarEl) throw new Error('mountDragDropLayer: 找不到 #sidebar');
 
-  const trash = createTrashZone({
-    trashEl,
-    sidebarEl,
-    body: doc.body,
-  });
-
-  /* “能不能放”由状态决定：没进工作区或不在主区域就返回 null，画布自己弹回。 */
-  function getDropTarget(clientX, clientY) {
+  /* “能不能放”由状态决定，返回 null 时拖拽层统一弹回：
+   * 没进工作区 / 不在主区域 / 这个 Agent 已经在画布上。 */
+  function getDropTarget(clientX, clientY, teamId) {
     if (!kernel.store.getState().workspace?.entered) return null;
     const rect = mainArea?.getBoundingClientRect?.();
     if (!rect || !pointInRect(rect, clientX, clientY)) return null;
+
+    if (teamId) {
+      const nodes = kernel.store.getState().canvas?.nodes;
+      const placed = Array.isArray(nodes)
+        && nodes.some((node) => node.agentId === teamId);
+      if (placed) {
+        onReject(t('这个 Agent 已经在流程里了'));
+        return null;
+      }
+    }
+
     return screenToWorld(clientX, clientY);
   }
 
@@ -83,7 +92,6 @@ export function mountDragDropLayer({
     window: frameWindow,
     teamListEl,
     animation,
-    trash,
     getTeams,
     getDropTarget,
     emit: host.emit,
@@ -96,14 +104,12 @@ export function mountDragDropLayer({
   return {
     host,
     region,
-    trash,
     getDropTarget,
     destroy() {
       if (destroyed) return;
       destroyed = true;
       region.destroy();
       host.destroy();
-      trash.destroy();
     },
   };
 }

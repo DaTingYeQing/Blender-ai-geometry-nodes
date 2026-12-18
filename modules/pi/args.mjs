@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { buildPiFlags } from "../../../shared/pi-args.mjs";
+import { buildPiFlags } from "../../shared/pi-args.mjs";
 
 /** 优先环境变量，其次全局 npm root，最后兜底 APPDATA 下的常规安装路径。 */
 export function resolvePiBin() {

@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """gateway.state —— workflow_state.json 的唯一解析处（工作档 / 组 / 物体）。
 
-查找规则只有这一份：
-  Pi Flow 内（有 PI_FLOW_*）：显式 state_path → 当前 run 的 inputs → output
-      → 同一 flow 的所有项目里最新的一份。
-  终端模式（无 PI_FLOW_*）：显式 state_path → cwd → 工作区。
+查找规则只有这一份（固定布局，不做启发式搜索）：
+  显式 state_path → <workflow.root>/current（用户在下拉框选中的工程）
+      → <root>/<工程名>/workflow_state.json。
+没选工程就返回 None，由调用方报“请先选择工程”。
 
 blend / save 的默认值也在这里算，保证“用哪个档、存不存”只有一套规矩。
-读取时还会顺手修 blend 路径（工作区被搬走 / 拷贝后绝对路径会失效）。
+读取时还会顺手修 blend 路径（工程目录被搬走 / 拷贝后绝对路径会失效）。
 """
 
 import json
@@ -16,8 +16,9 @@ import os
 from . import config
 
 STATE_NAME = "workflow_state.json"
+CURRENT_NAME = "current"
 
-NO_BLEND_MESSAGE = "还没建档。请先 wf_plan 建档（会创建并锁定唯一工作档 .blend），再 run。"
+NO_BLEND_MESSAGE = "还没选择工程或还没建档。请先在左上角输入或选择工程；新工程先 wf_plan 建档。"
 
 
 def _read_state(path):
@@ -39,13 +40,23 @@ def _write_state(path, data):
     os.replace(tmp, path)
 
 
-def heal_state(state_path):
-    """把 state 里的 blend 修到当前工作区里真实存在的那份，并写回。
+def _is_inside(child, parent):
+    """child 是否落在 parent 目录内（跨盘符时返回 False）。"""
+    try:
+        return os.path.commonpath(
+            [os.path.abspath(child), os.path.abspath(parent)]
+        ) == os.path.abspath(parent)
+    except ValueError:
+        return False
 
-    工作区整体搬走 / 拷贝 / 改名后，记录里的绝对路径会失效。规则（只在能
-    确定唯一目标时改写，避免误伤）：
+
+def heal_state(state_path):
+    """把 state 里的 blend 修到当前工作区里真实存在的那份。
+
+    返回值的 blend 一律是绝对路径（工具直接拿去开 Blender）；落盘时能保持
+    相对就保持相对，工作区可以整体搬移。规则（只在能确定唯一目标时改写）：
       1. state 同目录有 <project>.blend → 用它（wf_plan 的默认布局）；
-      2. 否则记录值存在（相对路径按 state 目录解析）→ 规范成绝对路径；
+      2. 否则记录值存在（相对路径按 state 目录解析）→ 用它；
       3. 否则同目录只有一份 .blend → 用它；
       4. 都确定不了 → 原样返回，让工具自己报错。
     写回失败不影响本次使用；返回 dict，读不出来返回 None。
@@ -84,90 +95,60 @@ def heal_state(state_path):
         if len(blends) == 1:
             target = os.path.abspath(os.path.join(base, blends[0]))
 
-    if target:
-        data["blend"] = target
-        needs_write = True
-        if recorded == target:
-            needs_write = False
-        elif recorded and os.path.isabs(recorded) and os.path.normcase(recorded) == os.path.normcase(target):
-            needs_write = False
-        if needs_write:
-            try:
-                _write_state(state_path, data)
-            except OSError:
-                pass
-    return data
+    if not target:
+        return data
+
+    resolved = os.path.abspath(target)
+    # 给调用方的永远是绝对路径；落盘尽量保持相对，工作区才能整体搬移。
+    if (
+        recorded and not os.path.isabs(recorded)
+        and os.path.normcase(recorded_abs) == os.path.normcase(resolved)
+    ):
+        stored = recorded
+    elif _is_inside(resolved, base):
+        stored = os.path.relpath(resolved, base).replace(os.sep, "/")
+    else:
+        stored = resolved
+
+    result = dict(data)
+    result["blend"] = resolved
+    if stored != recorded:
+        data["blend"] = stored
+        try:
+            _write_state(state_path, data)
+        except OSError:
+            pass
+    return result
 
 
-def _flow_state_dirs():
-    """当前工作区里按优先级查找 state 的目录。"""
-    return [
-        (os.environ.get("PI_FLOW_INPUT_DIR") or "").strip(),
-        (os.environ.get("PI_FLOW_OUTPUT_DIR") or "").strip(),
-    ]
-
-
-def _flow_root():
-    """当前工作区根：Agent 的项目目录（文件直接在这里读写）。"""
-    workspace = (
-        os.environ.get("PI_FLOW_WORKSPACE")
-        or os.environ.get("PI_FLOW_OUTPUT_DIR")
-        or ""
-    ).strip()
-    return os.path.abspath(workspace) if workspace else ""
-
-
-def _flow_roots():
-    """当前工作区（文件直接在这里读写，不再有 flow 目录）。"""
-    root = _flow_root()
-    return [root] if root else []
+def selected_project():
+    """用户当前选中的工程名（<workflow.root>/current 的内容）；没选返回空串。"""
+    root = config.workflow_root()
+    if not root:
+        return ""
+    try:
+        with open(os.path.join(root, CURRENT_NAME), "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
 
 
 def find_state_file(state_path=None, cwd=None):
-    """找 workflow_state.json，找不到返回 None。"""
+    """找 workflow_state.json，找不到返回 None。
+
+    固定布局：显式 state_path → <workflow.root>/current → <root>/<工程名>/workflow_state.json。
+    cwd 参数仅为兼容旧调用方保留，新布局不再依赖它。
+    """
     if state_path:
         p = os.path.abspath(str(state_path))
         if os.path.isfile(p):
             return p
-
-    roots = _flow_roots()
-    if not roots:
-        bases = []
-        for base in (str(cwd or "").strip(), (config.workspace() or "").strip()):
-            if base and base not in bases:
-                bases.append(base)
-        for base in bases:
-            p = os.path.join(base, STATE_NAME)
-            if os.path.isfile(p):
-                return p
+    project = selected_project()
+    if not project:
         return None
-
-    for d in _flow_state_dirs():
-        if not d:
-            continue
-        p = os.path.join(d, STATE_NAME)
-        if os.path.isfile(p):
-            return p
-
-    found = []
-    for root in roots:
-        if not os.path.isdir(root):
-            continue
-        base_depth = root.rstrip(os.sep).count(os.sep)
-        for dirpath, dirnames, filenames in os.walk(root):
-            if dirpath.rstrip(os.sep).count(os.sep) - base_depth >= 5:
-                dirnames[:] = []
-            if STATE_NAME in filenames:
-                p = os.path.join(dirpath, STATE_NAME)
-                if os.path.isfile(p):
-                    try:
-                        found.append((os.path.getmtime(p), p))
-                    except OSError:
-                        pass
-    if not found:
-        return None
-    found.sort(reverse=True)
-    return found[0][1]
+    root = config.workflow_root()
+    p = os.path.join(root, project, STATE_NAME)
+    return p if os.path.isfile(p) else None
 
 
 def resolve_blend(blend, cwd, state_path):

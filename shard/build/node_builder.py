@@ -57,7 +57,7 @@
 
 out_dir 三级解析（与 math_compile.py 同一套规矩）：
     ① batch 里的 "out_dir" 字段（显式指定，优先）
-    ② gateway.config.workspace（= py_environment.json 的 workspace.root，即工作区）
+    ② gateway.config.workspace（= PI_WORKSPACE_ROOT，即工作区）
     ③ 兜底：batch 所在目录（结果里会用 out_dir_source 标注是哪一档，便于发现配错）
     产物绝不写进 skill 源码目录。
 
@@ -247,7 +247,7 @@ def main():
     except Exception as e:
         col.error(f"写 screen.json 失败：{out_dir}（{e}）", code="screen_write_failed",
                   where={"out_dir": out_dir},
-                  hint="检查 py_environment.json 的 workspace.root 是否可写")
+                  hint="检查工作区（PI_WORKSPACE_ROOT）是否可写")
 
     payload = _write_result(out_dir, tree.name, tree.bl_idname, new_group_created,
                             submitted, applied, col, screen_path, out_dir_source)

@@ -19,7 +19,7 @@ const DRAG_THRESHOLD = 6;   // 拖拽触发阈值（px）
 
 const EXCLUDED_CLASSES = [
   'ti-toggle', 'ti-option', 'ti-check',
-  'ti-folder', 'ti-session-edit', 'ti-session-trash',
+  'ti-folder', 'ti-trash', 'ti-session-edit', 'ti-session-trash',
 ];
 
 const EXCLUDED_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON']);
@@ -108,9 +108,9 @@ function createGooLayer(doc) {
  *   layerRoot?: HTMLElement,
  *   teamListEl: HTMLElement,
  *   animation: { animate: Function },
- *   trash: { show: Function, hide: Function, hit: Function, mark: Function, center: Function, burst: Function },
  *   getTeams: () => Array<any>,
- *   getDropTarget: (clientX: number, clientY: number) => { x: number, y: number } | null,
+ *   getDropTarget: (clientX: number, clientY: number, teamId: string) =>
+ *     { x: number, y: number } | null,
  *   emit: (event: any) => any,
  *   requestFocus?: () => boolean,
  *   requestFrame: (fn: () => void) => any,
@@ -123,7 +123,6 @@ export function createDragLayer(options) {
     document: doc,
     teamListEl,
     animation,
-    trash,
     getTeams,
     getDropTarget,
     emit,
@@ -140,7 +139,6 @@ export function createDragLayer(options) {
   if (!animation || typeof animation.animate !== 'function') {
     throw new Error('createDragLayer: 需要 AnimationPort.animate');
   }
-  if (!trash || typeof trash.hit !== 'function') throw new Error('createDragLayer: 需要垃圾桶');
   if (typeof getDropTarget !== 'function') throw new Error('createDragLayer: 需要 getDropTarget');
   if (typeof emit !== 'function') throw new Error('createDragLayer: 需要 emit');
   if (typeof requestFrame !== 'function' || typeof cancelFrame !== 'function') {
@@ -191,8 +189,7 @@ export function createDragLayer(options) {
     cur.y += (session.target.y - cur.y) * ease;
 
     const vx = cur.x - prev.x;
-    /* 被判定区吸住时把倾斜收回去 —— 方块要正着落进轮廓。 */
-    session.rot = session.snapped ? session.rot * 0.7 : session.rot * 0.8 + vx * 0.6;
+    session.rot = session.rot * 0.8 + vx * 0.6;
     session.rot = Math.max(-10, Math.min(10, session.rot));
 
     ghost.style.transform = `translate(${cur.x}px, ${cur.y}px) translate(-50%, -50%) rotate(${session.rot}deg)`;
@@ -219,7 +216,6 @@ export function createDragLayer(options) {
      * 松手时的 drop / delete 事件因此能通过 mutate 守卫。 */
     requestFocus?.();
     session.item.classList?.add?.('dragging-source');
-    trash.show();
 
     const color = colorOf(session.team);
     for (const circle of [goo.origin, goo.cur, goo.bridge]) {
@@ -299,7 +295,6 @@ export function createDragLayer(options) {
       started: false,
       done: false,
       snapback: false,
-      snapped: false,
       ease: 0.18,
     };
     e.preventDefault?.();
@@ -310,12 +305,6 @@ export function createDragLayer(options) {
   function onMove(e) {
     if (!drag || drag.done) return;
     drag.target = { x: e.clientX, y: e.clientY };
-
-    /* 吸附：指针进了判定区，目标点直接换成它的中心；
-     * 跟手插值本身就会把立方体滑过去，吸附动画不用另写一条。 */
-    drag.snapped = trash.hit(e.clientX, e.clientY);
-    if (drag.snapped) drag.target = trash.center();
-    trash.mark(e.clientX, e.clientY);
 
     if (drag.started) return;
     if (dist({ x: e.clientX, y: e.clientY }, drag.cur) < threshold) return;
@@ -331,12 +320,10 @@ export function createDragLayer(options) {
   function onUp(e) {
     detach();
     if (!drag || drag.done) {
-      trash.hide();
       drag = null;
       return;
     }
     if (!drag.started) {
-      trash.hide();
       drag = null;
       return;                       /* 没超过阈值：算普通点击 */
     }
@@ -344,24 +331,9 @@ export function createDragLayer(options) {
     const session = drag;
     drag = null;                    /* 会话结束，回弹自己跑完 */
 
-    const intoTrash = trash.hit(e.clientX, e.clientY);
-    if (!intoTrash) trash.hide();
-
-    if (intoTrash) {
-      session.done = true;
-      cancelFrameIfAny();
-      hideOverlay();
-      trash.burst();
-      emit({
-        type: EVENTS.TEAM_DELETE_SUBMITTED,
-        kind: 'mutate',
-        payload: { teamId: session.team.id },
-      });
-      return;
-    }
-
-    /* 落点由组装根按状态回答：没进工作区 / 不在主区域 → null → 弹回。 */
-    const world = getDropTarget(e.clientX, e.clientY);
+    /* 落点由组装根按状态回答：没进工作区 / 不在主区域 / Agent 已在画布上
+     * → null → 统一弹回。 */
+    const world = getDropTarget(e.clientX, e.clientY, session.team.id);
     if (!world) {
       startSnapback(session);
       return;
@@ -393,7 +365,6 @@ export function createDragLayer(options) {
         drag = null;
       }
       teamListEl.removeEventListener('mousedown', onDown);
-      trash.hide();
       hideOverlay();
       goo.svg.remove?.();
       ghost.remove?.();

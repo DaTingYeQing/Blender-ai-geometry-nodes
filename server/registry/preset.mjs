@@ -4,15 +4,19 @@ import path from "node:path";
  * 首次安装时写入默认预设流程。
  * 节点只记录项目 key，播种时再解析成实际的 agentId，避免安装时生成的随机 id 对不上。
  * meta.seededPresets 记录已经播种过的预设，用户删掉后不会重新加回来。
+ * 这里只决定"种什么流程"，实际写入走 flows api。
  */
-export function seedPresetFlow(state, preset, templates, { rid, now }) {
-  state.flows ||= [];
-  state.meta ||= {};
-  state.meta.seededPresets ||= [];
+export async function seedPresetFlow({ preset, templates = [], agents, flows, meta, store } = {}) {
+  if (!meta || typeof meta !== "object") throw new Error("seedPresetFlow 需要 meta 切片");
+  if (!agents || typeof agents.list !== "function") throw new Error("seedPresetFlow 需要 agents api");
+  if (!flows || typeof flows.create !== "function") throw new Error("seedPresetFlow 需要 flows api");
+  const { rid } = store || {};
+  if (typeof rid !== "function") throw new Error("seedPresetFlow 需要 store.rid");
 
+  meta.seededPresets ||= [];
   const key = preset?.id || preset?.name;
   if (!key || !preset?.name || !Array.isArray(preset.nodes) || !preset.nodes.length) return false;
-  if (state.meta.seededPresets.includes(key)) return false;
+  if (meta.seededPresets.includes(key)) return false;
 
   const pathByProject = new Map(
     (templates || []).filter((item) => item?.project && item?.projectPath).map((item) => [
@@ -20,7 +24,9 @@ export function seedPresetFlow(state, preset, templates, { rid, now }) {
       path.resolve(item.projectPath),
     ]),
   );
-  const agentByPath = new Map(state.agents.map((agent) => [path.resolve(agent.projectPath || ""), agent]));
+  const agentByPath = new Map(
+    agents.list().map((agent) => [path.resolve(agent.projectPath || ""), agent]),
+  );
 
   const nodes = [];
   const byKey = new Map();
@@ -60,14 +66,7 @@ export function seedPresetFlow(state, preset, templates, { rid, now }) {
     edges.push({ id: rid("edge"), from: from.id, to: to.id, files: [] });
   }
 
-  state.flows.push({
-    id: rid("flow"),
-    name: preset.name,
-    nodes,
-    edges,
-    createdAt: now(),
-    updatedAt: now(),
-  });
-  state.meta.seededPresets.push(key);
+  await flows.create({ name: preset.name, nodes, edges });
+  meta.seededPresets.push(key);
   return true;
 }

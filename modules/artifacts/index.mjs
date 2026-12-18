@@ -1,9 +1,11 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { t } from "../../../shared/messages.mjs";
+import { t } from "../../shared/messages.mjs";
+import { agentWorkspace } from "../../shared/workspace.mjs";
 
 /* ===== 工作区文件 =====
- * 每个 Agent 的项目目录（projectPath）就是它的工作区。
+ * 所有 Agent 的产物都放在共享工作区根下，一个 Agent 一个子目录：
+ *   <workspace 根>/<Agent 目录名>/
  * 流程里不再有 runs/<runId>/inputs|output：
  *   - listFiles：列出某个 Agent 工作区里的文件，供流程选文件、产物屏使用；
  *   - moveInputs：把上游工作区里的文件移动到下游工作区（移动，不留副本）；
@@ -12,7 +14,15 @@ import { t } from "../../../shared/messages.mjs";
 
 /* 列目录时跳过的目录：这些是运行时/依赖/版本控制内部文件，不属于“工作区产出”。 */
 const IGNORED_DIRS = new Set([".git", ".pi", "node_modules", "__pycache__"]);
+/* 工具自己的请求/载荷/覆盖率临时文件，不当作可选产物。 */
+const IGNORED_FILES = new Set(["math_payload.json"]);
 const MAX_DEPTH = 2;
+
+function isInternalFile(name) {
+  return name.startsWith("_")
+    || IGNORED_FILES.has(name)
+    || name.toLowerCase().endsWith(".profraw");
+}
 
 /** 相对路径归一：统一分隔符，去掉空段与 ..，只保留工作区内的相对位置。 */
 function safeRelative(name) {
@@ -23,32 +33,33 @@ function safeRelative(name) {
     .join("/");
 }
 
-export async function createArtifactsServer({ store, agents }) {
+export async function createArtifacts({ store, agents }) {
   const { ApiError, ensureDir, isInside } = store;
 
   /** 这个绝对路径落在哪个 Agent 的工作区里。 */
   function agentOfPath(target) {
     const abs = path.resolve(target);
-    return agents.list().find((agent) => isInside(agent.projectPath, abs)) || null;
+    return agents.list().find((agent) => isInside(agentWorkspace(agent.projectPath), abs)) || null;
   }
 
   async function resolveAllowedPath(target) {
     const agent = agentOfPath(target);
     if (!agent) return null;
     let resolved;
+    let root;
     try {
       resolved = await fsp.realpath(path.resolve(target));
+      root = await fsp.realpath(agentWorkspace(agent.projectPath));
     } catch {
       return null;
     }
-    return isInside(agent.projectPath, resolved) ? resolved : null;
+    return isInside(root, resolved) ? resolved : null;
   }
 
   async function listFiles({ agentId }) {
-    const agent = agents.list().find((item) => item.id === agentId);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+    const agent = agents.require(agentId);
 
-    const root = agent.projectPath;
+    const root = agentWorkspace(agent.projectPath);
     const found = [];
 
     async function walk(dir, depth) {
@@ -60,6 +71,7 @@ export async function createArtifactsServer({ store, agents }) {
       }
       for (const entry of entries) {
         if (entry.isSymbolicLink()) continue;
+        if (entry.isFile() && isInternalFile(entry.name)) continue;
         const abs = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           if (IGNORED_DIRS.has(entry.name)) continue;
@@ -109,6 +121,7 @@ export async function createArtifactsServer({ store, agents }) {
   async function moveInputs({ agent, files = [] }) {
     if (!agent?.projectPath) throw new ApiError(400, t("Agent 不存在"));
 
+    const root = agentWorkspace(agent.projectPath);
     const moved = [];
     for (const file of Array.isArray(files) ? files : []) {
       const source = await resolveAllowedPath(file?.path);
@@ -117,12 +130,13 @@ export async function createArtifactsServer({ store, agents }) {
       const rel = safeRelative(file?.name) || path.basename(source);
       if (!rel) continue;
 
-      const dest = path.join(agent.projectPath, rel);
-      if (!isInside(agent.projectPath, dest)) continue;
+      const dest = path.join(root, rel);
+      if (!isInside(root, dest)) continue;
 
       try {
         await ensureDir(path.dirname(dest));
-        await moveFile(source, dest);
+        /* 上游和下游恰好是同一个 Agent 时不要自己搬自己。 */
+        if (path.resolve(source) !== path.resolve(dest)) await moveFile(source, dest);
         const stat = await fsp.stat(dest);
         moved.push({ name: rel, path: dest, size: stat.size });
       } catch {
@@ -143,7 +157,8 @@ export async function createArtifactsServer({ store, agents }) {
       throw new ApiError(404, t("文件不存在"));
     }
     /* 符号链接可能把真实路径带出工作区：以 realpath 为准再判一次。 */
-    const root = await fsp.realpath(agent.projectPath).catch(() => agent.projectPath);
+    const workspace = agentWorkspace(agent.projectPath);
+    const root = await fsp.realpath(workspace).catch(() => workspace);
     if (!isInside(root, resolved)) throw new ApiError(403, t("路径不允许"));
 
     try {

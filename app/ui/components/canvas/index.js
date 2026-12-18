@@ -1,19 +1,7 @@
-/* ===== 画布组件注册 =====
- * 类型名集中在 contracts/component-types.js，区域只按名字取组件。
+/* ===== 画布组件入口 =====
+ * 组件属于画布页面：区域直接从这里取工厂，不再登记到全局注册表。
  */
 
-import { CANVAS_COMPONENT } from '../../contracts/component-types.js';
-import { createCanvasScene } from './scene.js';
-import { createCanvasEdgeLayer } from './edge-layer.js';
-import { createCanvasNode } from './node.js';
-
-export { CANVAS_COMPONENT };
-
-/**
- * @param {{ registry: import('../../contracts/components.js').ComponentRegistry, document: Document }} deps
- */
-export function registerCanvasComponents({ registry, document }) {
-  registry.register(CANVAS_COMPONENT.SCENE, createCanvasScene({ document }));
-  registry.register(CANVAS_COMPONENT.EDGE_LAYER, createCanvasEdgeLayer({ document }));
-  registry.register(CANVAS_COMPONENT.NODE, createCanvasNode({ document }));
-}
+export { createCanvasScene } from './scene.js';
+export { createCanvasEdgeLayer } from './edge-layer.js';
+export { createCanvasNode } from './node.js';

@@ -70,11 +70,12 @@ function buildConfig(params: Record<string, unknown>, work: string, cwd: string,
 	const blend = str(st?.blend);
 	if (!blend) {
 		return {
-			err: "ERROR: 没给 blend_path，也没找到 workflow_state.json。"
-				+ "先 wf_plan 建档 / 手放 workflow_state.json，或直接传 blend_path=<档路径>",
+			err: "ERROR: 没给 blend_path，也没找到当前工程的 workflow_state.json。"
+				+ "请先选择工程（新工程用 wf_plan 建档），或直接传 blend_path=<档路径>",
 		};
 	}
-	const blendPath = path.isAbsolute(blend) ? blend : path.resolve(work, blend);
+	const stateDir = st?.state_path ? path.dirname(String(st.state_path)) : work;
+	const blendPath = path.isAbsolute(blend) ? blend : path.resolve(stateDir, blend);
 
 	const target = str(params.target);
 	// 有 target（比如 bpy export 导出的 PLY）就以它为准，script/stage/params 全部忽略

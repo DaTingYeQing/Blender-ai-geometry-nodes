@@ -4,8 +4,8 @@
 查找规则只有一份：gateway.state.find_state_file。本脚本只调用并打印结果。
 
 用法（两种都支持）：
-  python -m gateway.state_cli [--cwd=<目录>] [--state=<json路径>]
-  python <shard>/gateway/state_cli.py [--cwd=...]
+  python -m gateway.state_cli [--state=<json路径>] [--cwd=<目录，已忽略>]
+  python <shard>/gateway/state_cli.py [--state=...]
 输出：找到 → stdout JSON（state_path + 原字段），exit 0；找不到 → stderr，exit 1。
 """
 
@@ -18,7 +18,8 @@ _SHARD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _SHARD not in sys.path:
     sys.path.insert(0, _SHARD)
 
-from gateway.state import find_state_file, heal_state  # noqa: E402
+from gateway import config  # noqa: E402
+from gateway.state import find_state_file, heal_state, selected_project  # noqa: E402
 
 
 def main(argv):
@@ -32,7 +33,14 @@ def main(argv):
         cwd=(ns.cwd or "").strip() or None,
     )
     if not sp:
-        print("没找到 workflow_state.json（先 wf_plan 建档）", file=sys.stderr)
+        root = config.workflow_root()
+        project = selected_project()
+        if not root:
+            print("没配置 workflow.root（py_environment.json）", file=sys.stderr)
+        elif not project:
+            print("还没选择工程：请在左上角下拉框选择一个工程", file=sys.stderr)
+        else:
+            print("选中的工程 %r 还没有 workflow_state.json（先 wf_plan 建档）" % project, file=sys.stderr)
         return 1
     # 统一走 heal_state：顺手把失效的 blend 路径修回当前工作区
     data = heal_state(sp)

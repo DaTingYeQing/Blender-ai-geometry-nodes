@@ -3,6 +3,7 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { runtimePaths } from "../shared/paths.mjs";
+import { sharedWorkspaceRoot } from "../../shared/workspace.mjs";
 
 async function exists(file) {
   if (!file) return false;
@@ -57,7 +58,7 @@ export async function readActual({ root, configPath, resultPath } = {}) {
 
   const python = resolveFromConfig(configFile, configData?.python?.exe);
   const blender = resolveFromConfig(configFile, configData?.blender?.exe);
-  const workspace = resolveFromConfig(configFile, configData?.workspace?.root) || paths.workspace;
+  const workspace = sharedWorkspaceRoot({ configPath: configFile }) || paths.workspace;
   const piCli = String(resultData?.piCli || "").trim();
   const nodeExe = String(resultData?.nodeExe || "").trim();
 

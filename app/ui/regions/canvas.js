@@ -12,7 +12,12 @@ import { createErrorBoundary } from './error-boundary.js';
 import { transformOf, screenToWorld as toWorld, normalizeView } from './canvas-viewport.js';
 import { createCanvasGestures } from './canvas-gestures.js';
 import { EVENTS } from '../contracts/events.js';
-import { CANVAS_COMPONENT } from '../contracts/component-types.js';
+import {
+  createCanvasScene,
+  createCanvasEdgeLayer,
+  createCanvasNode,
+} from '../components/canvas/index.js';
+import { mountComponent } from '../components/mount.js';
 
 const REGION_ID = 'canvas';
 
@@ -52,7 +57,6 @@ const NO_ANIMATION = Object.freeze({
  *   parent: any,
  *   focus: any,
  *   dispatch: (event: any) => void,
- *   registry: any,
  *   store: { getState: () => any, subscribe: (fn: () => void) => () => void },
  *   container: HTMLElement,
  *   document: Document,
@@ -72,7 +76,6 @@ export function createCanvasRegion(options) {
     parent,
     focus,
     dispatch,
-    registry,
     store,
     container,
     document: doc,
@@ -122,15 +125,28 @@ export function createCanvasRegion(options) {
     if (ownsWorld) worldEl.remove();
   });
 
-  const scene = registry.renderTree({
-    type: CANVAS_COMPONENT.SCENE,
-    key: 'scene',
-    props: {},
-    children: [],
-  }, ctx);
+  const mount = (factory, props, name) => mountComponent(factory, props, ctx, { document: doc, name });
+  const makeNode = createCanvasNode({ document: doc });
 
+  const scene = mount(createCanvasScene({ document: doc }), {}, 'canvas-scene');
   worldEl.appendChild(scene.el);
-  host.registerChild(scene);
+
+  const edgeLayer = mount(
+    createCanvasEdgeLayer({ document: doc }),
+    { nodes: [], edges: [], preview: null },
+    'canvas-edge-layer',
+  );
+  scene.el.appendChild(edgeLayer.el);
+
+  /** @type {Map<string, { update: Function, destroy: Function, el: HTMLElement }>} */
+  const nodeHandles = new Map();
+
+  host.scope.add(() => {
+    for (const handle of nodeHandles.values()) handle.destroy();
+    nodeHandles.clear();
+    edgeLayer.destroy();
+    scene.destroy();
+  });
 
   /* 拖动中的临时坐标与拉线预览只属于这个过程，不进 store。 */
   const gestureState = {
@@ -139,6 +155,7 @@ export function createCanvasRegion(options) {
     drag: null,
     link: null,
     pan: null,
+    cut: null,
     suppressClick: false,
   };
 
@@ -208,28 +225,31 @@ export function createCanvasRegion(options) {
       return live ? { ...node, x: live.x, y: live.y } : node;
     });
 
-    const children = [
-      {
-        type: CANVAS_COMPONENT.EDGE_LAYER,
-        key: 'edges',
-        props: { nodes, edges, preview: gestureState.preview },
-      },
-    ];
+    edgeLayer.update({ nodes, edges, preview: gestureState.preview });
 
-    for (const node of nodes) {
-      children.push({
-        type: CANVAS_COMPONENT.NODE,
-        key: `node:${node.id}`,
-        props: { node, team: node.team || null },
-      });
+    for (const [id, handle] of nodeHandles) {
+      if (alive.has(id)) continue;
+      handle.destroy();
+      nodeHandles.delete(id);
     }
 
-    scene.update({
-      type: CANVAS_COMPONENT.SCENE,
-      key: 'scene',
-      props: {},
-      children,
-    });
+    for (const node of nodes) {
+      const existing = nodeHandles.get(node.id);
+      if (existing) {
+        existing.update({ node, team: node.team || null });
+        continue;
+      }
+      nodeHandles.set(node.id, mount(makeNode, { node, team: node.team || null }, 'canvas-node'));
+    }
+
+    /* 连线层恒定在前、节点按快照顺序排；顺序没变就不碰 DOM，避免 CSS 动画重放。 */
+    const desired = [edgeLayer.el, ...nodes.map((node) => nodeHandles.get(node.id).el)];
+    const current = scene.el.children || [];
+    const same = current.length === desired.length
+      && desired.every((el, index) => current[index] === el);
+    if (!same) {
+      for (const el of desired) scene.el.appendChild(el);
+    }
   }
 
   function render() {

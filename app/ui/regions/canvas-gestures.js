@@ -12,6 +12,12 @@
 
 import { EVENTS } from '../contracts/events.js';
 import { normalizeView, zoomAt, ZOOM_STEP } from './canvas-viewport.js';
+import {
+  anchorToward,
+  bezierSamples,
+  boxOf,
+  polylineCrossedBySegment,
+} from '../components/canvas/geometry.js';
 
 const DRAG_THRESHOLD = 4;   // 屏幕位移超过这个值才算“拖动过”，不算点击
 
@@ -103,6 +109,105 @@ export function createCanvasGestures(options) {
       : doc.elementFromPoint?.(e.clientX, e.clientY);
     if (!hit) return null;
     return closestClass(hit, 'team-card') || (hit.classList?.contains?.('team-card') ? hit : null);
+  }
+
+  /* ---------- 切断连线（Ctrl + 划虚线） ---------- */
+
+  let cutLayer = null;
+  let cutLine = null;
+
+  function ensureCutLine() {
+    if (cutLine || !doc?.body) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const layer = typeof doc.createElementNS === 'function'
+      ? doc.createElementNS(NS, 'svg')
+      : doc.createElement('svg');
+    layer.setAttribute('class', 'canvas-cut-overlay');
+    if (layer.style) {
+      layer.style.position = 'fixed';
+      layer.style.left = '0';
+      layer.style.top = '0';
+      layer.style.width = '100vw';
+      layer.style.height = '100vh';
+      layer.style.pointerEvents = 'none';
+      layer.style.zIndex = '60';
+    }
+    const line = typeof doc.createElementNS === 'function'
+      ? doc.createElementNS(NS, 'line')
+      : doc.createElement('line');
+    line.setAttribute('stroke', '#e0663f');
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('stroke-dasharray', '6 5');
+    line.setAttribute('stroke-linecap', 'round');
+    layer.appendChild(line);
+    doc.body.appendChild(layer);
+    cutLayer = layer;
+    cutLine = line;
+  }
+
+  function drawCut(x0, y0, x1, y1) {
+    ensureCutLine();
+    if (!cutLine) return;
+    cutLine.setAttribute('x1', String(x0));
+    cutLine.setAttribute('y1', String(y0));
+    cutLine.setAttribute('x2', String(x1));
+    cutLine.setAttribute('y2', String(y1));
+  }
+
+  function clearCut() {
+    if (cutLayer) cutLayer.remove?.();
+    cutLayer = null;
+    cutLine = null;
+  }
+
+  function startCut(e) {
+    requestFocus();
+    state.cut = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+    container.classList?.add?.('cutting');
+    if (container.style) container.style.cursor = 'crosshair';
+    drawCut(e.clientX, e.clientY, e.clientX, e.clientY);
+    e.preventDefault?.();
+  }
+
+  /** 用与连线层相同的锚点/贝塞尔算法，判断哪些线被这一刀穿过。 */
+  function edgesUnderCut(a, b) {
+    const scene = snapshot();
+    const nodes = Array.isArray(scene.nodes) ? scene.nodes : [];
+    const edges = Array.isArray(scene.edges) ? scene.edges : [];
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const hit = [];
+    for (const edge of edges) {
+      const from = byId.get(edge.from);
+      const to = byId.get(edge.to);
+      if (!from || !to) continue;
+      const p1 = anchorToward(boxOf(from.x, from.y), { x: to.x, y: to.y });
+      const p2 = anchorToward(boxOf(to.x, to.y), { x: from.x, y: from.y });
+      const points = bezierSamples(p1, p2, edge.bow || 0);
+      if (polylineCrossedBySegment(points, a, b)) hit.push(edge.id);
+    }
+    return hit;
+  }
+
+  function endCut(e) {
+    const cut = state.cut;
+    state.cut = null;
+    container.classList?.remove?.('cutting');
+    if (container.style) container.style.cursor = '';
+    clearCut();
+    /* 这一轮鼠标结束后的 click 不应再聚焦 / 删节点。 */
+    state.suppressClick = true;
+    if (!cut) return;
+    if (Math.hypot(e.clientX - cut.x0, e.clientY - cut.y0) < DRAG_THRESHOLD) return;
+
+    const a = screenToWorld(cut.x0, cut.y0);
+    const b = screenToWorld(e.clientX, e.clientY);
+    const edgeIds = edgesUnderCut(a, b);
+    if (!edgeIds.length) return;
+    emit({
+      type: EVENTS.EDGE_REMOVED,
+      kind: 'mutate',
+      payload: { edgeIds },
+    });
   }
 
   /* ---------- 平移 ---------- */
@@ -249,13 +354,20 @@ export function createCanvasGestures(options) {
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
 
+    const card = closestClass(e.target, 'team-card');
+
+    /* Ctrl（或 Cmd）+ 划动：切断经过的连线。节点上仍按拖拽处理。 */
+    if ((e.ctrlKey || e.metaKey) && !card) {
+      startCut(e);
+      return;
+    }
+
     /* 连线（整条命中带或中点圆点）只当按钮用，别让画布跟着平移。 */
     if (closestClass(e.target, 'edge-hit') || closestClass(e.target, 'edge-dot')) {
       e.preventDefault?.();
       return;
     }
 
-    const card = closestClass(e.target, 'team-card');
     if (!card) {
       startPan(e);
       return;
@@ -276,6 +388,13 @@ export function createCanvasGestures(options) {
   }
 
   function onMove(e) {
+    if (state.cut) {
+      state.cut.x1 = e.clientX;
+      state.cut.y1 = e.clientY;
+      drawCut(state.cut.x0, state.cut.y0, state.cut.x1, state.cut.y1);
+      return;
+    }
+
     if (state.drag) {
       const drag = state.drag;
 
@@ -325,6 +444,11 @@ export function createCanvasGestures(options) {
   }
 
   function onUp(e) {
+    if (state.cut) {
+      endCut(e);
+      return;
+    }
+
     if (state.drag) {
       const drag = state.drag;
       state.drag = null;
@@ -427,7 +551,7 @@ export function createCanvasGestures(options) {
   /* 鼠标在节点上移动 → 解除提醒。悬停不抢聚焦：
    * 画布不是当前区域时这条意图会被守卫丢掉，提醒留到下次真正操作画布。 */
   function onHover(e) {
-    if (state.drag || state.link || state.pan) return;
+    if (state.drag || state.link || state.pan || state.cut) return;
 
     const card = closestClass(e.target, 'team-card');
     if (!card) return;
@@ -468,6 +592,13 @@ export function createCanvasGestures(options) {
   function onBlur() {
     stopPan();
 
+    if (state.cut) {
+      state.cut = null;
+      clearCut();
+      container.classList?.remove?.('cutting');
+      if (container.style) container.style.cursor = '';
+    }
+
     if (state.drag) {
       const drag = state.drag;
       state.drag = null;
@@ -495,6 +626,7 @@ export function createCanvasGestures(options) {
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      clearCut();
       container.removeEventListener('mousedown', onDown);
       container.removeEventListener('click', onClick);
       container.removeEventListener('mousemove', onHover);

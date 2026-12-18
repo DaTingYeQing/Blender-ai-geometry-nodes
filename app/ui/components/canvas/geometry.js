@@ -106,3 +106,58 @@ export function colorOf(team) {
   if (!team) return 'hsl(0, 0%, 60%)';
   return `hsl(${team.h}, ${team.s}%, ${team.l}%)`;
 }
+
+/** 贝塞尔的采样点（含两端），世界坐标；给切断这类几何判断用。 */
+export function bezierSamples(p1, p2, bow = 0, steps = 24) {
+  const { c1, c2 } = controls(p1, p2, bow);
+  const count = Math.max(2, Math.floor(steps) || 24);
+  const points = [];
+  for (let i = 0; i <= count; i += 1) {
+    const t = i / count;
+    const u = 1 - t;
+    points.push({
+      x: u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x,
+      y: u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y,
+    });
+  }
+  return points;
+}
+
+function orient(o, a, b) {
+  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+}
+
+function within(a, b, p) {
+  const eps = 1e-9;
+  return p.x >= Math.min(a.x, b.x) - eps && p.x <= Math.max(a.x, b.x) + eps
+    && p.y >= Math.min(a.y, b.y) - eps && p.y <= Math.max(a.y, b.y) + eps;
+}
+
+/** 两条线段是否相交（含端点接触与共线重叠）。 */
+export function segmentsCross(a, b, c, d) {
+  const d1 = orient(c, d, a);
+  const d2 = orient(c, d, b);
+  const d3 = orient(a, b, c);
+  const d4 = orient(a, b, d);
+
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))
+    && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+    return true;
+  }
+
+  const eps = 1e-9;
+  if (Math.abs(d1) < eps && within(c, d, a)) return true;
+  if (Math.abs(d2) < eps && within(c, d, b)) return true;
+  if (Math.abs(d3) < eps && within(a, b, c)) return true;
+  if (Math.abs(d4) < eps && within(a, b, d)) return true;
+  return false;
+}
+
+/** 折线是否被一条线段穿过。 */
+export function polylineCrossedBySegment(points, a, b) {
+  if (!Array.isArray(points) || points.length < 2) return false;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    if (segmentsCross(points[i], points[i + 1], a, b)) return true;
+  }
+  return false;
+}

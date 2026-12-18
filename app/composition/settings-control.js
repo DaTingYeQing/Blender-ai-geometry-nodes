@@ -3,8 +3,9 @@
  * SettingsApi，成功后 `settings.lang.changed` 回到新状态（并进持久化白名单）。
  *
  * 这里补两件状态层不做的事：
- *   1. 换词：调 `applyLocale` 换共享词表、刷静态标记。状态层已经让各区域重画，
- *      换词是同步的，不需要遮罩动画；
+ *   1. 换词：在 SETTINGS_LANG_CHANGED 进状态**之前**先 applyLocale。
+ *      各区域是按 store 订阅重画的，词表晚一步换，它们就会用上一次的语言，
+ *      表现成“切中文还是英文、再切英文变中文”的一拍延迟；
  *   2. 失败提示：落盘失败进全局提示，不让滑块看起来“换了但没换成”。
  *
  * 语言事实只有 UiState.settings.lang 一处；这一层不再写任何旧状态。
@@ -39,17 +40,26 @@ export function mountSettingsControl({
 
   const { store, dispatch } = kernel;
 
+  let destroyed = false;
+
   const effects = createSettingsEffects({
     settingsApi,
-    emit: (event) => void dispatch(event),
+    emit: (event) => {
+      /* 词表必须先换：区域收到 store 通知时会立刻重画，
+       * 等镜像回调再换就晚了一拍（上一次语言）。 */
+      if (!destroyed && event?.type === EVENTS.SETTINGS_LANG_CHANGED) {
+        const lang = normalizeLang(event.payload?.lang);
+        if (lang) applyLocale(lang);
+      }
+      void dispatch(event);
+    },
   });
 
   const mirrors = {
     [EVENTS.SETTINGS_LANG_CHANGED](payload) {
       const lang = normalizeLang(payload.lang);
       if (!lang || getLocale() === lang) return;
-      /* 状态层已经让各区域按新语言重画；这里同步换词表与静态标记。
-       * 两者在同一个事件里完成，不需要遮罩，也不需要串行合并。 */
+      /* 正常路径已在 emit 里提前换过；这里兜住绕过包装直接派发的结果事件。 */
       applyLocale(lang);
     },
 
@@ -70,7 +80,6 @@ export function mountSettingsControl({
     mirror(event.payload || {});
   });
 
-  let destroyed = false;
   return {
     effects,
     execute: effects.execute,

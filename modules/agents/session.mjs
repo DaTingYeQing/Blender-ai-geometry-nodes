@@ -9,7 +9,7 @@
 import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { renderMarkdown } from "../../../shared/markdown.mjs";
+import { renderMarkdown } from "../../shared/markdown.mjs";
 
 const MAX_ENTRIES = 200;
 const MAX_TEXT = 6000;

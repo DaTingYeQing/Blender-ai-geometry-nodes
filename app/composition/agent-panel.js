@@ -11,9 +11,6 @@
  * 面板显隐、Esc / 遮罩 / ✕ 与聚焦都由新状态和 composition/panel-chrome.js 负责。
  */
 
-import { EVENTS } from '../ui/contracts/events.js';
-import { createComponentRegistry } from '../ui/components/registry.js';
-import { registerAgentPanelComponents } from '../ui/components/agent-panel/index.js';
 import { createAgentPanelRegion } from '../ui/regions/agent-panel.js';
 import { applyOverlayPresence } from '../ui/animator/presence.js';
 import { ANIMATION_NAMES } from '../ui/animator/animation-names.js';
@@ -58,22 +55,6 @@ export function mountAgentPanelPilot({
 
   /* ---------- 组件与区域 ---------- */
 
-  /* 未知组件类型只上报一次，避免每帧重画都刷事件。 */
-  const reportedUnknown = new Set();
-  const registry = createComponentRegistry({
-    document: doc,
-    onUnknown: (type) => {
-      if (reportedUnknown.has(type)) return;
-      reportedUnknown.add(type);
-      void dispatch({
-        type: EVENTS.COMPONENT_SKIPPED,
-        kind: 'observe',
-        payload: { component: type },
-      });
-    },
-  });
-  registerAgentPanelComponents({ registry, document: doc });
-
   const container = doc.querySelector('#agentPanel .modal-agent');
   if (!container) throw new Error('mountAgentPanelPilot: 找不到 #agentPanel .modal-agent');
 
@@ -81,7 +62,6 @@ export function mountAgentPanelPilot({
     parent: root,
     focus,
     dispatch,
-    registry,
     store,
     readModel,
     container,

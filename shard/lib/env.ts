@@ -45,7 +45,7 @@ function findLocal(cwd: string): string | null {
 	return null;
 }
 
-/** 共享地址簿 + 项目级覆盖（顶层按段浅合并，例如项目只写 workspace.root）。 */
+/** 共享地址簿 + 项目级覆盖（顶层按段浅合并，例如项目只覆盖 python / blender 路径）。 */
 export function envFor(cwd: string): Env {
 	const base = readJson(ENV_JSON);
 	base.__projectDir = path.resolve(cwd); // 项目根（Python 侧据此定位项目内文件）
@@ -72,11 +72,21 @@ export function pythonOf(env: Env): string {
 	return resolveEnvPath(env?.python?.exe, env?.__envDir);
 }
 
-export function workspaceOf(env: Env): string {
-	return resolveEnvPath(env?.workspace?.root, env?.__envDir);
+export function workspaceOf(_env: Env): string {
+	/* 工作区根只由 Node 侧 shared/workspace.mjs 解析，启动 pi 时通过
+	 * PI_WORKSPACE_ROOT 注入；扩展不再自己读地址簿或做项目级覆盖。 */
+	const injected = String(process.env.PI_WORKSPACE_ROOT || "").trim();
+	if (!injected) {
+		throw new Error("缺少工作区：请通过 Pi Flow 启动（环境变量 PI_WORKSPACE_ROOT 未设置）");
+	}
+	return path.resolve(injected);
 }
 
-/** 起 Python 时的统一环境：把共享地址簿、项目工作区、项目根显式传下去。 */
+export function workflowOf(env: Env): string {
+	return resolveEnvPath(env?.workflow?.root, env?.__envDir);
+}
+
+/** 起 Python 时的统一环境：把共享地址簿、已解析的工作区、项目根显式传下去。 */
 export function pyEnv(env: Env): Record<string, string | undefined> {
 	const out: Record<string, string | undefined> = {
 		...process.env,

@@ -12,6 +12,9 @@ export function createLangToggle({ document }) {
   return function langToggle(initialProps, ctx) {
     let props = initialProps;
     const root = el('div', { className: 'lang-toggle' });
+    let structureKey = null;
+    /** @type {Array<{ value: string, node: any }>} */
+    let options = [];
 
     function choose(value) {
       if (props.disabled) return;
@@ -19,20 +22,17 @@ export function createLangToggle({ document }) {
       ctx.emit({ type: EVENTS.SETTINGS_LANG_SUBMITTED, payload: { lang: value } });
     }
 
-    function render() {
-      root.className = `lang-toggle${props.lang === 'en' ? ' en' : ''}`;
+    function build(list) {
       clear(root);
-
       root.appendChild(el('div', { className: 'lang-knob' }));
-      for (const option of props.options || []) {
-        const active = option.value === props.lang;
-        root.appendChild(el('span', {
-          className: `lang-opt${active ? ' active' : ''}`,
+      options = list.map((option) => {
+        const node = el('span', {
+          className: 'lang-opt',
           text: option.label,
           attrs: {
             role: 'radio',
             tabindex: '0',
-            'aria-checked': active ? 'true' : 'false',
+            'aria-checked': 'false',
             'data-lang': option.value,
           },
           on: {
@@ -43,7 +43,25 @@ export function createLangToggle({ document }) {
               choose(option.value);
             },
           },
-        }));
+        });
+        root.appendChild(node);
+        return { value: option.value, node };
+      });
+    }
+
+    function render() {
+      const list = Array.isArray(props.options) ? props.options : [];
+      /* 只在选项本身变化时重建；换选中项只改类名，滑块才有动画可放。 */
+      const key = list.map((option) => `${option.value}:${option.label}`).join('|');
+      if (key !== structureKey) {
+        structureKey = key;
+        build(list);
+      }
+      root.className = `lang-toggle${props.lang === 'en' ? ' en' : ''}`;
+      for (const item of options) {
+        const active = item.value === props.lang;
+        item.node.classList.toggle('active', active);
+        item.node.setAttribute('aria-checked', active ? 'true' : 'false');
       }
     }
 

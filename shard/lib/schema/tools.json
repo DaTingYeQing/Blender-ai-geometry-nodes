@@ -541,25 +541,23 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "project": {
-            "type": "string",
-            "description": "项目名。会作为工作档文件名 <项目名>.blend，所以别带 \\ / : * ? \" < > | 这些 Windows 文件名非法字符，用短代号如 AI_Shard_Main"
-          },
           "group": {
             "type": "string",
-            "description": "可选：同时创建（已存在则复用）这个名字的几何节点组，并记为当前组，写进 workflow_state.json。之后不传 group 的工具默认用它。"
+            "description": "同时创建（已存在则复用）这个名字的几何节点组，并记为当前组，写进 workflow_state.json。之后不传 group 的工具默认用它。"
           },
           "object_name": {
             "type": "string",
-            "description": "可选：要创建的物体名，写进 workflow_state.json 记为当前物体，之后不传 object_name 的工具默认用它。"
+            "description": "要创建的物体名，写进 workflow_state.json 记为当前物体，之后不传 object_name 的工具默认用它。"
           },
           "code": {
             "type": "string",
-            "description": "可选：用 bpy 代码创建几何体的脚本，配合 object_name 使用。跑完会校验该物体存在，名字对不上直接报错。"
+            "description": "用 bpy 代码创建几何体的脚本，配合 object_name 使用。跑完会校验该物体存在，名字对不上直接报错。"
           }
         },
         "required": [
-          "project"
+          "group",
+          "object_name",
+          "code"
         ]
       }
     }

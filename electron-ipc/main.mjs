@@ -4,8 +4,10 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setLocale, t } from "../shared/messages.mjs";
-import { ensureAgents, ensureRuntime, inspectRuntime, installRoot, isSetupRunning, RESOURCES_DIR, runtimePaths, SHARD_DIR, stopSetup } from "./runtime.mjs";
+import { ensureAgents, ensureRuntime, inspectRuntime, installRoot, isSetupRunning, RESOURCES_DIR, runtimePaths, stopSetup } from "./runtime.mjs";
 import { createLifecycle } from "../lifecycle/index.mjs";
+import { manifestProjectFolder } from "../shared/agents-manifest.mjs";
+import { agentWorkspace, workflowRoot } from "../shared/workspace.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SETUP_UI_DIR = path.join(RESOURCES_DIR, "lifecycle", "install", "setup-ui");
@@ -51,46 +53,19 @@ process.on("unhandledRejection", (reason) => {
   bootLog(`unhandledRejection: ${reason?.stack || reason}`);
 });
 
-async function readJsonFile(file) {
-  try {
-    return JSON.parse(await fsp.readFile(file, "utf8"));
-  } catch {
-    return null;
-  }
-}
-
-/** 与 shard/lib/env.ts 的 workspaceOf 对齐：共享地址簿 + 项目级覆盖。 */
+/** 与运行时一致：属于某个 Agent 的产物目录是 <workspace 根>/<Agent 目录名>。 */
 async function resolveSoloWorkspace() {
   const agent = singleApi ? singleApi.path() : "";
   if (!agent) throw new Error(t("单人模式路径尚未就绪"));
-  const info = await inspectRuntime();
+  return { agent, workspace: agentWorkspace(agent) };
+}
 
-  let configPath = String(process.env.PI_ENV_JSON || "").trim();
-  if (!configPath) {
-    const installed = await fsp.access(info.config).then(() => true, () => false);
-    configPath = installed ? info.config : path.join(SHARD_DIR, "py_environment.json");
-  }
-  configPath = path.resolve(configPath);
-
-  const shared = await readJsonFile(configPath);
-  let root = String(shared?.workspace?.root || "").trim();
-  let baseDir = path.dirname(configPath);
-
-  const localPath = path.join(agent, ".pi", "py_environment.json");
-  const local = await readJsonFile(localPath);
-  const localRoot = String(local?.workspace?.root || "").trim();
-  if (localRoot) {
-    root = localRoot;
-    baseDir = path.dirname(localPath);
-  }
-
-  const workspace = root
-    ? path.isAbsolute(root)
-      ? root
-      : path.resolve(baseDir, root)
-    : info.workspace;
-
-  return { agent, workspace };
+/** 工程根：共享地址簿 + 项目级覆盖，统一由 shared/workspace.mjs 解析。 */
+async function resolveWorkflowRoot() {
+  const agent = singleApi ? singleApi.path() : "";
+  return workflowRoot({
+    localConfigPath: agent ? path.join(agent, ".pi", "py_environment.json") : "",
+  });
 }
 
 function createSetupWindow() {
@@ -336,7 +311,7 @@ async function boot() {
     ? await apis.registry.loadTemplates({
         manifestPath: agentSetup.manifestPath,
         resolveProjectPath: (project, entry) =>
-          path.join(agentSetup.dir, path.basename(entry?.path || project)),
+          path.join(agentSetup.dir, manifestProjectFolder(project, entry)),
       })
     : await apis.registry.loadTemplates({ manifestPath: agentSetup.manifestPath });
   for (const warning of loaded.diagnostics.warnings) bootLog(`registry warning: ${warning}`);
@@ -442,6 +417,43 @@ async function boot() {
   ipcMain.removeHandler("get-solo-workspace");
   ipcMain.handle("get-solo-workspace", () => resolveSoloWorkspace());
 
+  /* 工程选择：列表 / 当前值 / 写 current。current 是全局唯一的选择事实。 */
+  ipcMain.removeHandler("workflow:list");
+  ipcMain.handle("workflow:list", async () => {
+    const root = await resolveWorkflowRoot();
+    if (!root) return { ok: false, error: t("未配置 workflow.root") };
+    const entries = await fsp.readdir(root, { withFileTypes: true }).catch(() => []);
+    const items = entries
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b));
+    return { ok: true, items };
+  });
+
+  ipcMain.removeHandler("workflow:current");
+  ipcMain.handle("workflow:current", async () => {
+    const root = await resolveWorkflowRoot();
+    if (!root) return { ok: false, error: t("未配置 workflow.root") };
+    const current = await fsp.readFile(path.join(root, "current"), "utf8")
+      .then((text) => text.trim())
+      .catch(() => "");
+    return { ok: true, current };
+  });
+
+  ipcMain.removeHandler("workflow:select");
+  ipcMain.handle("workflow:select", async (_event, name) => {
+    const root = await resolveWorkflowRoot();
+    if (!root) return { ok: false, error: t("未配置 workflow.root") };
+    const value = String(name || "").trim();
+    if (!value || value === "." || value === ".." || /[\\/:*?"<>|]/.test(value)) {
+      return { ok: false, error: t("工程名不合法") };
+    }
+    /* 单人模式允许输入新名字：选中即确保目录存在（blend/state 由 wf_plan 稍后建）。 */
+    await fsp.mkdir(path.join(root, value), { recursive: true });
+    await fsp.writeFile(path.join(root, "current"), value + "\n", "utf8");
+    return { ok: true, current: value };
+  });
+
   ipcMain.removeHandler("open-solo-workspace");
   ipcMain.handle("open-solo-workspace", async () => {
     const { workspace } = await resolveSoloWorkspace();
@@ -461,8 +473,9 @@ async function boot() {
     if (!agent) return t("Agent 不存在");
     if (!agent.projectPath) return t("Agent 未配置项目路径");
 
-    const target = path.resolve(agent.projectPath);
+    const target = agentWorkspace(agent.projectPath);
     try {
+      await fsp.mkdir(target, { recursive: true });
       const stat = await fsp.stat(target);
       if (!stat.isDirectory()) return t("工作区不是目录：{path}", { path: target });
     } catch {

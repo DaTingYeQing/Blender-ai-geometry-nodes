@@ -8,7 +8,8 @@
 import { createRegionHost } from './region-host.js';
 import { createErrorBoundary } from './error-boundary.js';
 import { EVENTS } from '../contracts/events.js';
-import { SIDEBAR_COMPONENT } from '../contracts/component-types.js';
+import { createTeamList } from '../components/sidebar/index.js';
+import { mountComponent } from '../components/mount.js';
 
 const REGION_ID = 'sidebar';
 
@@ -17,7 +18,6 @@ const REGION_ID = 'sidebar';
  *   parent: any,
  *   focus: any,
  *   dispatch: (event: any) => void,
- *   registry: any,
  *   store: { getState: () => any, subscribe: (fn: () => void) => () => void },
  *   container: HTMLElement,
  *   document: Document,
@@ -38,7 +38,6 @@ export function createSidebarRegion(options) {
     parent,
     focus,
     dispatch,
-    registry,
     store,
     container,
     document,
@@ -77,10 +76,12 @@ export function createSidebarRegion(options) {
     },
   });
 
-  const list = registry.render({
-    type: SIDEBAR_COMPONENT.TEAM_LIST,
-    props: { teams: [], activeTeamId: null, translate },
-  }, ctx);
+  const list = mountComponent(
+    createTeamList({ document }),
+    { teams: [], activeTeamId: null, translate },
+    ctx,
+    { document, name: 'sidebar-team-list' },
+  );
 
   container.replaceChildren(list.el);
   host.registerChild(list);

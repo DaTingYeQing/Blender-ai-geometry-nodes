@@ -34,7 +34,7 @@
 }
 .modal-overlay.closing .modal { pointer-events: none; }
 /* 各弹窗的尺寸（原来写在行内，现在收进类） */
-.modal.modal-logo     { width: 480px; height: 380px; }
+.modal.modal-logo     { width: 620px; height: 380px; }
 .modal.modal-agent {
   width: min(880px, calc(100vw - 80px));
   height: min(620px, calc(100vh - 80px));
@@ -115,14 +115,17 @@
   color: var(--text);
 }
 
-/* ===== 滑块（语言：中文/English；工作区：团队/单人）===== */
+/* ===== 滑块（语言：中文/English；工作区：团队/单人）=====
+ * 和侧栏二选一滑块同一套造型：选中项是实心橙色的胶囊，弹性过渡。 */
 .lang-toggle {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   width: 200px;
-  height: 40px;
+  height: 30px;
+  padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 999px;
   background: rgba(255,255,255,0.04);
   user-select: none;
   cursor: pointer;
@@ -131,32 +134,49 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: calc(50% - 6px);
+  width: calc(50% - 3px);
   height: calc(100% - 6px);
-  border-radius: 17px;
-  background: rgba(255,255,255,0.12);
-  transition: transform 0.25s ease;
+  border-radius: 999px;
+  background: var(--orange);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .lang-toggle.en .lang-knob {
-  transform: translateX(calc(100% + 6px));
+  transform: translateX(100%);
 }
 .lang-opt {
-  flex: 1;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-sm);
+  min-width: 0;
+  padding: 0 12px;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
   color: var(--text-dim);
-  position: relative;
-  z-index: 1;
-  transition: color 0.25s;
+  transition: color 0.2s ease;
 }
-.lang-opt.active { color: var(--text); }
-/* 工作区的模式滑块：横向撑满（原行内样式收进类） */
+.lang-opt.active { color: #1b1b1b; }
+/* 工作区的模式滑块：宽度跟着文案走，两半仍然等宽 */
 .lang-toggle.mode-toggle {
-  width: auto;
-  height: 40px;
+  width: max-content;
+  max-width: 100%;
+  margin-right: 0;
+  flex: none;
+}
+
+/* 模式切换 + 工程名输入同一行（团队 / 单人都要先有工程） */
+.mode-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-right: 16px;
+}
+.mode-row .project-combo {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  margin-right: 0;
 }
 
 /* ===== 表单控件（注册agent 等弹窗）===== */
@@ -310,6 +330,84 @@
   font-size: var(--fs-sm);
   line-height: 1.6;
 }
+/* 单人模式：工程下拉兼输入（输入新名字即新建，选择已有即切换） */
+.project-combo {
+  position: relative;
+  margin-top: 12px;
+  margin-right: 16px;
+}
+.project-combo-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 28px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #1a1a1c;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  outline: none;
+}
+.project-combo-input:focus { border-color: var(--orange); }
+.project-combo.is-disabled .project-combo-input {
+  color: var(--text-dim);
+  cursor: not-allowed;
+}
+.project-combo-caret {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.project-combo-caret::before {
+  content: '';
+  display: block;
+  margin: 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--text-dim);
+}
+.project-combo-panel {
+  display: none;
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 180px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #1a1a1c;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.project-combo.open .project-combo-panel { display: block; }
+.project-combo-option {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.project-combo-option:hover,
+.project-combo-option.active { background: rgba(255, 255, 255, 0.08); }
+.project-combo-option.active { color: var(--orange); }
+.project-combo-empty {
+  padding: 6px 8px;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
 /* 清理提示：贴在按钮行上方，两种模式都可见 */
 .ws-hint {
   margin: auto 16px 10px 0;  /* auto 把提示和按钮行一起压到底部 */
@@ -383,6 +481,31 @@
   opacity: 0.35;
   cursor: default;
   pointer-events: none;
+}
+
+/* ===== 删除确认：小弹窗 ===== */
+.modal.modal-confirm {
+  width: min(360px, calc(100vw - 48px));
+  padding: 22px 24px 20px;
+}
+.confirm-dialog { display: flex; flex-direction: column; }
+.confirm-text {
+  margin-top: 14px;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.confirm-hint {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: var(--fs-2xs);
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
 }
 
 /* ===== Agent 配置面板：页签 + 表单 + 工具多选 ===== */

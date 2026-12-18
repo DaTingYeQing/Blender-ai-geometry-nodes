@@ -12,9 +12,12 @@ export async function readPreset(file) {
 }
 
 /** 开发服务器和桌面端共用的一步：Agent 清单 + 默认流程。 */
-export function seedFromTemplates(state, templates, preset, store) {
-  const reconciled = reconcileAgents(state, templates, store);
+export async function seedFromTemplates({ templates = [], preset = null, agents, flows, meta, store } = {}) {
+  const reconciled = await reconcileAgents({ templates, agents, flows, meta });
   let changed = reconciled.changed;
-  if (preset) changed = seedPresetFlow(state, preset, templates, store) || changed;
+  if (preset) {
+    const seeded = await seedPresetFlow({ preset, templates, agents, flows, meta, store });
+    changed = seeded || changed;
+  }
   return { changed, report: reconciled.report };
 }

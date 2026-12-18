@@ -6,11 +6,8 @@
 
 import { createRegionHost } from './region-host.js';
 import { createErrorBoundary } from './error-boundary.js';
-import { createComponentRegistry } from '../components/registry.js';
-import {
-  registerArtifactComponents,
-  ARTIFACT_COMPONENT,
-} from '../components/artifact/index.js';
+import { createArtifactView } from '../components/artifact/index.js';
+import { mountComponent } from '../components/mount.js';
 import { EVENTS } from '../contracts/events.js';
 
 const REGION_ID = 'artifact';
@@ -54,16 +51,15 @@ export function createArtifactRegion(options) {
   const win = doc.defaultView ?? globalThis;
   const host = createRegionHost({ id: REGION_ID, parent, focus, dispatch });
 
-  const registry = createComponentRegistry({ document: doc });
-  registerArtifactComponents({ registry, document: doc });
-
   pane.replaceChildren();
   pane.hidden = true;
   if (splitter) splitter.hidden = true;
 
-  const view = registry.render(
-    { type: ARTIFACT_COMPONENT.VIEW, props: {} },
+  const view = mountComponent(
+    createArtifactView({ document: doc }),
+    {},
     { emit: host.emit, requestFocus: () => host.requestFocus() },
+    { document: doc, name: 'artifact-view' },
   );
   pane.appendChild(view.el);
   host.registerChild(view);

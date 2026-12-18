@@ -212,10 +212,8 @@ export function compileAgentSettings({
   // 项目自己的扩展原样保留；我们管理的条目稍后整体替换。
   const kept = [];
   for (const raw of Array.isArray(current.extensions) ? current.extensions : []) {
-    if (typeof raw !== "string") continue;
-    const value = raw.trim();
-    if (!value || value.startsWith("-") || value.startsWith("!") || value.startsWith("builtin:")) continue;
-    if (isManagedEntry?.(value)) continue;
+    if (!parseExtensionEntry(raw)) continue;
+    if (isManagedEntry?.(raw)) continue;
     kept.push(raw);
   }
 
@@ -231,6 +229,18 @@ export function compileAgentSettings({
   if (extensions.length) next.extensions = extensions;
   else delete next.extensions;
   return { selection, settings: next };
+}
+
+/** 解析 settings.extensions 里的单个条目；空值 / 禁用 / 排除 / builtin 返回 null。 */
+export function parseExtensionEntry(raw) {
+  if (typeof raw !== "string") return null;
+  const value = raw.trim();
+  if (!value || value.startsWith("-") || value.startsWith("!") || value.startsWith("builtin:")) {
+    return null;
+  }
+  const target = value.startsWith("+") ? value.slice(1) : value;
+  if (!target) return null;
+  return { raw: value, target };
 }
 
 /** agent.json -> .pi/pi-flow.json；isolate=false 时返回 null 表示要删掉该文件。 */

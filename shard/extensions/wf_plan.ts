@@ -1,18 +1,19 @@
 /**
  * wf_plan 扩展 —— 项目建档工具
  *
- * AI 只给项目名：创建空工作档 <项目名>.blend，并落盘 workflow_state.json。
+ * AI 不再给项目名：读取 <workflow.root>/current（用户在界面上输入/选择）作为工程名，
+ * 在 project/<工程名>/ 下创建空工作档 <工程名>.blend，并落盘 workflow_state.json。
  * 可选 group：同时创建（已存在则复用）该几何节点组并记为当前组。
  * 可选 object_name + code：执行创建几何体的 bpy 代码并记为当前物体。
- * workflow_state.json 记 project / blend / group / object，后续工具凭它定位工作档、当前组和当前物体。
- * Pi Flow 内落本次 run 的 output；终端模式落工作区。
+ * workflow_state.json 记 project / blend（相对工程目录的路径） / group / object，后续工具凭它定位工作档、当前组和当前物体。
+ * 选哪个工程由用户在 UI 下拉框决定（写 <workflow.root>/current），本工具不自动切换。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  */
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { HOME, envFor, pythonOf, workspaceOf } from "../lib/env.ts";
+import { HOME, envFor, pythonOf, workflowOf } from "../lib/env.ts";
 import { TOOLKIT } from "../lib/toolkit.ts";
 import { toolMeta } from "../lib/schema/fields.ts";
 import { runPython } from "../lib/run.ts";
@@ -49,7 +50,7 @@ function buildObjectCode(objectName: string, code: string): string {
 	return lines.join("\n");
 }
 
-/** 在本次 run 的 output 里创建空档 <项目名>.blend（经 gateway 开空场景并存盘），返回绝对路径 */
+/** 在工程目录里创建空档 <项目名>.blend（经 gateway 开空场景并存盘），返回绝对路径 */
 function createWorkBlend(project: string, env: any, outDir: string, code: string): { path: string; err?: string } {
 	const PY = pythonOf(env);
 	const blend = path.join(outDir, project + ".blend");
@@ -77,8 +78,7 @@ const wfPlanTool = defineTool({
 	...toolMeta("wf_plan"),
 	async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 		const env = envFor(ctx.cwd);
-		const OUT = String(process.env.PI_FLOW_OUTPUT_DIR || "").trim() || workspaceOf(env);
-		const project = (params.project ?? "").trim();
+		const ROOT = workflowOf(env);
 		const group = String(params.group ?? "").trim();
 		const objectName = String(params.object_name ?? "").trim();
 		const code = String(params.code ?? "").trim();
@@ -90,21 +90,28 @@ const wfPlanTool = defineTool({
 			};
 		}
 
-		if (!OUT) {
+		if (!ROOT) {
 			return {
 				content: [
 					{
 						type: "text",
-						text: "ERROR: 找不到输出目录（Pi Flow 需要 PI_FLOW_OUTPUT_DIR，终端模式需要 workspace.root）",
+						text: "ERROR: 找不到工程根目录（py_environment.json 里 workflow.root 为空或读不到）",
 					},
 				],
 				details: { ok: false },
 				isError: true,
 			};
 		}
+		/* 工程名由用户在左上角输入/选择；AI 不再指定。 */
+		let project = "";
+		try {
+			project = fs.readFileSync(path.join(ROOT, "current"), "utf8").trim();
+		} catch {
+			project = "";
+		}
 		if (!project) {
 			return {
-				content: [{ type: "text", text: "ERROR: 缺少 project(项目名)" }],
+				content: [{ type: "text", text: "ERROR: 还没有工程。请先在左上角输入或选择工程名。" }],
 				details: { ok: false },
 				isError: true,
 			};
@@ -116,7 +123,8 @@ const wfPlanTool = defineTool({
 				isError: true,
 			};
 		}
-		fs.mkdirSync(OUT, { recursive: true });
+		const dir = path.join(ROOT, project);
+		fs.mkdirSync(dir, { recursive: true });
 
 		// 自动创建唯一工作档 <项目名>.blend（全程固定此档，AI 不再传 read/save）
 		// 顺序：先建组，再跑创建物体的代码 —— 这样代码里可以直接把物体挂到这个组上
@@ -126,7 +134,7 @@ const wfPlanTool = defineTool({
 		const { path: blendPath, err: blendErr } = createWorkBlend(
 			project,
 			env,
-			OUT,
+			dir,
 			pyParts.length ? pyParts.join("\n") : "pass",
 		);
 		if (blendErr) {
@@ -137,15 +145,24 @@ const wfPlanTool = defineTool({
 			};
 		}
 
-		// 落盘 workflow_state.json（唯一工作档路径 + 项目名 + 当前组 + 当前物体），后续工具靠它定位
+		// 落盘 workflow_state.json（工作档相对路径 + 项目名 + 当前组 + 当前物体），后续工具靠它定位
+		// blend 存相对工作区的路径：工作区整体搬走后仍能按 state 所在目录解析
 		const state = {
 			project,
-			blend: blendPath, // 唯一工作档：所有构建/执行都固定读写此档
+			blend: path.relative(dir, blendPath).split(path.sep).join("/") || path.basename(blendPath),
 			...(group ? { group } : {}),
 			...(objectName ? { object: objectName } : {}),
 		};
-		const statePath = path.join(OUT, "workflow_state.json");
+		const statePath = path.join(dir, "workflow_state.json");
 		fs.writeFileSync(statePath, JSON.stringify(state, null, 2), "utf8");
+
+		// 只报告选择状态，不替用户切换（选择由 UI 下拉框写入 current）
+		let selected = "";
+		try {
+			selected = fs.readFileSync(path.join(ROOT, "current"), "utf8").trim();
+		} catch {
+			selected = "";
+		}
 
 		return {
 			content: [
@@ -159,7 +176,10 @@ const wfPlanTool = defineTool({
 						(group && objectName
 							? `下一步：用 blender_build mode=bind bind_node=["${objectName}"] 绑定物体和节点组（只建组不会自动挂）。\n`
 							: "") +
-						`输出目录: ${OUT}\n` +
+						`工程目录: ${dir}\n` +
+						(selected === project
+							? ""
+							: `注意：需要用户在左上角下拉框选择“${project}”后，后续工具才会使用它。\n`) +
 						`workflow_state.json 落盘。`,
 				},
 			],

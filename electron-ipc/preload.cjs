@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld("piFlow", {
   openAgentWorkspace: (agentId) => ipcRenderer.invoke("open-agent-workspace", agentId),
   getSoloWorkspace: () => ipcRenderer.invoke("get-solo-workspace"),
   openSoloWorkspace: () => ipcRenderer.invoke("open-solo-workspace"),
+
+  /* 工程选择：下拉框的列表 / 当前值 / 选中写入。 */
+  listWorkflows: () => ipcRenderer.invoke("workflow:list"),
+  getWorkflow: () => ipcRenderer.invoke("workflow:current"),
+  selectWorkflow: (name) => ipcRenderer.invoke("workflow:select", name),
   minimizeWindow: () => ipcRenderer.send("window:minimize"),
   toggleMaximizeWindow: () => ipcRenderer.send("window:toggle-maximize"),
   closeWindow: () => ipcRenderer.send("window:close"),

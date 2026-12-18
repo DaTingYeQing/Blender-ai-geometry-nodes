@@ -125,7 +125,7 @@ def _do_check() -> int:
         except Exception as exc:
             print("  （解析失败：%s）" % exc)
     else:
-        print("workflow_state.json : 不存在（还没建档，请先 wf_plan 建档）")
+        print("workflow_state.json : 不存在（还没选择工程或建档：请先选择工程，新工程用 wf_plan 建档）")
     return 0
 
 

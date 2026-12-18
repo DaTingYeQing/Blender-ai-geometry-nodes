@@ -39,14 +39,14 @@ math_compile.py — 傻瓜"编译"工具：把 eval 验证过的自然表达式�
                                                  #       不给则自动找工作档（见下）
     "save": "C:/.../X.blend",                    # 可选，跑完存到哪；false/"no"=不存。
                                                  #       不给则：找到工作档就写回它，否则不存
-    "workdir": "C:/.../PI_work",                 # 兼容旧参数（state 已改为按 flow 查找）
+    "workdir": "C:/.../PI_work",                 # 兼容旧参数（已忽略，工程按 project/current 解析）
     "timeout": 120,                              # 可选，Blender 超时秒数，默认 120
     "script_args": ["--x", "1"]                  # 可选，透传给构建脚本的参数
   }
 
 工作档是怎么定的（只在 read/save 没给全时才去找）：
-  Pi Flow 内查当前 flow，终端模式查 workdir/工作区，
-  读 workflow_state.json 的 "blend" 字段当工作档。找到 → read 和 save 都用它（节点真的存盘）；
+  工程由 project/current 决定，读 project/<工程名>/workflow_state.json 的 "blend" 字段当工作档，
+  并按 state 所在目录修成绝对路径。找到 → read 和 save 都用它（节点真的存盘）；
   找不到 → read="new"、不存盘，并在返回值的 note 里明说「未存盘」，避免把假成功当真。
 
 产物（构建脚本 + 结构 JSON）落在哪：
@@ -74,6 +74,7 @@ if _SHARD not in sys.path:
 
 import gateway
 from gateway.config import resolve_out_dir
+from gateway.state import heal_state
 
 from math_registry import SCALAR, VECTOR
 from math_natural import parse_natural
@@ -246,15 +247,22 @@ def _coerce_bool(value, default):
 
 
 def _read_work_blend(state_path):
-    """从 workflow_state.json 读 "blend" 字段。返回 (工作档路径, 失败原因)。"""
-    try:
-        with open(state_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except Exception as e:
-        return None, f"读不了 {state_path}（{type(e).__name__}: {e}）"
+    """从 workflow_state.json 读工作档，并按 state 所在目录修成绝对路径。
+
+    返回 (工作档路径, 失败原因)。必须走 heal_state：state 里的 blend 是相对
+    工程目录的写法（wf_plan 落盘规则），直接拿相对路径交给 gateway 会被拼到
+    workdir/工作区下面。
+    """
+    data = heal_state(state_path)
+    if data is None:
+        return None, f"读不了 {state_path}（JSON 解析失败）"
     blend = data.get("blend")
     if isinstance(blend, str) and blend.strip():
-        return blend.strip(), None
+        value = blend.strip()
+        if not os.path.isabs(value):
+            value = os.path.abspath(os.path.join(
+                os.path.dirname(os.path.abspath(state_path)), value))
+        return value, None
     return None, f"{state_path} 里没有有效的 blend 字段"
 
 

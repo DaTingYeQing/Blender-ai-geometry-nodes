@@ -95,10 +95,6 @@ export async function applyRuntimeEnv(info) {
       process.env.PATH = currentPath ? `${gitBin}${path.delimiter}${currentPath}` : gitBin;
     }
   }
-  if (info.workspace) {
-    process.env.PI_FLOW_WORKSPACE = info.workspace;
-    await fsp.mkdir(info.workspace, { recursive: true });
-  }
 }
 
 /** 哪些相对路径由播种层管理；生成的配置和运行时产物不碰。 */

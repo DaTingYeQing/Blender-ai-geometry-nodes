@@ -11,6 +11,7 @@ export const EN = {
   "关闭": "Close",
   "仍然关闭": "Close anyway",
   "请求失败（{status}）": "Request failed ({status})",
+  "请求路径不合法": "Invalid request path",
   "取消": "Cancel",
   "设置": "Settings",
   "Agent 配置": "Agent configuration",
@@ -83,6 +84,22 @@ export const EN = {
   "加载中…": "Loading…",
   "这段对话还没有落盘内容。": "This session has no saved content yet.",
   "暂无内容": "No content",
+
+  // Flow 状态器
+  "工作中": "Running",
+  "已完成": "Done",
+  "暂无运行中的 Agent": "No agents running",
+  "状态暂时不可用": "Status is temporarily unavailable",
+  "运行记录已丢失": "Run record lost",
+  "这个 Agent 已经在流程里了": "This agent is already in the flow",
+  "流程里有重复的 Agent，请删掉多余的节点": "The flow has duplicate agents; remove the extra nodes",
+  "删除确认": "Delete confirmation",
+  "删除 Agent": "Delete agent",
+  "确定要删除「{name}」吗？": "Delete \"{name}\"?",
+  "确定要删除这个 Agent 吗？": "Delete this agent?",
+  "删除后不可恢复。": "This cannot be undone.",
+  "删除": "Delete",
+
   "思考过程": "Thinking process",
   "执行过程": "Process",
   "思考": "Thinking",
@@ -147,6 +164,15 @@ export const EN = {
   // 画布 / 流程启动器
   "工作区": "Workspace",
   "团队": "Team",
+  "选择工程": "Select project",
+  "请先在左上角输入或选择工程": "Please enter or select a project in the top-left first.",
+  "未配置 workflow.root": "workflow.root is not configured",
+  "工程名不合法": "Invalid project name",
+  "输入或选择工程": "Type or select a project",
+  "没有已有工程，直接输入名字": "No projects yet — type a name",
+  "请输入工程名": "Please enter a project name",
+  "切换工程失败": "Failed to switch project",
+  "复用这次对话": "Reuse this conversation",
   "确定": "OK",
 
   // 检查器

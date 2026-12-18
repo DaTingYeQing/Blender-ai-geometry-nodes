@@ -1,7 +1,7 @@
 import { startPi } from "./rpc.mjs";
 import { PI_BIN, piAvailable, readPiVersion } from "./args.mjs";
 
-export function createPiServer({ tools } = {}) {
+export function createPi({ tools } = {}) {
   function toolSummary() {
     const catalog = tools?.catalog?.() || {};
     return {

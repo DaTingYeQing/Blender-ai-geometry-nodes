@@ -19,8 +19,13 @@
   },
 
   "workspace": {
-    "_role": "工作区：.blend / 批次文件 / payload / 生成脚本等运行产物的落盘处（Python 侧经 gateway.config.workspace 取；TS 侧直接读本文件）",
+    "_role": "工作区根：每个 Agent 在 <root>/<Agent 目录名>/ 下读写；.blend / 批次文件 / payload / 生成脚本等运行产物都落在这里（Python 侧经 gateway.config.workspace 取；TS 侧直接读本文件）",
     "root": "../workspace"
+  },
+
+  "workflow": {
+    "_role": "工程根：wf_plan 为每个工程建 <root>/<工程名>/，.blend 与 workflow_state.json 都放这里；current 记录当前选中的工程（由 UI 写入）",
+    "root": "../project"
   },
 
   "covtrace": {

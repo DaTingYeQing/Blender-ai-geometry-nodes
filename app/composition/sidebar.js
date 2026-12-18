@@ -13,10 +13,11 @@
  */
 
 import { EVENTS } from '../ui/contracts/events.js';
-import { createComponentRegistry } from '../ui/components/registry.js';
-import { registerSidebarComponents } from '../ui/components/sidebar/index.js';
 import { createSidebarRegion } from '../ui/regions/sidebar.js';
+import { createFlowStatusRegion } from '../ui/regions/flow-status.js';
+import { createWorkflowSelect } from '../ui/components/workflow-select.js';
 import { createSidebarSnapshot } from './sidebar-snapshot.js';
+import { setWorkflow } from './workflow-state.js';
 import { t } from '../ui/platform/i18n.js';
 
 /**
@@ -29,6 +30,7 @@ import { t } from '../ui/platform/i18n.js';
  *   container?: HTMLElement,
  *   translate?: (text: string) => string,
  *   openAgentFolder?: (teamId: string) => void,
+ *   getStatuses?: () => Array<Object>,
  * }} options
  */
 export function mountSidebarPilot({
@@ -40,6 +42,7 @@ export function mountSidebarPilot({
   container = null,
   translate = t,
   openAgentFolder,
+  getStatuses = () => [],
 }) {
   if (!doc) throw new Error('mountSidebarPilot: 需要 document');
   if (!kernel) throw new Error('mountSidebarPilot: 需要 kernel（由组装根创建）');
@@ -48,21 +51,6 @@ export function mountSidebarPilot({
   }
 
   const { store, focus, root, dispatch } = kernel;
-
-  const reportedUnknown = new Set();
-  const registry = createComponentRegistry({
-    document: doc,
-    onUnknown: (type) => {
-      if (reportedUnknown.has(type)) return;
-      reportedUnknown.add(type);
-      void dispatch({
-        type: EVENTS.COMPONENT_SKIPPED,
-        kind: 'observe',
-        payload: { component: type },
-      });
-    },
-  });
-  registerSidebarComponents({ registry, document: doc });
 
   const listEl = container || doc.getElementById?.('teamList') || doc.querySelector?.('#teamList');
   if (!listEl) throw new Error('mountSidebarPilot: 找不到 #teamList');
@@ -78,7 +66,6 @@ export function mountSidebarPilot({
     parent: root,
     focus,
     dispatch,
-    registry,
     store,
     container: listEl,
     document: doc,
@@ -87,6 +74,22 @@ export function mountSidebarPilot({
     openAgentFolder,
     animation,
   });
+
+  /* 左下角状态器是独立区域：数据源是运行快照，和团队列表互不影响。
+   * 状态条目先由宿主注入（当前为空），接入运行快照后改 getStatuses 即可。 */
+  const statusEl = doc.getElementById?.('flowStatus') || doc.querySelector?.('#flowStatus');
+  const statusRegion = statusEl
+    ? createFlowStatusRegion({
+        parent: root,
+        focus,
+        dispatch,
+        container: statusEl,
+        document: doc,
+        store: kernel.store,
+        translate,
+        getSnapshot: () => ({ items: getStatuses() }),
+      })
+    : null;
 
   /* 新状态任何变化都重画；读模型单独更新时由控制器调 refresh()。
    * 聚焦以新状态为唯一写入方，没有反向回灌。 */
@@ -122,15 +125,84 @@ export function mountSidebarPilot({
   const offWorkspace = kernel.store.subscribe?.(syncAddVisibility) || (() => {});
   syncAddVisibility();
 
+  /* 标题行右侧的工程下拉：只在工作区显示（CSS 控制），有 Agent 运行时禁用。 */
+  const headerRow = typeof addBtn?.closest === 'function' ? addBtn.closest('.item.row') : null;
+  function raiseNotice(message) {
+    void dispatch({
+      type: EVENTS.NOTICE_RAISED,
+      kind: 'mutate',
+      payload: { tone: 'error', message: String(message) },
+    });
+  }
+  const workflowSelect = headerRow
+    ? createWorkflowSelect({
+        document: doc,
+        translate,
+        items: [],
+        placeholder: '选择工程',
+        onSelect: (item) => {
+          setWorkflow(item.value);
+          void window.piFlow?.selectWorkflow?.(item.value).then((res) => {
+            if (res && res.ok === false) raiseNotice(res.error || '切换工程失败');
+          });
+        },
+        /* 打开下拉时重拉列表：AI 新建工程后无需刷新界面即可选到，但不自动切换。 */
+        onOpen: () => refreshWorkflows(),
+      })
+    : null;
+  if (workflowSelect) headerRow.appendChild(workflowSelect.el);
+
+  /* 列表 + current 都从主进程读；没有选择时保持占位文案。 */
+  let workflowAlive = true;
+  function refreshWorkflows() {
+    if (!workflowSelect || typeof window.piFlow?.listWorkflows !== 'function') return;
+    void Promise.all([
+      window.piFlow.listWorkflows(),
+      window.piFlow.getWorkflow?.(),
+    ]).then(([list, cur]) => {
+      if (!workflowAlive) return;
+      const names = Array.isArray(list?.items) ? list.items : [];
+      workflowSelect.setItems(names.map((name) => ({ value: name, text: name })));
+      const current = typeof cur?.current === 'string' ? cur.current.trim() : '';
+      workflowSelect.setValue(current);
+      setWorkflow(current);
+    }).catch(() => {});
+  }
+  refreshWorkflows();
+
+  function syncWorkflowDisabled() {
+    const state = kernel.store.getState();
+    const nodes = state?.canvas?.nodes;
+    const running = Array.isArray(nodes)
+      && nodes.some((node) => node?.runState === 'running');
+    workflowSelect?.setDisabled(running);
+
+    /* 刚进入工作区：把面板里填的工程名同步过来（下拉框继承 current）。 */
+    const entered = Boolean(state?.workspace?.entered);
+    if (entered && lastEntered !== true) refreshWorkflows();
+    lastEntered = entered;
+  }
+  let lastEntered = null;
+  const offRunning = kernel.store.subscribe?.(syncWorkflowDisabled) || (() => {});
+  syncWorkflowDisabled();
+
   let destroyed = false;
   return {
     region,
-    refresh: () => region.refresh(),
+    statusRegion,
+    refresh: () => {
+      region.refresh();
+      statusRegion?.refresh();
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      workflowAlive = false;
       offWorkspace();
+      offRunning();
+      workflowSelect?.destroy();
       addBtn?.removeEventListener?.('click', onAdd);
+      statusRegion?.destroy();
       region.destroy();
     },
   };

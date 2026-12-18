@@ -8,8 +8,10 @@ import {
   compileAgentSettings,
   createExtensionPathFormatter,
   normalizeAgentConfig,
+  parseExtensionEntry,
   resolveAgentSelection,
 } from "../../../shared/agent-config.mjs";
+import { findProjectEntry } from "../../../shared/agents-manifest.mjs";
 
 function readJson(file) {
   try {
@@ -42,11 +44,9 @@ export function createPiExtensionsAdapter({ shardDir } = {}) {
     const seen = new Set();
 
     for (const raw of entries) {
-      if (typeof raw !== "string") continue;
-      const value = raw.trim();
-      if (!value || value.startsWith("-") || value.startsWith("!") || value.startsWith("builtin:")) continue;
-      const target = value.startsWith("+") ? value.slice(1) : value;
-      const resolved = path.isAbsolute(target) ? target : path.resolve(piDir, target);
+      const entry = parseExtensionEntry(raw);
+      if (!entry) continue;
+      const resolved = path.isAbsolute(entry.target) ? entry.target : path.resolve(piDir, entry.target);
       if (seen.has(resolved)) continue;
       try {
         fs.statSync(resolved);
@@ -62,16 +62,6 @@ export function createPiExtensionsAdapter({ shardDir } = {}) {
 
   function readManifest() {
     return shardDir ? readJson(path.join(shardDir, "agents.json")) : null;
-  }
-
-  /** 打包版项目被复制到 userData，清单里的路径对不上；按最后一段目录名认领。 */
-  function findEntry(manifest, projectPath) {
-    const base = path.basename(projectPath).toLowerCase();
-    for (const [project, entry] of Object.entries(manifest?.projects ?? {})) {
-      const rel = entry?.path || project;
-      if (path.basename(rel).toLowerCase() === base) return entry;
-    }
-    return {};
   }
 
   function managedRoots(manifest) {
@@ -99,14 +89,14 @@ export function createPiExtensionsAdapter({ shardDir } = {}) {
     const names = [];
     const unknown = [];
     for (const raw of extensions ?? []) {
-      if (typeof raw !== "string") continue;
-      const value = raw.trim();
-      if (!value || value.startsWith("-") || value.startsWith("!") || value.startsWith("builtin:")) continue;
-      const target = value.startsWith("+") ? value.slice(1) : value;
-      const resolved = path.isAbsolute(target) ? target : path.resolve(baseDir, target);
+      const entry = parseExtensionEntry(raw);
+      if (!entry) continue;
+      const resolved = path.isAbsolute(entry.target)
+        ? entry.target
+        : path.resolve(baseDir, entry.target);
       const name = byPath.get(key(resolved));
       if (!name) {
-        if (roots.some((root) => inside(root, resolved))) unknown.push(target);
+        if (roots.some((root) => inside(root, resolved))) unknown.push(entry.target);
         continue;
       }
       if (!names.includes(name)) names.push(name);
@@ -117,7 +107,7 @@ export function createPiExtensionsAdapter({ shardDir } = {}) {
   function readAgentConfig(projectPath) {
     const piDir = path.join(projectPath, ".pi");
     const manifest = readManifest() ?? { tools: {}, profiles: {}, defaults: {} };
-    const entry = findEntry(manifest, projectPath);
+    const entry = findProjectEntry(manifest, projectPath).entry;
     const settings = readJson(path.join(piDir, "settings.json")) || {};
     const flow = readJson(path.join(piDir, "pi-flow.json"));
     const file = path.join(piDir, "agent.json");
@@ -156,7 +146,7 @@ export function createPiExtensionsAdapter({ shardDir } = {}) {
   async function writeAgentConfig(projectPath, incoming = {}) {
     const piDir = path.join(projectPath, ".pi");
     const manifest = readManifest() ?? { tools: {}, profiles: {}, defaults: {} };
-    const entry = findEntry(manifest, projectPath);
+    const entry = findProjectEntry(manifest, projectPath).entry;
     const agentFile = path.join(piDir, "agent.json");
     const settingsFile = path.join(piDir, "settings.json");
     const flowFile = path.join(piDir, "pi-flow.json");
@@ -194,9 +184,11 @@ export function createPiExtensionsAdapter({ shardDir } = {}) {
         projectDir: projectPath,
       }),
       isManagedEntry: (raw) => {
-        const value = String(raw).trim();
-        const target = value.startsWith("+") ? value.slice(1) : value;
-        const resolved = path.isAbsolute(target) ? target : path.resolve(piDir, target);
+        const entry = parseExtensionEntry(raw);
+        if (!entry) return false;
+        const resolved = path.isAbsolute(entry.target)
+          ? entry.target
+          : path.resolve(piDir, entry.target);
         return roots.some((root) => inside(root, resolved));
       },
     });

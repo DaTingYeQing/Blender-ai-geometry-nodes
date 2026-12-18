@@ -2,10 +2,9 @@ import fsp from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { setLocale, t } from "../shared/messages.mjs";
-import { blocks } from "./blocks.mjs";
+import { createApp } from "./app.mjs";
 import { ApiError, APP_DIR, SHARED_DIR, isInside } from "./common.mjs";
 import { publicContract, resolveRoutes } from "./contract.mjs";
-import { createKernel } from "./kernel/index.mjs";
 import { validateEndpointPayload } from "./validate.mjs";
 
 const MIME = {
@@ -90,6 +89,17 @@ function matchRoute(route, method, pathname) {
   return pathname.match(route.pattern);
 }
 
+function decodeParams(params) {
+  return (params || []).map((value, index) => {
+    if (index === 0 || value === undefined) return value;
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      throw new ApiError(400, t("请求路径不合法"));
+    }
+  });
+}
+
 function queryObject(url) {
   const out = {};
   for (const [key, value] of url.searchParams) out[key] = value;
@@ -103,24 +113,19 @@ export async function createServer({
   appDir = APP_DIR,
   sharedDir = SHARED_DIR,
 } = {}) {
-  const kernel = createKernel({ context: { tools } });
-  kernel.defineAll(blocks);
-  const booted = await kernel.boot();
-  const services = booted.apis;
-
-  if (booted.meta.flow?.recovered || booted.meta.runtime?.recovered) {
-    await services.store.saveState();
-  }
+  const app = await createApp({ tools });
+  const services = app.apis;
   const routes = resolveRoutes([
-    ...booted.routes,
+    ...app.routes,
     { id: "contract", handler: () => publicContract() },
   ]);
 
   async function handleApi(req, res, url) {
     const { pathname } = url;
     for (const route of routes) {
-      const params = matchRoute(route, req.method, pathname);
-      if (!params) continue;
+      const matched = matchRoute(route, req.method, pathname);
+      if (!matched) continue;
+      const params = decodeParams(matched);
       const body = req.method === "GET" ? {} : await readBody(req);
       validateEndpointPayload(route, { body, query: queryObject(url) });
       const payload = await route.handler({ body, params, url });
@@ -151,18 +156,7 @@ export async function createServer({
         server,
         port: actual,
         url: `http://${host}:${actual}`,
-        apis: {
-          agents: services.agents,
-          agentconfig: services.agentconfig,
-          flows: services.flow,
-          artifacts: services.artifacts,
-          pi: services.pi,
-          runtime: services.runtime,
-          registry: services.registry,
-          tools: services.tools,
-          store: services.store,
-          single: services.single,
-        },
+        apis: services,
       });
     });
   });

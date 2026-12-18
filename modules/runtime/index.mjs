@@ -1,4 +1,6 @@
-import { t } from "../../../shared/messages.mjs";
+import fsp from "node:fs/promises";
+import { t } from "../../shared/messages.mjs";
+import { agentWorkspace } from "../../shared/workspace.mjs";
 
 const MAX_LOGS = 400;
 const MAX_TRANSCRIPT_ENTRIES = 400;
@@ -24,15 +26,15 @@ function buildPrompt({ task, handoffEnabled, workspace, files = [] }) {
     : "";
   return `${task}
 
-工作区目录（直接在这里读写文件）：
+工作区目录（产物都用绝对路径写这里；pi 的 cwd 是 Agent 配置目录，不是工作区）：
 ${workspace}${moved}`;
 }
 
-export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
+export function createRuntime({ store, runs, agents, artifacts, pi, tools }) {
   if (!tools || typeof tools.resolve !== "function") {
     throw new Error("runtime 需要工具网关（tools.resolve）");
   }
-  const { ApiError, db, now, rid, saveState } = store;
+  const { ApiError, now, rid, saveState } = store;
   const liveRuns = new Map();
   const transcripts = new Map();
   let recovered = false;
@@ -86,7 +88,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
     while (entries.length > MAX_TRANSCRIPT_ENTRIES) entries.shift();
   }
 
-  for (const run of Object.values(db.state.runs)) {
+  for (const run of Object.values(runs)) {
     if (run.status !== "running") continue;
     run.status = "error";
     run.error = t("应用重启，上次运行已中断");
@@ -101,7 +103,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
 
   function runningRun(flowId, nodeId) {
     return (
-      Object.values(db.state.runs).find(
+      Object.values(runs).find(
         (run) => run.status === "running" && run.flowId === flowId && run.nodeId === nodeId,
       ) || null
     );
@@ -113,7 +115,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
   function nextRunId() {
     if (runSeq === null) {
       runSeq = 0;
-      for (const id of Object.keys(db.state.runs)) {
+      for (const id of Object.keys(runs)) {
         const match = /^run-(\d+)$/.exec(id);
         if (match) runSeq = Math.max(runSeq, Number(match[1]));
       }
@@ -124,7 +126,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
 
   /** 只清理已结束的旧 run；正在运行的和最新记录保留。返回删除数量。 */
   function pruneRuns() {
-    const entries = Object.entries(db.state.runs);
+    const entries = Object.entries(runs);
     if (entries.length <= MAX_RUNS) return 0;
     const finished = entries
       .filter(([, run]) => run.status !== "running")
@@ -133,7 +135,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
     let removed = 0;
     for (const [id] of finished) {
       if (excess <= 0) break;
-      delete db.state.runs[id];
+      delete runs[id];
       transcripts.delete(id);
       excess -= 1;
       removed += 1;
@@ -150,15 +152,14 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
     const task = String(node.task || "").trim();
     if (!task) throw new ApiError(400, t("节点任务为空"));
 
-    const agent = agents.get(node.agentId);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+    const agent = agents.require(node.agentId);
     if (runningRun(flowId, node.id)) throw new ApiError(409, t("节点正在运行"));
 
     const runId = nextRunId();
     /* 连线上选中的文件：从上游工作区移动到本节点的工作区（移动，不复制）。 */
     const inputs = await artifacts.moveInputs({ agent, files: inputFiles });
     if (runningRun(flowId, node.id)) throw new ApiError(409, t("节点正在运行"));
-    const session = agents.beginSession(agent.id, node);
+    const session = await agents.beginSession(agent.id, node);
 
     const run = {
       id: runId,
@@ -177,20 +178,24 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
       logs: [],
       error: null,
     };
-    db.state.runs[runId] = run;
+    runs[runId] = run;
     pruneRuns();
 
     function bindSession(piSessionId, piSessionFile) {
       if (!piSessionId && !piSessionFile) return;
-      agents.bindSession(agent.id, session.internalId, piSessionId, piSessionFile);
+      void agents.bindSession(agent.id, session.internalId, piSessionId, piSessionFile).catch((error) => {
+        log(String(error?.message || error));
+      });
       if (piSessionId) run.sessionId = piSessionId;
       if (piSessionFile) run.sessionFile = piSessionFile;
     }
 
     const log = makeLogger(run);
+    /* 产物工作区是共享工作区根下的 <Agent 目录名>/；pi 的 cwd 仍是 Agent 目录（要读 .pi）。 */
+    const workspace = agentWorkspace(agent.projectPath);
+    await fsp.mkdir(workspace, { recursive: true }).catch(() => {});
     log(t("pi 启动：cwd={path}", { path: agent.projectPath }));
-    log(
-      t("会话 {mode}", {
+    log(t("会话 {mode}", {
         mode: session.reused ? t("复用 {id}", { id: session.piSessionId }) : t("新建"),
       }),
     );
@@ -200,7 +205,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
     const prompt = buildPrompt({
       task,
       handoffEnabled: node.handoffEnabled !== false,
-      workspace: agent.projectPath,
+      workspace,
       files: inputs,
     });
     const resources = tools.resolve(agent.projectPath);
@@ -215,10 +220,8 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
       extensions: resources.extensions,
       env: {
         PI_FLOW_FLOW_ID: String(flowId),
-        /* 没有 run 目录了：agent 直接在自己的工作区里读写。 */
-        PI_FLOW_WORKSPACE: agent.projectPath,
-        PI_FLOW_INPUT_DIR: agent.projectPath,
-        PI_FLOW_OUTPUT_DIR: agent.projectPath,
+        /* 工作区只由 shared/workspace.mjs 解析，绝对路径直接传给扩展和 Python。 */
+        PI_WORKSPACE_ROOT: workspace,
       },
       timeoutMs: Number(process.env.PI_RUN_TIMEOUT_MS || 15 * 60_000),
       onLog: log,
@@ -238,7 +241,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
         run.artifacts = await artifacts.listFiles({ agentId: agent.id });
         run.status = "done";
         run.finishedAt = now();
-        agents.finishSession(agent.id, session.internalId, run.artifacts.length);
+        await agents.finishSession(agent.id, session.internalId, run.artifacts.length);
         log(t("完成，工作区现有 {n} 个文件", { n: run.artifacts.length }));
       })
       .catch((error) => {
@@ -256,7 +259,7 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
   }
 
   function get(runId) {
-    const run = db.state.runs[runId];
+    const run = runs[runId];
     if (!run) return null;
     return { ...run, transcript: transcripts.get(runId) || [] };
   }
@@ -273,10 +276,10 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
   /* 正在运行的节点：关窗前由主进程通过 /api/runs/active 来问，
    * 数据归 run 记录所有，不让窗口层去读内部状态。 */
   function active() {
-    const runs = Object.values(db.state.runs)
+    const activeRuns = Object.values(runs)
       .filter((run) => run.status === "running")
       .map((run) => ({ id: run.id, flowId: run.flowId, nodeId: run.nodeId, nodeTitle: run.nodeTitle }));
-    return { count: runs.length, runs };
+    return { count: activeRuns.length, runs: activeRuns };
   }
 
   return {
@@ -285,12 +288,8 @@ export function createRuntimeServer({ store, agents, artifacts, pi, tools }) {
     routes: [
       {
         id: "run",
-        handler: ({ body }) => {
-          if (!body.node?.agentId || !body.flowId) {
-            throw new ApiError(400, t("缺少 node 或 flowId"));
-          }
-          return start({ node: body.node, flowId: body.flowId, inputFiles: body.inputFiles });
-        },
+        handler: ({ body }) =>
+          start({ node: body.node, flowId: body.flowId, inputFiles: body.inputFiles }),
       },
       {
         id: "run-active",

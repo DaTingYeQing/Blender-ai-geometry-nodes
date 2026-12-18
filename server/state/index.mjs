@@ -1,5 +1,5 @@
 /** 首屏聚合读模型：Agent 列表 + 流程摘要。 */
-export function createStateServer({ agents, flow }) {
+export function createState({ agents, flow }) {
   function snapshot() {
     return {
       agents: agents.list(),

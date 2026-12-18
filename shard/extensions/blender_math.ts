@@ -4,7 +4,7 @@
  * 薄前端：收参数 → payload 写工作区 → 起 math/ 的数学脚本 → 原样带回。
  *   eval ：math_eval.py 纯 Python 试算（与 Blender 同一条语义路径），不碰 Blender；
  *   build：math_compile.py 一条龙——编译、生成建节点脚本、经 gateway
- *          进 Blender 建组，并按 workflow_state.json 里的工作档自动读/存（Pi Flow 查 flow，终端查工作区）。
+ *          进 Blender 建组，并按当前工程的 workflow_state.json 自动读/存（工程由 project/current 决定）。
  *          本文件不碰 blender.exe，也不自己读工作档。
  * 地址一律现读上一级的 py_environment.json；本文件不含任何绝对路径，可直接进 Git。
  * 安全边界：build 会把生成的脚本路径交给 gateway 在 Blender 里执行 —— 信任本地

@@ -3,6 +3,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { ApiError, ROOT_DIR, APP_DIR, SHARED_DIR, isInside } from "../common.mjs";
+import { t } from "../../shared/messages.mjs";
 
 export { ApiError, ROOT_DIR, APP_DIR, SHARED_DIR, isInside };
 
@@ -33,7 +34,13 @@ export function statePath() {
 export const now = () => new Date().toISOString();
 export const rid = (prefix) => `${prefix}-${crypto.randomBytes(4).toString("hex")}`;
 
-export const db = { state: null };
+let state = null;
+
+/** 加载完成后按名字领取数据切片；模块只拿自己负责的那一份。 */
+export function slice(name) {
+  if (!state) throw new Error("状态尚未加载");
+  return state[name];
+}
 
 export async function ensureDir(dir) {
   await fsp.mkdir(dir, { recursive: true });
@@ -45,23 +52,42 @@ function emptyState() {
     agents: [],
     flows: [],
     runs: {},
+    meta: {},
   };
 }
 
 export async function loadState() {
   await ensureDir(dataDir());
   try {
-    db.state = JSON.parse(await fsp.readFile(statePath(), "utf8"));
-    db.state.agents ||= [];
-    db.state.runs ||= {};
-    db.state.flows ||= [];
-    // 旧文件没有版本号：先按当前版本记上，后续迁移才有依据。
-    if (!db.state.schemaVersion && DATA_SCHEMA_VERSION) {
-      db.state.schemaVersion = DATA_SCHEMA_VERSION;
-      await saveState();
+    state = JSON.parse(await fsp.readFile(statePath(), "utf8"));
+    if (!Array.isArray(state.agents)) state.agents = [];
+    if (!state.runs || typeof state.runs !== "object") state.runs = {};
+    if (!Array.isArray(state.flows)) state.flows = [];
+    state.meta = state.meta && typeof state.meta === "object" ? state.meta : {};
+
+    let dirty = false;
+    if (state.flow) {
+      const legacy = state.flow;
+      state.flows.push({
+        id: legacy.id || "default",
+        name: t("默认流程"),
+        nodes: Array.isArray(legacy.nodes) ? legacy.nodes : [],
+        edges: Array.isArray(legacy.edges) ? legacy.edges : [],
+        createdAt: now(),
+        updatedAt: now(),
+      });
+      delete state.flow;
+      dirty = true;
     }
+
+    // 旧文件没有版本号：先按当前版本记上，后续迁移才有依据。
+    if (!state.schemaVersion && DATA_SCHEMA_VERSION) {
+      state.schemaVersion = DATA_SCHEMA_VERSION;
+      dirty = true;
+    }
+    if (dirty) await saveState();
   } catch {
-    db.state = emptyState();
+    state = emptyState();
     await saveState();
   }
 }
@@ -70,7 +96,7 @@ let saveChain = Promise.resolve();
 
 /** 串行写入，避免并发 run 互相覆盖同一个临时文件。 */
 export function saveState() {
-  const snapshot = JSON.stringify(db.state, null, 2);
+  const snapshot = JSON.stringify(state, null, 2);
   saveChain = saveChain
     .catch(() => {})
     .then(async () => {

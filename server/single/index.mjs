@@ -2,17 +2,14 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { t } from "../../shared/messages.mjs";
 import { buildPiFlags } from "../../shared/pi-args.mjs";
+import { agentRoot, agentWorkspace } from "../../shared/workspace.mjs";
+import { dataDir } from "../store/index.mjs";
 
-const DEFAULT_ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-export function singleAgentPath({ rootDir = DEFAULT_ROOT_DIR } = {}) {
+export function singleAgentPath() {
   if (process.env.PI_FLOW_SINGLE_AGENT) return path.resolve(process.env.PI_FLOW_SINGLE_AGENT);
-  const agentsRoot = String(process.env.PI_FLOW_AGENTS_ROOT || "").trim();
-  const base = agentsRoot ? path.resolve(agentsRoot) : path.join(rootDir, "agents");
-  return path.join(base, "GEO_Single");
+  return path.join(agentRoot({ dataDir: dataDir() }), "GEO_Single");
 }
 
 const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
@@ -75,6 +72,8 @@ export function buildSingleCommand({ resolveExtensions, ApiError = Error } = {})
   if (home) {
     lines.push(`set "PI_FLOW_HOME=${home}"`);
   }
+  /* 单人模式也走 <workspace 根>/<Agent 目录名>/，和团队模式保持一致。 */
+  lines.push(`set "PI_WORKSPACE_ROOT=${agentWorkspace(agent)}"`);
   lines.push(`cd /d ${quote(agent)}`);
   lines.push(command, "");
 
@@ -94,4 +93,19 @@ export function launchSingle({ resolveExtensions, ApiError = Error } = {}) {
   child.unref();
 
   return { agent, command: file };
+}
+
+export function createSingle({ store, tools }) {
+  const { ApiError } = store;
+  const launch = (options = {}) =>
+    launchSingle({
+      ...options,
+      ApiError,
+      resolveExtensions: options.resolveExtensions || ((projectPath) => tools.resolve(projectPath)),
+    });
+
+  return {
+    api: { launch, path: singleAgentPath },
+    routes: [{ id: "single-launch", handler: () => launch() }],
+  };
 }

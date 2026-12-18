@@ -15,13 +15,12 @@
  */
 
 import { EVENTS } from '../ui/contracts/events.js';
-import { createComponentRegistry } from '../ui/components/registry.js';
-import { registerLogoPanelComponents } from '../ui/components/logo-panel/index.js';
 import { createLogoPanelRegion } from '../ui/regions/logo-panel.js';
 import { applyOverlayPresence } from '../ui/animator/presence.js';
 import { ANIMATION_NAMES } from '../ui/animator/animation-names.js';
 
 import { t } from '../ui/platform/i18n.js';
+import { getWorkflow, setWorkflow } from './workflow-state.js';
 
 const PANEL_ID = 'logoPanel';
 
@@ -68,24 +67,8 @@ export function mountLogoPanelPilot({
 
   /* ---------- 组件与区域 ---------- */
 
-  const reportedUnknown = new Set();
-  const registry = createComponentRegistry({
-    document: doc,
-    onUnknown: (type) => {
-      if (reportedUnknown.has(type)) return;
-      reportedUnknown.add(type);
-      void dispatch({
-        type: EVENTS.COMPONENT_SKIPPED,
-        kind: 'observe',
-        payload: { component: type },
-      });
-    },
-  });
-  registerLogoPanelComponents({ registry, document: doc });
-
   const container = doc.querySelector('#logoPanel .modal-logo');
   if (!container) throw new Error('mountLogoPanelPilot: 找不到 #logoPanel .modal-logo');
-
   /* 文件夹是宿主能力（桌面版 Electron）；浏览器里没有，只提示。 */
   function defaultOpenFolder() {
     if (!win.piFlow?.openSoloWorkspace) {
@@ -99,17 +82,42 @@ export function mountLogoPanelPilot({
       .catch((error) => notify(messageOf(error)));
   }
 
+  /* 单人模式的工程选择：列表 / 当前值 / 输入即建目录并写 current。
+   * 同步更新进程内共享值，运行入口的拦截不用等 IPC 回来。 */
+  const projectApi = {
+    async list() {
+      const res = await win.piFlow?.listWorkflows?.();
+      return Array.isArray(res?.items) ? res.items : [];
+    },
+    async current() {
+      const res = await win.piFlow?.getWorkflow?.();
+      return typeof res?.current === 'string' ? res.current : '';
+    },
+    async select(name) {
+      const value = String(name ?? '').trim();
+      if (!value) return { ok: false, error: t('请输入工程名') };
+      const previous = getWorkflow();
+      setWorkflow(value);
+      const res = await win.piFlow?.selectWorkflow?.(value);
+      if (res && res.ok === false) {
+        setWorkflow(previous);
+        return { ok: false, error: res.error };
+      }
+      return { ok: true };
+    },
+  };
+
   const region = createLogoPanelRegion({
     parent: root,
     focus,
     dispatch,
-    registry,
     store,
     readModel,
     container,
     document: doc,
     translate: t,
     onOpenFolder: openFolder || defaultOpenFolder,
+    projects: projectApi,
   });
 
   /* ---------- 过渡：遮罩显隐来自状态，Animator 只负责“等动画播完” ---------- */

@@ -9,6 +9,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICONS = {
   check: ['M4 12.5 L9.5 18 L20 6'],
   x: ['M6 6 L18 18', 'M18 6 L6 18'],
+  alert: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M12 7.5v5.5', 'M12 16.5v.5'],
   pencil: ['M4 20h4L19 9l-4-4L4 16z'],
   trash: ['M5 7h14', 'M9 7V5h6v2', 'M7 7l1 13h8l1-13'],
   folder: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'],

@@ -2,7 +2,7 @@
  * 第二层对第三层（UI）承诺的稳定 API。
  *
  * 这张表是唯一事实来源：method / path / request / response / summary 只写在这里。
- * 各块的路由只声明 { id, handler }，启动时由 resolveRoutes 绑定；
+ * 各模块的路由只声明 { id, handler }，启动时由 resolveRoutes 绑定；
  *   契约里有、实现里没有 → 启动报错；
  *   实现里出现契约外的 id → 启动报错。
  * UI 用 id + template 构造 URL，不再硬编码路径。
@@ -223,7 +223,7 @@ export const ENDPOINTS = Object.freeze([
 ]);
 
 /**
- * 把各块返回的 { id, handler } 绑定到契约条目上。
+ * 把各模块返回的 { id, handler } 绑定到契约条目上。
  * 路由只写 id 和 handler，不再重复声明 method / path。
  */
 export function resolveRoutes(handlers) {

@@ -72,6 +72,14 @@ function nodeOf(state, nodeId) {
   return nodesOf(state).find((item) => item.id === nodeId) || null;
 }
 
+/** 后端运行体里的失败原因，可能是字符串，也可能是 { message }。 */
+function runErrorText(run) {
+  const raw = run?.error ?? run?.message ?? '';
+  if (typeof raw === 'string') return raw;
+  if (raw && typeof raw === 'object') return String(raw.message || '');
+  return '';
+}
+
 /**
  * @param {{
  *   kernel: ReturnType<typeof import('./ui-kernel.js').createUiKernel>,
@@ -83,6 +91,7 @@ function nodeOf(state, nodeId) {
  *   saveFlow?: () => void,
  *   scheduler?: { setInterval: (fn: () => any, ms: number) => any, clearInterval: (id: any) => void },
  *   intervalMs?: number,
+ *   now?: () => number,
  * }} options
  */
 export function mountRunController({
@@ -96,6 +105,8 @@ export function mountRunController({
   scheduler,
   intervalMs,
   onReadModelChange = () => {},
+  now = () => 0,
+  getWorkflow = () => '',
 }) {
   if (!kernel || typeof kernel.dispatch !== 'function') {
     throw new Error('mountRunController: 需要 kernel');
@@ -135,10 +146,10 @@ export function mountRunController({
     return true;
   }
 
-  /** 拉某个节点所属 Agent 的工作区文件；已加载过就返回当前快照。 */
-  async function loadArtifacts(nodeId) {
+  /** 拉某个节点所属 Agent 的工作区文件；默认用缓存，force 时强制重新读盘。 */
+  async function loadArtifacts(nodeId, { force = false } = {}) {
     const node = nodeOf(uiState(), nodeId);
-    if (!node || node.artifactsLoaded) return [];
+    if (!node || (node.artifactsLoaded && !force)) return [];
 
     let artifacts = [];
     try {
@@ -213,6 +224,11 @@ export function mountRunController({
     if (!current) throw new Error(t('节点不存在'));
     if (current.running) return { ok: true, data: null };
 
+    /* 没选工程就不启动：选择只由人做，AI 不猜。 */
+    if (!String(getWorkflow() || '').trim()) {
+      throw new Error(t('请先在左上角输入或选择工程'));
+    }
+
     await loadUpstreamArtifacts(id);
 
     /* 选了复用但目标会话不在列表里（没选 / 已被删）：直接按新建处理，
@@ -265,8 +281,15 @@ export function mountRunController({
         runId: run.runId || null,
         /* 记住这次用的内部会话 id：默认屏要显示它的名字（会话列表刷新后才存在）。 */
         lastSessionId: run.sessionInternalId || null,
+        /* 这次运行最终对应的 piSessionId（完成时写回），状态行铅笔用它做 reuse。 */
+        lastRunSessionId: null,
         transcript: [],
         transcriptKey: '',
+        /* 左下角状态器读这几个字段；它们不进流程文件（codec 白名单）。 */
+        runState: 'running',
+        runStartedAt: now(),
+        runFinishedAt: null,
+        runError: '',
       });
       /* 把这次的 runId 记进流程；用户点保存后，重进工作区还能按它找回产物。 */
       saveFlow();
@@ -280,36 +303,72 @@ export function mountRunController({
     },
 
     [EVENTS.NODE_RUN_FAILED](payload) {
-      patchNode(payload.nodeId, { running: false, alert: true });
+      patchNode(payload.nodeId, {
+        running: false,
+        alert: true,
+        runState: 'error',
+        runStartedAt: null,
+        runFinishedAt: now(),
+        runError: String(payload.error || ''),
+      });
       /* 提示由调用链统一负责：旧业务处理器会把启动失败抛回 bus.send，
        * 由总线弹 toast；这里再弹会重复。 */
     },
 
     [EVENTS.NODE_RUN_STOPPED](payload) {
+      const completed = payload.reason === 'completed';
+      const failed = completed && payload.run?.status === 'failed';
       const fields = {
         running: false,
         transcript: [],
         transcriptKey: '',
       };
+
+      /* 完成时记下这次真正用的 piSessionId：左下角状态行的铅笔用它做 reuse。 */
+      fields.lastRunSessionId = completed && payload.run?.sessionId
+        ? payload.run.sessionId
+        : null;
+
       /* 正常跑完（含后端 failed）才算“需要你看一眼”，并让产物列表下次重读；
        * 中止 / 查不到运行记录只把环停掉。 */
-      if (payload.reason === 'completed') {
+      if (completed) {
         fields.alert = true;
         fields.artifactsLoaded = false;
+        fields.runState = failed ? 'error' : 'done';
+        fields.runFinishedAt = now();
+        fields.runError = failed ? runErrorText(payload.run) : '';
+      } else if (payload.reason === 'lost') {
+        fields.runState = 'error';
+        fields.runFinishedAt = now();
+        fields.runError = t('运行记录已丢失');
+      } else {
+        /* 用户主动中止：从状态器里撤掉，不算完成也不算失败。 */
+        fields.runState = null;
+        fields.runStartedAt = null;
+        fields.runFinishedAt = null;
+        fields.runError = '';
       }
+
       patchNode(payload.nodeId, fields);
     },
 
     [EVENTS.TEAM_FOCUS_CHANGED](payload) {
-      /* 打开产物屏时才去读起点节点的工作区：
+      /* 打开产物屏时才去读起点节点的工作区，每次都强制重新读盘：
+       * 用户可能刚手动往工作区里放了文件。
        * 文件属于 Agent 的工作区，不再随运行记录一起返回。 */
       if (payload?.pane !== 'products' || !payload.nodeId) return;
-      void loadArtifacts(payload.nodeId);
+      void loadArtifacts(payload.nodeId, { force: true });
     },
 
     [EVENTS.NODE_RUN_SESSIONS_LOADED](payload) {
       agentReadModel.setSessions(payload.agentId, Array.isArray(payload.sessions) ? payload.sessions : []);
       onReadModelChange();
+
+      /* 老服务端不回 run.sessionId 时，用刚刷出来的最新会话兜底（仅当本节点还没有）。 */
+      const node = nodeOf(uiState(), payload.nodeId);
+      if (node && !node.lastRunSessionId && payload.newestSessionId) {
+        patchNode(payload.nodeId, { lastRunSessionId: payload.newestSessionId });
+      }
 
       /* 结果屏正开着这个节点：自动切到最新那段对话。
        * 发新事件即可，会话控制器会先落加载态再读正文。 */

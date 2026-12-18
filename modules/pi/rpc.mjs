@@ -1,5 +1,5 @@
 import { execSync, spawn } from "node:child_process";
-import { t } from "../../../shared/messages.mjs";
+import { t } from "../../shared/messages.mjs";
 import { PI_BIN, buildPiArgs } from "./args.mjs";
 import { DIALOG_METHODS, assistantText, summarizeToolArgs } from "./events.mjs";
 

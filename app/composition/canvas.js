@@ -10,9 +10,6 @@
  *   - 团队颜色从 TeamReadModel 取；视口（平移缩放）是视图本地状态，不进 UiState。
  */
 
-import { EVENTS } from '../ui/contracts/events.js';
-import { createComponentRegistry } from '../ui/components/registry.js';
-import { registerCanvasComponents } from '../ui/components/canvas/index.js';
 import { createCanvasRegion } from '../ui/regions/canvas.js';
 import { createCanvasController } from './canvas-control.js';
 
@@ -102,21 +99,6 @@ export function mountCanvasStage({
 
   const { store, focus, root, dispatch } = kernel;
 
-  const reportedUnknown = new Set();
-  const registry = createComponentRegistry({
-    document: doc,
-    onUnknown: (type) => {
-      if (reportedUnknown.has(type)) return;
-      reportedUnknown.add(type);
-      void dispatch({
-        type: EVENTS.COMPONENT_SKIPPED,
-        kind: 'observe',
-        payload: { component: type },
-      });
-    },
-  });
-  registerCanvasComponents({ registry, document: doc });
-
   const viewportEl = container
     || doc.getElementById?.('wsCanvas')
     || doc.querySelector?.('#wsCanvas');
@@ -138,7 +120,6 @@ export function mountCanvasStage({
     parent: root,
     focus,
     dispatch,
-    registry,
     store,
     container: viewportEl,
     world: worldEl,

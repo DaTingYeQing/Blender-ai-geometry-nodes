@@ -44,6 +44,16 @@ export function mountTeamControl({
   /* 结果事件 → 画布切片。删团队时连带删掉它的节点，以及落在这些
    * 节点上的线；其他流程由服务端的 pruneFlows 处理，本地只保存当前这一份。 */
   const mirrors = {
+    /* 拖进垃圾桶只打开确认窗；真正的删除等确认后的 TEAM_DELETE_SUBMITTED。 */
+    [EVENTS.TEAM_DELETE_REQUESTED]() {
+      if (store.getState().team?.requests?.remove?.status === 'loading') return;
+      void dispatch({
+        type: EVENTS.PANEL_OPEN_CLICKED,
+        kind: 'mutate',
+        payload: { id: 'deleteConfirm' },
+      });
+    },
+
     [EVENTS.TEAM_REMOVED](payload) {
       const teamId = typeof payload.teamId === 'string' ? payload.teamId : '';
       if (!teamId) return;

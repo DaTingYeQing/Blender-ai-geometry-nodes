@@ -1,25 +1,44 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { t } from "../../../shared/messages.mjs";
+import { t } from "../../shared/messages.mjs";
 import { readSessionTranscript } from "./session.mjs";
 
-export function createAgentsServer({ store }) {
-  const { ApiError, db, now, rid, saveState } = store;
+export function createAgents({ store, agents }) {
+  const { ApiError, now, rid, saveState } = store;
 
   function list() {
-    return db.state.agents;
+    return agents;
   }
 
   function get(id) {
-    return db.state.agents.find((agent) => agent.id === id) || null;
+    return agents.find((agent) => agent.id === id) || null;
   }
 
-  function rename(id, name) {
+  function requireAgent(id) {
     const agent = get(id);
     if (!agent) throw new ApiError(404, t("Agent 不存在"));
+    return agent;
+  }
+
+  function makeAgent({ name, projectPath, templateKey, templateName }) {
+    const agent = {
+      id: rid("agent"),
+      name,
+      projectPath,
+      createdAt: now(),
+      sessions: [],
+    };
+    if (templateKey !== undefined) agent.templateKey = templateKey;
+    if (templateName !== undefined) agent.templateName = templateName;
+    return agent;
+  }
+
+  async function rename(id, name) {
+    const agent = requireAgent(id);
     const next = String(name ?? "").trim();
     if (!next) throw new ApiError(400, t("Agent 名称不能为空"));
     agent.name = next;
+    await saveState();
     return agent;
   }
 
@@ -49,20 +68,34 @@ export function createAgentsServer({ store }) {
     const projectPath = normalizePath(body.projectPath);
     await assertDirectory(projectPath);
 
-    const agent = {
-      id: rid("agent"),
-      name,
-      projectPath,
-      createdAt: now(),
-      sessions: [],
-    };
-    db.state.agents.push(agent);
+    const agent = makeAgent({ name, projectPath });
+    agents.push(agent);
+    await saveState();
     return agent;
   }
 
-  function beginSession(agentId, node) {
-    const agent = get(agentId);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+  async function addFromTemplate({ templateKey, templateName, name, projectPath }) {
+    const agent = makeAgent({ name, projectPath, templateKey, templateName });
+    agents.push(agent);
+    await saveState();
+    return agent;
+  }
+
+  async function updateFromTemplate(id, patch = {}) {
+    const agent = requireAgent(id);
+    let changed = false;
+    for (const key of ["projectPath", "name", "templateKey", "templateName"]) {
+      if (patch[key] !== undefined && patch[key] !== agent[key]) {
+        agent[key] = patch[key];
+        changed = true;
+      }
+    }
+    if (changed) await saveState();
+    return agent;
+  }
+
+  async function beginSession(agentId, node) {
+    const agent = requireAgent(agentId);
 
     let session = null;
     if (node.sessionMode === "reuse" && node.sessionId) {
@@ -87,6 +120,7 @@ export function createAgentsServer({ store }) {
       agent.sessions ||= [];
       agent.sessions.unshift(session);
     }
+    await saveState();
 
     return {
       agent: { id: agent.id, name: agent.name, projectPath: agent.projectPath },
@@ -97,25 +131,28 @@ export function createAgentsServer({ store }) {
     };
   }
 
-  function bindSession(agentId, internalId, piSessionId, piSessionFile) {
+  async function bindSession(agentId, internalId, piSessionId, piSessionFile) {
     const session = get(agentId)?.sessions?.find((item) => item.id === internalId);
     if (!session) return;
     if (piSessionId) session.piSessionId = piSessionId;
     if (piSessionFile) session.piSessionFile = piSessionFile;
+    await saveState();
   }
 
-  function finishSession(agentId, internalId, artifactCount) {
+  async function finishSession(agentId, internalId, artifactCount) {
     const session = get(agentId)?.sessions?.find((item) => item.id === internalId);
     if (!session) return;
     session.messageCount += 1;
     session.artifactCount += artifactCount;
     session.lastUsedAt = now();
+    await saveState();
   }
 
   async function remove(id) {
-    const index = db.state.agents.findIndex((agent) => agent.id === id);
-    if (index === -1) throw new ApiError(404, t("Agent 不存在"));
-    const [agent] = db.state.agents.splice(index, 1);
+    const agent = requireAgent(id);
+    const index = agents.findIndex((item) => item.id === id);
+    if (index !== -1) agents.splice(index, 1);
+    await saveState();
     return agent;
   }
 
@@ -127,35 +164,38 @@ export function createAgentsServer({ store }) {
   }
 
   function findSession(agentId, sessionId) {
-    const agent = get(agentId);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+    const agent = requireAgent(agentId);
     const session = (agent.sessions || []).find((item) => matchSession(item, sessionId));
     if (!session) throw new ApiError(404, t("会话不存在"));
     return session;
   }
 
-  function renameSession(agentId, sessionId, title) {
+  async function renameSession(agentId, sessionId, title) {
     const session = findSession(agentId, sessionId);
     const next = String(title ?? "").trim();
     if (!next) throw new ApiError(400, t("会话名称不能为空"));
     session.title = next;
+    await saveState();
     return session;
   }
 
-  function removeSession(agentId, sessionId) {
-    const agent = get(agentId);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+  async function removeSession(agentId, sessionId) {
+    const agent = requireAgent(agentId);
     const before = (agent.sessions || []).length;
     agent.sessions = (agent.sessions || []).filter((item) => !matchSession(item, sessionId));
     if (agent.sessions.length === before) throw new ApiError(404, t("会话不存在"));
+    await saveState();
     return { ok: true };
   }
 
   const api = {
     list,
     get,
+    require: requireAgent,
     rename,
     create,
+    addFromTemplate,
+    updateFromTemplate,
     remove,
     beginSession,
     bindSession,
@@ -174,9 +214,8 @@ export function createAgentsServer({ store }) {
       {
         id: "agent-session",
         handler: async ({ params }) => {
-          const agent = get(decodeURIComponent(params[1]));
-          if (!agent) throw new ApiError(404, t("Agent 不存在"));
-          const id = decodeURIComponent(params[2]);
+          const agent = requireAgent(params[1]);
+          const id = params[2];
           const session = (agent.sessions || []).find((item) => matchSession(item, id));
           // 没有登记记录时仍按传入的 id 尝试读盘（pi 的会话文件可能还在）。
           const piSessionId = session?.piSessionId || id;
@@ -186,31 +225,18 @@ export function createAgentsServer({ store }) {
       {
         id: "session-rename",
         handler: async ({ params, body }) => {
-          const session = renameSession(
-            decodeURIComponent(params[1]),
-            decodeURIComponent(params[2]),
-            body?.title,
-          );
-          await saveState();
+          const session = await renameSession(params[1], params[2], body?.title);
           return { session };
         },
       },
       {
         id: "session-delete",
-        handler: async ({ params }) => {
-          const result = removeSession(
-            decodeURIComponent(params[1]),
-            decodeURIComponent(params[2]),
-          );
-          await saveState();
-          return result;
-        },
+        handler: ({ params }) => removeSession(params[1], params[2]),
       },
       {
         id: "agent-delete",
         handler: async ({ params }) => {
           await remove(params[1]);
-          await saveState();
           return { ok: true };
         },
       },

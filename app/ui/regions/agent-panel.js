@@ -9,7 +9,16 @@ import { createRegionHost } from './region-host.js';
 import { createErrorBoundary } from './error-boundary.js';
 import { createDom } from '../components/dom.js';
 import { EVENTS } from '../contracts/events.js';
-import { AGENT_PANEL_COMPONENT } from '../contracts/component-types.js';
+import {
+  createAgentTabs,
+  createAgentList,
+  createHeading,
+  createNameField,
+  createToolPicker,
+  createStatus,
+  createActions,
+} from '../components/agent-panel/index.js';
+import { mountComponent } from '../components/mount.js';
 import {
   activeDraft,
   agentTab,
@@ -43,7 +52,6 @@ const TOOL_HINTS = {
  *   parent: any,
  *   focus: any,
  *   dispatch: (event: any) => void,
- *   registry: any,
  *   store: { getState: () => any, subscribe: (fn: () => void) => () => void },
  *   readModel: any,
  *   container: HTMLElement,
@@ -57,7 +65,6 @@ export function createAgentPanelRegion(options) {
     parent,
     focus,
     dispatch,
-    registry,
     store,
     readModel,
     container,
@@ -92,22 +99,19 @@ export function createAgentPanelRegion(options) {
 
   /* ---------- 组件 ---------- */
 
-  const tabs = registry.render(
-    { type: AGENT_PANEL_COMPONENT.TABS, props: { panelId: PANEL_ID, items: [], active: 'new' } },
-    ctx,
+  const mount = (factory, props, name) => mountComponent(factory, props, ctx, { document, name });
+
+  const tabs = mount(
+    createAgentTabs({ document }),
+    { panelId: PANEL_ID, items: [], active: 'new' },
+    'agent-tabs',
   );
-  const list = registry.render(
-    { type: AGENT_PANEL_COMPONENT.LIST, props: { agents: [] } },
-    ctx,
-  );
-  const heading = registry.render({ type: AGENT_PANEL_COMPONENT.HEADING, props: {} }, ctx);
-  const nameField = registry.render({ type: AGENT_PANEL_COMPONENT.NAME_FIELD, props: {} }, ctx);
-  const toolPicker = registry.render({ type: AGENT_PANEL_COMPONENT.TOOL_PICKER, props: {} }, ctx);
-  const statusLine = registry.render({ type: AGENT_PANEL_COMPONENT.STATUS, props: {} }, ctx);
-  const actions = registry.render(
-    { type: AGENT_PANEL_COMPONENT.ACTIONS, props: { panelId: PANEL_ID } },
-    ctx,
-  );
+  const list = mount(createAgentList({ document }), { agents: [] }, 'agent-list');
+  const heading = mount(createHeading({ document }), {}, 'agent-heading');
+  const nameField = mount(createNameField({ document }), {}, 'agent-name-field');
+  const toolPicker = mount(createToolPicker({ document }), {}, 'agent-tool-picker');
+  const statusLine = mount(createStatus({ document }), {}, 'agent-status');
+  const actions = mount(createActions({ document }), { panelId: PANEL_ID }, 'agent-actions');
 
   /* ---------- 布局（结构属于区域，内容属于组件） ---------- */
 

@@ -1,29 +1,14 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { t } from "../../../shared/messages.mjs";
+import { t } from "../../shared/messages.mjs";
+import { agentRoot, folderName } from "../../shared/workspace.mjs";
 
 function publicAgent(agent) {
   return { id: agent.id, name: agent.name, projectPath: agent.projectPath };
 }
 
-/** 名字要能当 Windows 目录名用；非法字符换成短横线。 */
-function folderName(name) {
-  const base = String(name || "")
-    .trim()
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
-    .replace(/\s+/g, " ")
-    .replace(/[. ]+$/g, "");
-  const fallback = base || "agent";
-  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(fallback) ? `agent-${fallback}` : fallback;
-}
-
-export function createAgentConfigServer({ store, tools, agents }) {
-  const { ApiError, dataDir, ensureDir, saveState } = store;
-
-  function agentsRoot() {
-    const override = String(process.env.PI_FLOW_AGENTS_ROOT || "").trim();
-    return override ? path.resolve(override) : path.join(dataDir(), "agents");
-  }
+export function createAgentConfig({ store, tools, agents }) {
+  const { ApiError, dataDir, ensureDir } = store;
 
   /** 新建目录并返回路径；重名时自动加 -2、-3。 */
   async function createUniqueDir(root, name) {
@@ -53,8 +38,7 @@ export function createAgentConfigServer({ store, tools, agents }) {
   }
 
   function get(id) {
-    const agent = agents.get(id);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+    const agent = agents.require(id);
     try {
       const result = tools.readAgentConfig(agent.projectPath);
       return {
@@ -68,8 +52,7 @@ export function createAgentConfigServer({ store, tools, agents }) {
   }
 
   async function save(id, body = {}) {
-    const agent = agents.get(id);
-    if (!agent) throw new ApiError(404, t("Agent 不存在"));
+    const agent = agents.require(id);
 
     const name = String(body.name || "").trim();
     if (!name) throw new ApiError(400, t("Agent 名称不能为空"));
@@ -82,8 +65,7 @@ export function createAgentConfigServer({ store, tools, agents }) {
       throw new ApiError(400, String(error?.message || error));
     }
 
-    agents.rename(id, name);
-    await saveState();
+    await agents.rename(id, name);
     return {
       agent: publicAgent(agent),
       config: { ...result.config, tools: result.selection.names },
@@ -95,11 +77,10 @@ export function createAgentConfigServer({ store, tools, agents }) {
     if (!name) throw new ApiError(400, t("Agent 名称不能为空"));
     const toolsList = readToolsList(body.tools);
 
-    const projectPath = await createUniqueDir(agentsRoot(), name);
+    const projectPath = await createUniqueDir(agentRoot({ dataDir: dataDir() }), name);
     try {
       const result = await tools.writeAgentConfig(projectPath, { tools: toolsList });
       const agent = await agents.create({ name, projectPath });
-      await saveState();
       return {
         agent: publicAgent(agent),
         config: { ...result.config, tools: result.selection.names },
@@ -124,11 +105,11 @@ export function createAgentConfigServer({ store, tools, agents }) {
       },
       {
         id: "agent-config-get",
-        handler: ({ params }) => get(decodeURIComponent(params[1])),
+        handler: ({ params }) => get(params[1]),
       },
       {
         id: "agent-config-save",
-        handler: async ({ params, body }) => save(decodeURIComponent(params[1]), body),
+        handler: async ({ params, body }) => save(params[1], body),
       },
     ],
   };

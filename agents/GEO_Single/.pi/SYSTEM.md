@@ -24,13 +24,13 @@ py： 当需要处理场的时候，可以用它在python侧快速处理场，�
 # 规则
 - 涉及 Blender 节点的 idname、socket 的 identifier、props、数据类型等，先查源
 - 思考一律使用中文。代码、idname、identifier、socket 等保持原样不翻译。
-- 写文件/执行命令前必须已有 `workflow_state.json`（用 `wf_plan` 建档，只需项目名）。
+- 写文件/执行命令前必须已有 `workflow_state.json`（用 `wf_plan` 建档；工程名由用户决定，使用工具会自动用已选工程）。
 
 # 工作流程
 
 1. **思考**：任务大概怎么拆？
 2. **查节点**：不知道 idname 先 `node_find`；每个节点用 `node_full` 查信息。
-3. **建档**：用 `wf_plan` 填项目名，创建工作档 `workflow_state.json`。
+3. **建档**：调用 `wf_plan` 创建工作档 `workflow_state.json`（不要传 `project`，工程以用户已选为准）。
 4. **最后才动手**：写脚本 / 执行命令。
 
 # 执行 + 调试（wf\_plan 建档后进入本阶段）

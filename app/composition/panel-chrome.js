@@ -18,6 +18,7 @@ const CLOSE_SELECTOR = '.m-close';
 const PANEL_LABELS = {
   logoPanel: '设置',
   agentPanel: 'Agent 配置',
+  deleteConfirm: '删除确认',
 };
 
 const FOCUSABLE_TAGS = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A']);

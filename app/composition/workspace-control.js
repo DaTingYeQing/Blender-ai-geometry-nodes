@@ -10,7 +10,7 @@
  * 单人模式只启动外部终端，不进入团队画布（切片由 reducer 清空）。
  */
 
-import { EVENTS } from '../ui/contracts/events.js';
+import { COMMANDS, EVENTS } from '../ui/contracts/events.js';
 import { createWorkspaceEffects } from '../ui/effects/workspace.js';
 import { fromFlow } from '../ui/state/canvas/codec.js';
 
@@ -22,6 +22,8 @@ import { fromFlow } from '../ui/state/canvas/codec.js';
  *   flowApi: import('../ui/contracts/ports.js').FlowApi,
  *   singleApi: import('../ui/contracts/ports.js').SingleApi,
  *   saveFlow?: () => void,
+ *   translate?: (text: string) => string,
+ *   onError?: (message: string) => void,
  * }} options
  */
 export function mountWorkspaceControl({
@@ -31,6 +33,9 @@ export function mountWorkspaceControl({
   flowApi,
   singleApi,
   saveFlow = () => {},
+  translate = (text) => text,
+  onError = () => {},
+  getWorkflow = () => '',
 }) {
   if (!kernel || typeof kernel.dispatch !== 'function' || !kernel.store) {
     throw new Error('mountWorkspaceControl: 需要 kernel');
@@ -59,6 +64,20 @@ export function mountWorkspaceControl({
       const flow = payload.workspace;
       const loaded = flow ? fromFlow(flow, teamReadModel.peekTeams()) : null;
       if (!loaded) return;
+
+      /* 旧流程里可能已经存在同一个 Agent 的多个节点；不让悄悄丢掉数据，
+       * 只提示一次，状态器仍按 Agent 去重（只认第一个）。 */
+      const seen = new Set();
+      const duplicated = loaded.nodes.some((node) => {
+        if (!node?.agentId) return false;
+        if (seen.has(node.agentId)) return true;
+        seen.add(node.agentId);
+        return false;
+      });
+      if (duplicated) {
+        onError(translate('流程里有重复的 Agent，请删掉多余的节点'));
+      }
+
       void dispatch({
         type: EVENTS.CANVAS_REPLACED,
         kind: 'mutate',
@@ -83,9 +102,29 @@ export function mountWorkspaceControl({
   });
 
   let destroyed = false;
+
+  /** 进工作区（团队 / 单人）前都必须已有工程：没选就拦下，并回失败事件让请求收尾。 */
+  function execute(command) {
+    if (
+      command?.type === COMMANDS.WORKSPACE_ENTER
+      && !String(getWorkflow() || '').trim()
+    ) {
+      const message = translate('请先在左上角输入或选择工程');
+      onError(message);
+      void dispatch({
+        type: EVENTS.WORKSPACE_ENTER_FAILED,
+        kind: 'mutate',
+        requestId: command?.payload?.requestId,
+        payload: { error: message },
+      });
+      return true;
+    }
+    return effects.execute(command);
+  }
+
   return {
     effects,
-    execute: effects.execute,
+    execute,
     destroy() {
       if (destroyed) return;
       destroyed = true;

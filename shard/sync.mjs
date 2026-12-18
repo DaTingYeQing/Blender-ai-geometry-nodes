@@ -4,7 +4,7 @@
  *
  *   node sync.mjs init [--force] [--dry-run]      # 扫描现状，生成 agents.json
  *   node sync.mjs check [项目...]                  # 只比对，有漂移退出码 1
- *   node sync.mjs sync  [项目...] [--dry-run]      # 生成 .pi/agent.json（缺失时）并写入 settings / pi-flow / py_environment
+ *   node sync.mjs sync  [项目...] [--dry-run]      # 生成 .pi/agent.json（缺失时）并写入 settings / pi-flow
  *
  * 唯一的手工配置源是各项目的 .pi/agent.json；它不存在时按清单（profile + settings）
  * 和磁盘上现有配置反向生成一次，之后归用户所有，sync 不再覆盖。
@@ -141,26 +141,6 @@ function expectedSettings(manifest, entry, data, dir, config) {
 	});
 }
 
-function expectedEnv(entry, dir) {
-	if (!entry.workspace) return null;
-	const file = join(dir, ".pi", "py_environment.json");
-	const current = existsSync(file) ? readJson(file) : {};
-	const shared = existsSync(join(HOME, "py_environment.json")) ? readJson(join(HOME, "py_environment.json")) : {};
-
-	// 只留真正属于本项目的覆盖；与共享地址簿相同的段删除，避免地址写两份。
-	const overrides = {};
-	for (const [k, v] of Object.entries(current)) {
-		if (k === "_comment" || k === "workspace") continue;
-		if (!(k in shared) || JSON.stringify(v) !== JSON.stringify(shared[k])) overrides[k] = v;
-	}
-	const data = {
-		_comment: `项目级覆盖。公共地址见 ${posix(join(HOME, "py_environment.json"))}`,
-		...overrides,
-		workspace: { root: posix(resolve(dir, entry.workspace)) },
-	};
-	return { file, data };
-}
-
 function expectedFlowFile(entry, dir, config) {
 	const file = join(dir, ".pi", "pi-flow.json");
 	return { file, data: compileAgentFlow({ config, entry }) };
@@ -205,7 +185,6 @@ function plan(manifest, filter) {
 			...(legacyTools?.unknown.map((p) => `无法识别的共享扩展（迁移时忽略）：${p}`) ?? []),
 		];
 		const { settings: next } = expectedSettings(manifest, entry, data, dir, config);
-		const env = expectedEnv(entry, dir);
 		const flow = expectedFlowFile(entry, dir, config);
 		return {
 			name,
@@ -218,7 +197,6 @@ function plan(manifest, filter) {
 				warnings,
 			},
 			settings: { file, before: data, after: next },
-			env,
 			flow,
 		};
 	}).filter(Boolean);
@@ -253,10 +231,6 @@ function printDrift(item) {
 	}
 	const { file, before, after } = item.settings;
 	if (!same(before, after)) console.log(diffText(posix(file), before, after));
-	if (item.env) {
-		const cur = existsSync(item.env.file) ? readJson(item.env.file) : {};
-		if (!same(cur, item.env.data)) console.log(diffText(posix(item.env.file), cur, item.env.data));
-	}
 	if (item.flow) {
 		const cur = existsSync(item.flow.file) ? readJson(item.flow.file) : null;
 		if (item.flow.data === null) {
@@ -274,12 +248,10 @@ function runCheck(manifest, filter) {
 	let drift = 0;
 	for (const item of items) {
 		const { before, after } = item.settings;
-		const envCur = item.env && existsSync(item.env.file) ? readJson(item.env.file) : null;
-		const envSame = !item.env || same(envCur, item.env.data);
 		const flowCur = item.flow && existsSync(item.flow.file) ? readJson(item.flow.file) : null;
 		const flowSame =
 			!item.flow || (item.flow.data === null ? flowCur === null : same(flowCur, item.flow.data));
-		if (!item.agent.present || !same(before, after) || !envSame || !flowSame) {
+		if (!item.agent.present || !same(before, after) || !flowSame) {
 			drift++;
 			console.log(`DIFF  ${item.name}`);
 			printDrift(item);
@@ -322,17 +294,6 @@ function runSync(manifest, filter, dryRun) {
 			} else {
 				writeIfChanged(file, after);
 				console.log(`WRITE ${item.name} -> ${posix(file)}`);
-			}
-		}
-		if (item.env) {
-			const cur = existsSync(item.env.file) ? readJson(item.env.file) : null;
-			if (!same(cur, item.env.data)) {
-				changed++;
-				if (dryRun) console.log(`DRY   ${item.name} -> ${posix(item.env.file)}`);
-				else {
-					writeIfChanged(item.env.file, item.env.data);
-					console.log(`WRITE ${item.name} -> ${posix(item.env.file)}`);
-				}
 			}
 		}
 		if (item.flow) {
@@ -383,10 +344,7 @@ function runInit(filter, force, dryRun) {
 					.sort()
 			: [];
 		for (const s of stems) tools[s] = `extensions/${s}.ts`;
-		const envFile = join(pi, "py_environment.json");
-		const ws = existsSync(envFile) ? readJson(envFile).workspace?.root : undefined;
 		projects[name] = { tools: stems };
-		if (ws) projects[name].workspace = posix(relative(dir, ws)) || ".";
 	}
 	const manifest = {
 		_comment: "sync.mjs 的唯一输入。tools=共享文件，profiles=工具组合，projects=各项目用哪个组合。",
